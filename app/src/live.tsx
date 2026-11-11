@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, ClipboardList, Gift, Home, Info, KeyRound, LogIn, LogOut, ShieldCheck, UsersRound} from 'lucide-react';
+import {ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, ClipboardList, ExternalLink, Gift, Home, Info, KeyRound, LogIn, LogOut, ShieldCheck, UsersRound} from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
 import type {Html5Qrcode} from 'html5-qrcode';
 import './pilot.css';
@@ -12,7 +12,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const signupsEnabled = import.meta.env.VITE_PUBLIC_SIGNUP_ENABLED === 'true';
 const client = url && key ? createClient(url, key, {
-  auth: {persistSession: false, autoRefreshToken: true, detectSessionInUrl: true},
+  auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true},
 }) : null;
 
 type Area = {code:string; name:string; kind:string; parent_code:string|null};
@@ -23,6 +23,16 @@ type Kader = {user_id:string; display_name:string};
 type Candidate = {user_id:string;email:string;display_name:string;intent:'warga'|'kader';is_kader:boolean;created_at:string};
 type QrCase = {task_id:string;registration_id:string;full_name:string;person_type:'adult'|'child';guardian_name:string|null;contact_phone:string;visit_address:string;area_code:string};
 type Role = 'citizen'|'kader'|'admin';
+export type PortalMode = 'warga' | 'kader' | 'staff' | 'hub';
+
+export function getPortalMode(): PortalMode {
+  if (typeof window === 'undefined') return 'warga';
+  const host = window.location.hostname.toLowerCase();
+  if (host.startsWith('kader.') || host.includes('kader-')) return 'kader';
+  if (host.startsWith('staff.') || host.startsWith('admin.') || host.includes('staff-')) return 'staff';
+  if (host.startsWith('warga.') || host.includes('warga-')) return 'warga';
+  return 'hub';
+}
 
 type Program = {
   id: string;
@@ -184,31 +194,83 @@ function useData(session:Session|null) {
   return {data,loading,error,refresh};
 }
 
-function Shell({children,session,roles}:{children:ReactNode;session:Session|null;roles:Role[]}) {
+function Shell({children,session,roles,portal}:{children:ReactNode;session:Session|null;roles:Role[];portal:PortalMode}) {
   const location=useLocation();
   useEffect(()=>{window.scrollTo(0,0);document.querySelector<HTMLElement>('h1')?.focus({preventScroll:true})},[location.pathname]);
-  const links=[
-    {to:'/warga',label:'Beranda',icon:Home},
-    {to:'/warga/program',label:'Program',icon:Gift},
-    ...(session?[{to:'/warga/status',label:'Status',icon:ShieldCheck}]:[]),
-    ...(roles.includes('kader')?[
-      {to:'/kader',label:'Tugas',icon:ClipboardCheck},
-      {to:'/kader/formulir',label:'Formulir',icon:ClipboardList}
-    ]:[]),
-    ...(roles.includes('admin')?[{to:'/admin',label:'Tim',icon:UsersRound}]:[]),
-    ...(session?[{to:'/akun',label:'Keamanan',icon:KeyRound}]:[]),
-    {to:'/privasi',label:'Privasi',icon:Info}
-  ];
+
+  const brandTo = portal === 'kader' ? '/kader' : portal === 'staff' ? '/admin' : '/warga';
+  const topCaption = portal === 'kader' ? 'PORTAL KADER LAPANGAN' : portal === 'staff' ? 'PORTAL TIM & ADMIN' : 'LAYANAN WARGA';
+
+  const links = (() => {
+    if (portal === 'kader') {
+      return [
+        {to:'/kader',label:'Tugas Kunjungan',icon:ClipboardCheck},
+        {to:'/kader/formulir',label:'Formulir Resmi',icon:ClipboardList},
+        ...(session?[{to:'/akun',label:'Keamanan & TOTP',icon:KeyRound}]:[]),
+        {to:'/privasi',label:'Privasi',icon:Info}
+      ];
+    }
+    if (portal === 'staff') {
+      return [
+        {to:'/admin',label:'Tim & Pemeriksaan',icon:UsersRound},
+        ...(session?[{to:'/akun',label:'Keamanan & TOTP',icon:KeyRound}]:[]),
+        {to:'/privasi',label:'Privasi',icon:Info}
+      ];
+    }
+    if (portal === 'warga') {
+      return [
+        {to:'/warga',label:'Beranda Warga',icon:Home},
+        {to:'/warga/program',label:'Program Bantuan',icon:Gift},
+        ...(session?[{to:'/warga/status',label:'Pendaftaran Saya',icon:ShieldCheck}]:[]),
+        ...(session?[{to:'/akun',label:'Keamanan',icon:KeyRound}]:[]),
+        {to:'/privasi',label:'Privasi',icon:Info}
+      ];
+    }
+    // Hub mode (main domain / fallback)
+    return [
+      {to:'/warga',label:'Beranda',icon:Home},
+      {to:'/warga/program',label:'Program',icon:Gift},
+      ...(session?[{to:'/warga/status',label:'Status',icon:ShieldCheck}]:[]),
+      ...(roles.includes('kader')?[
+        {to:'/kader',label:'Tugas',icon:ClipboardCheck},
+        {to:'/kader/formulir',label:'Formulir',icon:ClipboardList}
+      ]:[]),
+      ...(roles.includes('admin')?[{to:'/admin',label:'Tim',icon:UsersRound}]:[]),
+      ...(session?[{to:'/akun',label:'Keamanan',icon:KeyRound}]:[]),
+      {to:'/privasi',label:'Privasi',icon:Info}
+    ];
+  })();
 
   return <div className="pilot-shell live-shell"><a className="skip" href="#content">Lewati ke konten</a>
-    <aside className="pilot-sidebar"><Link to="/warga" className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
-      <span className="side-caption">LAYANAN DARABARU</span><nav className="side-nav" aria-label="Menu utama">{links.map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'}><item.icon size={19}/>{item.label}</NavLink>)}</nav>
+    <aside className="pilot-sidebar"><Link to={brandTo} className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
+      <span className="side-caption">{topCaption}</span>
+      <nav className="side-nav" aria-label="Menu utama">
+        {links.map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={19}/>{item.label}</NavLink>)}
+      </nav>
+
+      <div className="portal-switcher">
+        <span>Ganti Portal</span>
+        {portal !== 'warga' ? <a href="https://warga.darabaru.online"><ExternalLink size={13}/> Portal Warga</a> : null}
+        {portal !== 'kader' ? <a href="https://kader.darabaru.online"><ExternalLink size={13}/> Portal Kader</a> : null}
+        {portal !== 'staff' ? <a href="https://staff.darabaru.online"><ExternalLink size={13}/> Portal Staff & Admin</a> : null}
+      </div>
+
       <div className="side-bottom"><p>Data pendaftaran hanya dapat dibuka oleh pemilik akun dan petugas yang berwenang.</p></div>
-    </aside><div className="pilot-workspace"><header className="pilot-topbar"><Link to="/warga" className="top-logo" aria-label="DaraBaru, beranda"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
-      <div className="top-title"><span>LAYANAN WARGA</span><strong>{session?.user.email??'DaraBaru'}</strong></div>
-      {session?<button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>:<Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>}
-    </header><main id="content">{children}</main><footer className="pilot-footer">DaraBaru · pendaftaran, bantuan, dan verifikasi warga</footer></div>
-    <nav className="pilot-bottom" aria-label="Navigasi bawah">{links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}</nav>
+    </aside>
+    <div className="pilot-workspace">
+      <header className="pilot-topbar">
+        <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
+        <div className="top-title"><span>{topCaption}</span><strong>{session?.user.email??'DaraBaru'}</strong></div>
+        {session?<button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>:<Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>}
+      </header>
+      <main id="content">{children}</main>
+      <footer className="pilot-footer">
+        DaraBaru · pendaftaran, bantuan, dan verifikasi warga
+      </footer>
+    </div>
+    <nav className="pilot-bottom" aria-label="Navigasi bawah">
+      {links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
+    </nav>
   </div>;
 }
 
@@ -216,18 +278,132 @@ function Page({title,eyebrow,children}:{title:string;eyebrow:string;children:Rea
 function Alert({children}:{children:ReactNode}) {return <p className="live-alert" role="alert">{children}</p>}
 function Status({value}:{value:Registration['status']}) {const label={pending:'Menunggu penugasan',assigned:'Dalam verifikasi',needs_correction:'Perlu perbaikan',verified:'Terverifikasi'}[value];return <span className={`badge ${value==='verified'?'green':value==='needs_correction'?'amber':'blue'}`}>{label}</span>}
 
-function AuthPage({session}:{session:Session|null}) {
+function PortalHub() {
+  return (
+    <Page eyebrow="PUSAT LAYANAN" title="Portal Layanan DaraBaru">
+      <p className="page-lead">Pilih portal layanan sesuai peran Anda untuk masuk atau mengakses fitur:</p>
+      <div className="hub-grid">
+        <div className="surface form-panel hub-card">
+          <div>
+            <div className="live-row">
+              <div>
+                <span className="eyebrow">WARGA CIPONDOH INDAH</span>
+                <h2>Portal Warga</h2>
+              </div>
+              <span className="badge blue">Warga</span>
+            </div>
+            <p>Pendaftaran berkas identitas keluarga, pengajuan bantuan sosial Model 2, dan pemantauan status verifikasi.</p>
+          </div>
+          <a className="primary-button" href="https://warga.darabaru.online">Masuk Portal Warga <ArrowRight size={17}/></a>
+        </div>
+
+        <div className="surface form-panel hub-card">
+          <div>
+            <div className="live-row">
+              <div>
+                <span className="eyebrow">VERIFIKASI LAPANGAN</span>
+                <h2>Portal Kader</h2>
+              </div>
+              <span className="badge green">Kader</span>
+            </div>
+            <p>Pemeriksaan KTP fisik saat tatap muka, pemindaian kode QR warga, dan pengisian 6 formulir posyandu resmi.</p>
+          </div>
+          <a className="primary-button" href="https://kader.darabaru.online">Masuk Portal Kader <ArrowRight size={17}/></a>
+        </div>
+
+        <div className="surface form-panel hub-card">
+          <div>
+            <div className="live-row">
+              <div>
+                <span className="eyebrow">PENGELOLA DARABARU</span>
+                <h2>Portal Staff</h2>
+              </div>
+              <span className="badge amber">Staff / Tim</span>
+            </div>
+            <p>Verifikasi akhir berkas pendaftaran, pengangkatan akun kader, pemantauan log audit, dan alokasi bantuan.</p>
+          </div>
+          <a className="primary-button" href="https://staff.darabaru.online">Masuk Portal Staff <ArrowRight size={17}/></a>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function NotKaderNotice({session}:{session:Session}) {
+  return (
+    <Page eyebrow="AKSES KADER LAPANGAN" title="Peran Kader Belum Terdaftar">
+      <div className="surface form-panel live-narrow">
+        <div className="portal-banner kader">
+          <Info size={18}/>
+          <span>Akun Anda belum memiliki izin akses Kader Lapangan</span>
+        </div>
+        <p>Anda saat ini masuk sebagai <strong>{session.user.email}</strong>, namun akun ini belum diangkat sebagai kader aktif oleh tim pengelola.</p>
+        <p className="live-muted">Jika Anda adalah kader resmi di wilayah Posyandu RW 03 Cipondoh Indah, silakan hubungi Staff DaraBaru agar akun Anda didaftarkan.</p>
+        <div className="live-actions">
+          <a className="primary-button" href="https://warga.darabaru.online">Buka Portal Warga <ArrowRight size={17}/></a>
+          <button type="button" className="secondary-button" onClick={()=>void client?.auth.signOut()}>Ganti Akun</button>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function NotStaffNotice({session}:{session:Session}) {
+  return (
+    <Page eyebrow="AKSES TIM DARABARU" title="Akses Terbatas Staff & Admin">
+      <div className="surface form-panel live-narrow">
+        <div className="portal-banner staff">
+          <Info size={18}/>
+          <span>Akun ini tidak memiliki hak akses Staff/Admin DaraBaru</span>
+        </div>
+        <p>Anda saat ini masuk sebagai <strong>{session.user.email}</strong>. Portal ini hanya untuk pengelola program DaraBaru.</p>
+        <p className="live-muted">Untuk mengakses layanan warga atau pendaftaran, silakan buka portal warga.</p>
+        <div className="live-actions">
+          <a className="primary-button" href="https://warga.darabaru.online">Buka Portal Warga <ArrowRight size={17}/></a>
+          <button type="button" className="secondary-button" onClick={()=>void client?.auth.signOut()}>Ganti Akun</button>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
   const [mode,setMode]=useState<'login'|'signup'>('login');
   const [email,setEmail]=useState(''); const [password,setPassword]=useState('');
   const [displayName,setDisplayName]=useState('');const [intent,setIntent]=useState<'warga'|'kader'>('warga');
   const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
-  if (session) return <Navigate to="/warga" replace/>;
+
+  const targetAfterLogin = portal === 'kader' ? '/kader' : portal === 'staff' ? '/admin' : '/warga';
+  if (session) return <Navigate to={targetAfterLogin} replace/>;
+
+  const eyebrow = portal === 'kader' ? 'PORTAL KADER LAPANGAN' : portal === 'staff' ? 'PORTAL TIM & ADMIN' : 'AKUN WARGA DARABARU';
+  const title = mode === 'login'
+    ? (portal === 'kader' ? 'Masuk Petugas Kader' : portal === 'staff' ? 'Masuk Staff DaraBaru' : 'Masuk ke Portal Warga')
+    : 'Buat Akun Warga';
+
+  const intro = mode === 'login'
+    ? (portal === 'kader'
+        ? 'Masuk dengan akun kader posyandu / lapangan Anda untuk memeriksa tugas dan mencatat formulir resmi.'
+        : portal === 'staff'
+        ? 'Masuk dengan akun pengelola DaraBaru untuk pemeriksaan berkas, manajemen kader, dan tata kelola bantuan.'
+        : 'Masuk untuk pendaftaran berkas identitas keluarga, pengajuan program bantuan, dan melihat status Anda.')
+    : 'Buat akun warga. Setelah email terverifikasi, Anda dapat melengkapi data pendaftaran dan mengajukan bantuan.';
+
+  const allowSignup = portal === 'warga' || portal === 'hub';
+
   async function submit(event:FormEvent) {
     event.preventDefault();if(!client)return;
     setBusy(true);setMessage('');
     try {
       if(mode==='signup') {
-        const {error}=await client.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+'/masuk',data:{display_name:displayName.trim(),registration_intent:intent}}});
+        const {error}=await client.auth.signUp({
+          email:email.trim(),
+          password,
+          options:{
+            emailRedirectTo:window.location.origin+'/masuk',
+            data:{display_name:displayName.trim(),registration_intent:intent}
+          }
+        });
         if(error) throw error;
         setMessage('Periksa email verifikasi yang dikirimkan, lalu masuk kembali.');
       } else {
@@ -237,12 +413,35 @@ function AuthPage({session}:{session:Session|null}) {
     } catch(cause) {setMessage(friendly(cause));}
     finally {setBusy(false);}
   }
-  return <Page eyebrow="AKUN DARABARU" title={mode==='login'?'Masuk ke layanan':'Buat akun'}><div className="surface form-panel live-narrow"><p>{mode==='login'?'Masuk untuk melihat pendaftaran milik Anda atau tugas yang diberikan.':'Buat akun sederhana. Setelah email terverifikasi, warga melengkapi data pendaftaran. Calon kader menunggu pengangkatan oleh tim DaraBaru.'}</p>
-    <form onSubmit={submit}>{mode==='signup'?<><label>Nama panggilan atau nama lengkap<input required minLength={2} maxLength={120} autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label><label>Daftar sebagai<select value={intent} onChange={e=>setIntent(e.target.value as 'warga'|'kader')}><option value="warga">Warga</option><option value="kader">Calon kader</option></select></label></>:null}<label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-      <label>Kata sandi<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={10} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
-      {message?<Alert>{message}</Alert>:null}<button className="primary-button" type="submit" disabled={busy||!client}>{busy?'Memproses…':mode==='login'?'Masuk':'Daftar'} <ArrowRight size={17}/></button></form>
-    {signupsEnabled?<button className="live-link-button" type="button" onClick={()=>{setMode(mode==='login'?'signup':'login');setMessage('')}}>{mode==='login'?'Belum punya akun? Daftar':'Sudah punya akun? Masuk'}</button>:<p className="live-muted">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p>}
-  </div></Page>;
+
+  return <Page eyebrow={eyebrow} title={title}>
+    <div className="surface form-panel live-narrow">
+      <p>{intro}</p>
+      <form onSubmit={submit}>
+        {mode==='signup'?<>
+          <label>Nama panggilan atau nama lengkap<input required minLength={2} maxLength={120} autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label>
+          <label>Daftar sebagai<select value={intent} onChange={e=>setIntent(e.target.value as 'warga'|'kader')}><option value="warga">Warga</option><option value="kader">Calon kader</option></select></label>
+        </>:null}
+        <label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
+        <label>Kata sandi<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={10} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+        {message?<Alert>{message}</Alert>:null}
+        <button className="primary-button" type="submit" disabled={busy||!client}>
+          {busy?'Memproses…':mode==='login'?'Masuk':'Daftar'} <ArrowRight size={17}/>
+        </button>
+      </form>
+      {allowSignup && signupsEnabled ? (
+        <button className="live-link-button" type="button" onClick={()=>{setMode(mode==='login'?'signup':'login');setMessage('')}}>
+          {mode==='login'?'Belum punya akun? Daftar':'Sudah punya akun? Masuk'}
+        </button>
+      ) : portal !== 'warga' && portal !== 'hub' ? (
+        <p className="live-muted" style={{marginTop:'1rem'}}>
+          Akun kader dan staff didaftarkan oleh administrator melalui pengangkatan akun.
+        </p>
+      ) : (
+        <p className="live-muted">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p>
+      )}
+    </div>
+  </Page>;
 }
 
 function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
@@ -256,9 +455,9 @@ function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
   async function enroll(){if(!client)return;setBusy(true);setMessage('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'DaraBaru'});if(error)throw error;setFactorId(data.id);setQr(data.totp.qr_code)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   return <Page eyebrow="KEAMANAN AKUN" title="Akun saya"><div className="live-grid"><div className="surface form-panel"><h2>Ganti kata sandi</h2><p>Ganti kata sandi awal yang disimpan lokal setelah login pertama.</p><form onSubmit={changePassword}><label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button></form></div>
-    <div className="surface form-panel"><h2>Verifikasi dua langkah</h2><p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
+    <div className="surface form-panel"><h2>Verifikasi dua langkah (AAL2)</h2><p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
       {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
-      {qr?<><p>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda.</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
+      {qr?<><p>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda (Google Authenticator / Authy).</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
       {(factorId||verifiedFactor)&&aal!=='aal2'?<div><label>Kode enam digit<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/></label><button className="primary-button" disabled={busy||code.length!==6} onClick={()=>void verify()}>Verifikasi kode</button></div>:null}
     </div></div>{message?<Alert>{message}</Alert>:null}</Page>;
 }
@@ -468,10 +667,12 @@ function KaderFormFillPage({templates,session,refresh}:{templates:KaderFormTempl
 function AdminPage({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {return <Page eyebrow="TIM DARABARU" title="Pemeriksaan pendaftaran"><div className="live-metrics"><div className="metric"><strong>{data.registrations.length}</strong><span>Pendaftaran</span></div><div className="metric"><strong>{data.registrations.filter(x=>x.status==='assigned').length}</strong><span>Dalam verifikasi</span></div><div className="metric"><strong>{data.tasks.filter(x=>x.status==='completed').length}</strong><span>Laporan kader</span></div><div className="metric"><strong>{data.claims.length}</strong><span>Klaim bantuan</span></div></div>
     <StaffManager kaders={data.kaders} candidates={data.candidates} refresh={refresh}/><div className="case-list">{data.registrations.map(item=><AdminCard key={item.id} item={item} tasks={data.tasks.filter(x=>x.registration_id===item.id)} kaders={data.kaders} refresh={refresh}/>)}</div>
     {data.registrations.length===0?<div className="surface information-card"><p>Belum ada pendaftaran nyata.</p></div>:null}</Page>}
+
 function StaffManager({kaders,candidates,refresh}:{kaders:Kader[];candidates:Candidate[];refresh:()=>Promise<void>}) {const [email,setEmail]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
   async function change(action:'grant'|'revoke'){if(!email.trim())return;setBusy(true);setMessage('');try{await rpc(action==='grant'?'grant_kader_by_email':'revoke_kader_by_email',{p_email:email.trim()});await refresh();setMessage(action==='grant'?'Peran kader diberikan.':'Peran kader dicabut.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   return <div className="surface form-panel live-staff"><h2>Pengangkatan kader</h2><p>{kaders.length} akun kader aktif. Pilih akun dengan email terverifikasi, lalu berikan atau cabut peran kader.</p><label>Pilih akun<select value={email} onChange={e=>setEmail(e.target.value)}><option value="">Pilih akun</option>{candidates.map(x=><option value={x.email} key={x.user_id}>{x.display_name} · {x.email} · {x.intent==='kader'?'calon kader':'warga'}{x.is_kader?' · kader aktif':''}</option>)}</select></label><div className="live-actions"><button className="secondary-button" disabled={busy||!email} onClick={()=>void change('grant')}>Angkat sebagai kader</button><button className="secondary-button" disabled={busy||!email} onClick={()=>{if(window.confirm('Cabut akses kader untuk akun ini?'))void change('revoke')}}>Cabut peran</button></div>{message?<Alert>{message}</Alert>:null}</div>
 }
+
 function AdminCard({item,tasks,kaders,refresh}:{item:Registration;tasks:Task[];kaders:Kader[];refresh:()=>Promise<void>}) {const [kader,setKader]=useState('');const [kind,setKind]=useState('visit');const [due,setDue]=useState('');const [note,setNote]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
   const [photo,setPhoto]=useState('');const [edits,setEdits]=useState<Array<{edited_at:string;before_values:Record<string,string>;after_values:Record<string,string>}>>([]);
   async function evidence(){try{const [photos,history]=await Promise.all([rpc<Array<{mime_type:string;photo_base64:string}>>('get_identity_photo',{p_registration_id:item.id}),rpc<typeof edits>('list_case_edits',{p_registration_id:item.id})]);setPhoto(photos[0]?`data:${photos[0].mime_type};base64,${photos[0].photo_base64}`:'');setEdits(history)}catch(cause){setMessage(friendly(cause))}}
@@ -488,24 +689,104 @@ function AdminCard({item,tasks,kaders,refresh}:{item:Registration;tasks:Task[];k
     {message?<Alert>{message}</Alert>:null}</div>;
 }
 
-function App(){const [session,setSession]=useState<Session|null>(null);const [authReady,setAuthReady]=useState(false);
-  useEffect(()=>{if(!client){setAuthReady(true);return}void client.auth.getSession().then(({data})=>{setSession(data.session);setAuthReady(true)});const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>setSession(next));return()=>subscription.unsubscribe()},[]);
+function App(){
+  const [session,setSession]=useState<Session|null>(null);
+  const [authReady,setAuthReady]=useState(false);
+  const portal = getPortalMode();
+
+  useEffect(()=>{
+    if(!client){setAuthReady(true);return;}
+    void client.auth.getSession().then(({data})=>{
+      setSession(data.session);
+      setAuthReady(true);
+    });
+    const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>setSession(next));
+    return()=>subscription.unsubscribe();
+  },[]);
+
   const {data,loading,error,refresh}=useData(session);
-  if(!authReady)return <div className="live-loading">Memuat layanan…</div>;
-  return <BrowserRouter><Shell session={session} roles={data.roles}>{!client?<Alert>Konfigurasi Supabase publik belum tersedia.</Alert>:null}{error?<Alert>{error}</Alert>:null}{loading?<p className="live-loading">Memuat data…</p>:<Routes>
-    <Route path="/" element={<Navigate to="/warga" replace/>}/><Route path="/masuk" element={<AuthPage session={session}/>}/>
-    <Route path="/warga" element={<HomePage session={session} notice={data.notice}/>}/>
-    <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
-    <Route path="/privasi" element={<PrivacyPage notice={data.notice}/>}/>
-    <Route path="/akun" element={session?<AccountPage refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
-    <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
-    <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs}/>:<Navigate to="/masuk" replace/>}/>
-    <Route path="/kader" element={session&&data.roles.includes('kader')?(data.staffVerified?<KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>:<StaffVerificationRequired/>):<Navigate to="/warga" replace/>}/>
-    <Route path="/kader/formulir" element={session&&data.roles.includes('kader')?(data.staffVerified?<KaderFormulirPage templates={data.templates} submissions={data.submissions}/>:<StaffVerificationRequired/>):<Navigate to="/warga" replace/>}/>
-    <Route path="/kader/formulir/:id" element={session&&data.roles.includes('kader')?(data.staffVerified?<KaderFormFillPage templates={data.templates} session={session} refresh={refresh}/>:<StaffVerificationRequired/>):<Navigate to="/warga" replace/>}/>
-    <Route path="/admin" element={session&&data.roles.includes('admin')?(data.staffVerified?<AdminPage data={data} refresh={refresh}/>:<StaffVerificationRequired/>):<Navigate to="/warga" replace/>}/>
-    <Route path="*" element={<Navigate to="/warga" replace/>}/>
-  </Routes>}</Shell></BrowserRouter>;
+
+  if(!authReady) return <div className="live-loading">Memuat layanan…</div>;
+
+  const isKader = data.roles.includes('kader');
+  const isAdmin = data.roles.includes('admin');
+
+  // Default redirect root based on subdomain
+  const defaultRoot = portal === 'kader'
+    ? (session ? (isKader ? '/kader' : '/akses-ditolak') : '/masuk')
+    : portal === 'staff'
+    ? (session ? (isAdmin ? '/admin' : '/akses-ditolak') : '/masuk')
+    : (portal === 'hub' ? '/' : '/warga');
+
+  return (
+    <BrowserRouter>
+      <Shell session={session} roles={data.roles} portal={portal}>
+        {!client?<Alert>Konfigurasi Supabase publik belum tersedia.</Alert>:null}
+        {error?<Alert>{error}</Alert>:null}
+        {loading?<p className="live-loading">Memuat data…</p>:(
+          <Routes>
+            {/* Root route */}
+            <Route path="/" element={
+              portal === 'hub' ? <PortalHub/> : <Navigate to={defaultRoot} replace/>
+            }/>
+
+            {/* Auth page */}
+            <Route path="/masuk" element={<AuthPage session={session} portal={portal}/>}/>
+
+            {/* Role denial pages */}
+            <Route path="/akses-ditolak" element={
+              session ? (portal === 'kader' ? <NotKaderNotice session={session}/> : <NotStaffNotice session={session}/>) : <Navigate to="/masuk" replace/>
+            }/>
+
+            {/* Warga routes */}
+            <Route path="/warga" element={<HomePage session={session} notice={data.notice}/>}/>
+            <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
+            <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs}/>:<Navigate to="/masuk" replace/>}/>
+
+            {/* Kader routes */}
+            <Route path="/kader" element={
+              session ? (
+                isKader ? (
+                  data.staffVerified ? <KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/> : <StaffVerificationRequired/>
+                ) : <NotKaderNotice session={session}/>
+              ) : <Navigate to="/masuk" replace/>
+            }/>
+            <Route path="/kader/formulir" element={
+              session ? (
+                isKader ? (
+                  data.staffVerified ? <KaderFormulirPage templates={data.templates} submissions={data.submissions}/> : <StaffVerificationRequired/>
+                ) : <NotKaderNotice session={session}/>
+              ) : <Navigate to="/masuk" replace/>
+            }/>
+            <Route path="/kader/formulir/:id" element={
+              session ? (
+                isKader ? (
+                  data.staffVerified ? <KaderFormFillPage templates={data.templates} session={session} refresh={refresh}/> : <StaffVerificationRequired/>
+                ) : <NotKaderNotice session={session}/>
+              ) : <Navigate to="/masuk" replace/>
+            }/>
+
+            {/* Admin / Staff routes */}
+            <Route path="/admin" element={
+              session ? (
+                isAdmin ? (
+                  data.staffVerified ? <AdminPage data={data} refresh={refresh}/> : <StaffVerificationRequired/>
+                ) : <NotStaffNotice session={session}/>
+              ) : <Navigate to="/masuk" replace/>
+            }/>
+
+            {/* Common routes */}
+            <Route path="/akun" element={session?<AccountPage refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/privasi" element={<PrivacyPage notice={data.notice}/>}/>
+
+            {/* Catch-all */}
+            <Route path="*" element={<Navigate to={defaultRoot} replace/>}/>
+          </Routes>
+        )}
+      </Shell>
+    </BrowserRouter>
+  );
 }
 
 createRoot(document.getElementById('root')!).render(<App/>);
