@@ -24,7 +24,7 @@ export function CitizenHome({session,programs,registrations,hasNotice}:Props){
       <img className="citizen-hero-photo" src="/assets/monas-hero.png" width="1536" height="1024" fetchPriority="high" alt="Monumen Nasional dan taman kota"/>
       <div className="citizen-hero-shade"/>
       <div className="citizen-brand-row">
-        <Link className="citizen-brand" to="/warga" aria-label="DaraBaru, beranda"><img src="/assets/logo.png" width="200" height="46" alt="DaraBaru"/><span>Satu Pintu Layanan Warga</span></Link>
+        <Link className="citizen-brand" to="/warga" aria-label="DaraBaru, beranda"><img src="/assets/symbol.png" width="160" height="120" alt=""/><span className="citizen-brand-copy"><strong>DaraBaru</strong><small>Satu Pintu Layanan Warga</small></span></Link>
         <Link className="citizen-header-action" to={session?'/warga/status':'/masuk'} aria-label={session?'Lihat status layanan':'Masuk ke akun'}><Bell size={22} strokeWidth={1.9}/></Link>
       </div>
       <div className="citizen-greeting">
