@@ -2,7 +2,12 @@ import {AccountIntro, KaderBanner, SettingsSection} from './KaderLayout';
 import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {Activity, ArrowLeft, ArrowRight, Baby, BookOpen, Camera, CheckCircle2, ClipboardCheck, ClipboardList, ExternalLink, Gift, Home, Info, KeyRound, LogIn, LogOut, MapPin, QrCode, ShieldCheck, Sparkles, Trash2, UserRound, UsersRound} from 'lucide-react';
+import {
+  Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, BookOpen, Camera, Check, CheckCircle2,
+  ClipboardCheck, ClipboardList, Copy, ExternalLink, Gift, Home, Info, KeyRound,
+  LogIn, LogOut, MapPin, Phone, QrCode, Share2, ShieldCheck, Sparkles, Trash2,
+  UserRound, UsersRound
+} from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
 import type {Html5Qrcode} from 'html5-qrcode';
 import './pilot.css';
@@ -24,7 +29,8 @@ type Registration = {id:string; owner_user_id:string; full_name:string; person_t
 type Task = {id:string; registration_id:string; kader_user_id:string; kind:string; due_on:string; status:'assigned'|'completed'; full_name:string|null; person_type:string|null; guardian_name:string|null; contact_phone:string|null; visit_address:string|null; area_code:string; outcome:string|null; followup:string|null; note:string|null};
 type Kader = {user_id:string; display_name:string};
 type Candidate = {user_id:string;email:string;display_name:string;intent:'warga'|'kader';is_kader:boolean;created_at:string};
-type QrCase = {task_id:string;registration_id:string;full_name:string;person_type:'adult'|'child';guardian_name:string|null;contact_phone:string;visit_address:string;area_code:string};
+type QrCase = {task_id:string;registration_id:string;full_name:string;person_type:'adult'|'child';guardian_name:string|null;contact_phone:string;visit_address:string;area_code:string;referral_code?:string};
+type KaderProfile = {user_id:string;email:string;referral_code:string;total_assigned_tasks:number;total_completed_tasks:number;total_referred_warga:number};
 type Role = 'citizen'|'kader'|'admin';
 export type PortalMode = 'warga' | 'kader' | 'staff' | 'hub';
 
@@ -501,7 +507,7 @@ function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) 
   const existing=data.registrations.find(item=>item.id===params.get('case')&&item.status==='needs_correction');
   const [name,setName]=useState(existing?.full_name??'');const [type,setType]=useState<'adult'|'child'>(existing?.person_type??'adult');const [guardian,setGuardian]=useState(existing?.guardian_name??'');
   const [phone,setPhone]=useState(existing?.contact_phone??'+62');const [address,setAddress]=useState(existing?.visit_address??'');const [area,setArea]=useState(existing?.area_code??'cipondoh-indah');const [consent,setConsent]=useState(false);
-  const [referral,setReferral]=useState('');
+  const [referral,setReferral]=useState(params.get('ref')?.toUpperCase() ?? '');
   const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
   async function submit(event:FormEvent) {
     event.preventDefault();if(!data.notice||!consent)return;
@@ -715,73 +721,515 @@ async function compressPhoto(file:File):Promise<string> {
   throw new Error('Photo too large');
 }
 
-function IdentityScanner({refresh}:{refresh:()=>Promise<void>}) {
-  const [params,setParams]=useSearchParams();const [token,setToken]=useState(params.get('token')??'');
-  const [qrCase,setQrCase]=useState<QrCase|null>(null);const [name,setName]=useState('');const [guardian,setGuardian]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');
-  const [photo,setPhoto]=useState<File|null>(null);const [photoConsent,setPhotoConsent]=useState(false);const [ktpChecked,setKtpChecked]=useState(false);const [busy,setBusy]=useState(false);const [scanning,setScanning]=useState(false);const [message,setMessage]=useState('');
+function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promise<void>; onDone?:()=>void}) {
+  const [params,setParams]=useSearchParams();
+  const [token,setToken]=useState(params.get('token')??'');
+  const [qrCase,setQrCase]=useState<QrCase|null>(null);
+  const [name,setName]=useState('');
+  const [guardian,setGuardian]=useState('');
+  const [phone,setPhone]=useState('');
+  const [address,setAddress]=useState('');
+  const [photo,setPhoto]=useState<File|null>(null);
+  const [ktpChecked,setKtpChecked]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [scanning,setScanning]=useState(false);
+  const [message,setMessage]=useState('');
+  const [successResult,setSuccessResult]=useState<{citizenName:string;taskId:string;caseId:string}|null>(null);
   const scanner=useRef<Html5Qrcode|null>(null);
-  useEffect(()=>()=>{if(scanner.current?.isScanning)void scanner.current.stop().catch(()=>{})},[]);
-  function takeToken(value:string){try{const parsed=new URL(value);if(parsed.origin!==window.location.origin)throw Error('Other origin');value=parsed.searchParams.get('token')??''}catch{value=value.trim()};if(!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)){setMessage('QR tidak valid.');return}setToken(value);setParams({token:value});setMessage('')}
-  async function startScan(){setMessage('');try{const {Html5Qrcode}=await import('html5-qrcode');const instance=new Html5Qrcode('live-scanner');scanner.current=instance;setScanning(true);await instance.start({facingMode:'environment'},{fps:10,qrbox:220},value=>{takeToken(value);void instance.stop().then(()=>setScanning(false))},()=>{})}catch{setScanning(false);setMessage('Kamera belum tersedia. Anda dapat menempel tautan QR dari warga.')}}
-  async function preview(){setBusy(true);setMessage('');try{const rows=await rpc<QrCase[]>('preview_case_qr',{p_token:token});const item=rows[0];if(!item)throw Error('QR expired');setQrCase(item);setName(item.full_name);setGuardian(item.guardian_name??'');setPhone(item.contact_phone);setAddress(item.visit_address)}catch{setMessage('QR kedaluwarsa, sudah dipakai, atau bukan tugas Anda. Minta warga menampilkan QR baru.')}finally{setBusy(false)}}
 
-  async function confirm(event:FormEvent){
-    event.preventDefault();if(!qrCase||!photo||!photoConsent||!ktpChecked)return;
-    setBusy(true);setMessage('');
+  const preview = useCallback(async (tokenToUse?: string) => {
+    const t = (tokenToUse || token || '').trim();
+    if (!t) return;
+    setBusy(true); setMessage(''); setSuccessResult(null);
     try {
-      const encoded=await compressPhoto(photo);
-      const photoId=await rpc<string>('upload_identity_photo',{p_task_id:qrCase.task_id,p_mime_type:'image/webp',p_photo_base64:encoded});
-      await rpc('confirm_case_identity',{p_token:token,p_photo_id:photoId,p_full_name:name.trim(),p_guardian_name:qrCase.person_type==='child'?guardian.trim():null,p_contact_phone:phone.trim(),p_visit_address:address.trim()});
-      await refresh();
-      setQrCase(null);setPhoto(null);setPhotoConsent(false);setKtpChecked(false);setToken('');setParams({});
-      setMessage('✅ Identitas warga berhasil diverifikasi! Status warga kini resmi terverifikasi.');
-    } catch(cause){setMessage(friendly(cause));}
-    finally{setBusy(false);}
+      const rows = await rpc<Array<QrCase & {referral_code?: string}>>('preview_case_qr', {p_token: t});
+      const item = rows[0];
+      if (!item) throw Error('QR kedaluwarsa, sudah diverifikasi, atau pendaftaran tidak valid.');
+      setQrCase(item);
+      setName(item.full_name);
+      setGuardian(item.guardian_name ?? '');
+      setPhone(item.contact_phone);
+      setAddress(item.visit_address);
+      setKtpChecked(true);
+    } catch (cause) {
+      setMessage(friendly(cause) || 'QR kedaluwarsa atau sudah diverifikasi.');
+    } finally {
+      setBusy(false);
+    }
+  }, [token]);
+
+  // Auto-preview jika ada parameter ?token= di URL
+  useEffect(() => {
+    const t = params.get('token');
+    if (t && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(t)) {
+      setToken(t);
+      void preview(t);
+    }
+  }, [params, preview]);
+
+  useEffect(() => () => {
+    if (scanner.current?.isScanning) void scanner.current.stop().catch(() => {});
+  }, []);
+
+  function takeToken(value: string) {
+    try {
+      const parsed = new URL(value);
+      value = parsed.searchParams.get('token') ?? value;
+    } catch (_) {
+      value = value.trim();
+    }
+    const clean = value.replace(/.*token=/, '').split('&')[0].trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(clean)) {
+      setMessage('Format kode QR tidak valid.');
+      return;
+    }
+    setToken(clean);
+    setParams({token: clean});
+    setMessage('');
+    void preview(clean);
   }
 
-  async function reject(){
-    const reason = window.prompt('Masukkan catatan penolakan / perbaikan data:', 'Data KTP fisik tidak cocok atau alamat tidak sesuai');
-    if (!reason) return;
+  async function startScan() {
+    setMessage('');
+    try {
+      const {Html5Qrcode} = await import('html5-qrcode');
+      const instance = new Html5Qrcode('live-scanner');
+      scanner.current = instance;
+      setScanning(true);
+      await instance.start(
+        {facingMode: 'environment'},
+        {fps: 10, qrbox: 240},
+        async (val) => {
+          try { await instance.stop(); } catch (_) {}
+          setScanning(false);
+          takeToken(val);
+        },
+        () => {}
+      );
+    } catch {
+      setScanning(false);
+      setMessage('Kamera belum dapat dibuka. Anda dapat menempel tautan atau kode QR secara manual di bawah.');
+    }
+  }
+
+  async function confirm(event: FormEvent) {
+    event.preventDefault();
+    if (!qrCase || !ktpChecked) return;
     setBusy(true); setMessage('');
     try {
-      await rpc('reject_case_identity', { p_token: token, p_reason: reason.trim() });
-      await refresh();
-      setQrCase(null); setToken(''); setParams({});
-      setMessage('Status dicatat: Tidak disetujui / Perlu perbaikan. Di HP warga langsung muncul notifikasi perbaikan.');
-    } catch(cause) {
+      let photoId: string | null = null;
+      if (photo) {
+        const encoded = await compressPhoto(photo);
+        photoId = await rpc<string>('upload_identity_photo', {
+          p_task_id: qrCase.task_id,
+          p_mime_type: 'image/webp',
+          p_photo_base64: encoded
+        });
+      }
+      await rpc('confirm_case_identity', {
+        p_token: token,
+        p_photo_id: photoId,
+        p_full_name: name.trim(),
+        p_guardian_name: qrCase.person_type === 'child' ? guardian.trim() : null,
+        p_contact_phone: phone.trim(),
+        p_visit_address: address.trim()
+      });
+      await refresh(true);
+      setSuccessResult({
+        citizenName: name.trim(),
+        taskId: qrCase.task_id,
+        caseId: qrCase.registration_id
+      });
+      setQrCase(null);
+      setToken('');
+      setParams({});
+    } catch (cause) {
       setMessage(friendly(cause));
     } finally {
       setBusy(false);
     }
   }
 
-  return <div className="surface form-panel live-scanner-panel"><h2>Verifikasi identitas warga</h2><p>Temui warga atau wali, periksa KTP secara langsung, lalu pindai barcode QR pada akun warga. Jangan memotret KTP atau menyimpan NIK.</p>
-    <div id="live-scanner" className="live-scanner" aria-label="Pemindai QR menggunakan kamera"/>
-    {!scanning?<button type="button" className="secondary-button" onClick={()=>void startScan()}>Pindai QR dengan kamera</button>:<button type="button" className="secondary-button" onClick={()=>void scanner.current?.stop().then(()=>setScanning(false))}>Hentikan kamera</button>}
-    <details className="settings-section"><summary>Masukkan kode secara manual</summary><label>Tautan atau kode QR warga<input value={token} onChange={e=>setToken(e.target.value)} placeholder="Tempel tautan QR jika kamera tidak tersedia"/></label><button type="button" className="secondary-button" disabled={!token||busy} onClick={()=>void preview()}>Buka data warga</button></details>
-    {qrCase?<form onSubmit={confirm}><p className="live-notice-preview">Cocokkan data berikut dengan warga dan KTP di hadapan Anda. Anda dapat mengoreksi data jika terdapat perbedaan.</p><label>Nama sesuai KTP<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
-      {qrCase.person_type==='child'?<label>Nama wali<input required minLength={2} maxLength={120} value={guardian} onChange={e=>setGuardian(e.target.value)}/></label>:null}
-      <label>Telepon<input type="tel" pattern="\+[1-9][0-9]{7,14}" required value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Alamat kunjungan<textarea required minLength={10} maxLength={500} value={address} onChange={e=>setAddress(e.target.value)}/></label>
-      <label>Foto bersama kader dan warga/wali<input type="file" accept="image/*" capture="environment" required onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label><p className="live-muted">Foto dikompresi dan disimpan secara privat bersama kasus hingga jadwal penghapusan.</p>
-      <label className="checkline"><input type="checkbox" required checked={ktpChecked} onChange={e=>setKtpChecked(e.target.checked)}/><span>Saya telah melihat KTP warga atau wali secara langsung dan mencocokkan identitasnya; NIK dan foto KTP tidak disimpan.</span></label>
-      <label className="checkline"><input type="checkbox" required checked={photoConsent} onChange={e=>setPhotoConsent(e.target.checked)}/><span>Saya telah meminta dan memperoleh persetujuan warga atau wali untuk foto bersama sebagai bukti verifikasi.</span></label>
-      <div className="live-actions" style={{display:'flex',gap:'0.75rem',marginTop:'1.25rem',flexWrap:'wrap'}}>
-        <button type="submit" className="primary-button" disabled={!photo||!photoConsent||!ktpChecked||busy}>
-          {busy?'Memproses…':'Setujui & Verifikasi'} <CheckCircle2 size={17}/>
+  async function reject() {
+    const reason = window.prompt(
+      'Masukkan alasan penolakan / catatan perbaikan untuk warga:',
+      'Data KTP fisik tidak cocok atau alamat perlu dikoreksi.'
+    );
+    if (!reason || !reason.trim()) return;
+    setBusy(true); setMessage('');
+    try {
+      await rpc('reject_case_identity', {p_token: token, p_reason: reason.trim()});
+      await refresh(true);
+      setQrCase(null);
+      setToken('');
+      setParams({});
+      setMessage('Notifikasi perbaikan berhasil dikirim ke akun warga. Status pendaftaran di HP warga otomatis beralih ke Perlu Perbaikan.');
+    } catch (cause) {
+      setMessage(friendly(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="surface form-panel live-scanner-panel" style={{borderRadius: '20px', border: '1px solid #bfdbfe', background: '#ffffff'}}>
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'0.75rem'}}>
+        <div>
+          <span className="eyebrow">VERIFIKASI FISIK TATAP MUKA</span>
+          <h2 style={{margin: '2px 0'}}>Pindai QR Akun Warga</h2>
+        </div>
+        <span className="badge blue">Kamera Langsung</span>
+      </div>
+      <p style={{fontSize:'0.88rem', color:'#475569', marginBottom:'1rem'}}>
+        Temui warga atau wali, periksa KTP secara langsung, lalu pindai kode QR yang muncul pada akun warga. NIK dan foto KTP tidak disimpan demi privasi.
+      </p>
+
+      {/* Kamera Scanner */}
+      <div id="live-scanner" className="live-scanner" style={{borderRadius:'16px', overflow:'hidden', minHeight: scanning ? '260px' : '0'}} aria-label="Pemindai QR"/>
+
+      {!scanning ? (
+        <button type="button" className="primary-button" onClick={() => void startScan()} style={{width: '100%', justifyContent: 'center', marginBottom: '0.75rem'}}>
+          <Camera size={18}/> Buka Kamera Pemindai QR
         </button>
-        <button type="button" className="secondary-button" style={{color:'#b91c1c',borderColor:'#fca5a5',background:'#fef2f2'}} disabled={busy} onClick={()=>void reject()}>
-          Tidak Setuju / Perlu Perbaikan
+      ) : (
+        <button type="button" className="secondary-button" onClick={() => void scanner.current?.stop().then(() => setScanning(false))} style={{width: '100%', justifyContent: 'center', marginBottom: '0.75rem'}}>
+          Hentikan Kamera
         </button>
-      </div></form>:null}{message?<Alert>{message}</Alert>:null}</div>;
+      )}
+
+      {/* Manual Input Dropdown */}
+      <details className="settings-section" style={{marginTop:'0.5rem'}}>
+        <summary style={{cursor:'pointer', fontSize:'0.85rem', color:'#0052cc', fontWeight:600}}>Masukkan kode QR secara manual</summary>
+        <div style={{marginTop:'0.75rem'}}>
+          <label>
+            Tautan atau Kode QR Warga
+            <input value={token} onChange={e => setToken(e.target.value)} placeholder="Contoh: paste tautan QR atau UUID token"/>
+          </label>
+          <button type="button" className="secondary-button" disabled={!token || busy} onClick={() => void preview()} style={{marginTop:'0.5rem'}}>
+            Buka Data Warga
+          </button>
+        </div>
+      </details>
+
+      {/* Kartu Sukses Verifikasi */}
+      {successResult ? (
+        <div className="surface form-panel" style={{
+          background: '#f0fdf4',
+          border: '1.5px solid #86efac',
+          padding: '1.75rem',
+          borderRadius: '16px',
+          textAlign: 'center',
+          margin: '1.25rem 0'
+        }}>
+          <div style={{
+            display: 'inline-flex',
+            padding: '0.85rem',
+            borderRadius: '50%',
+            background: '#dcfce7',
+            color: '#16a34a',
+            marginBottom: '0.75rem'
+          }}>
+            <CheckCircle2 size={44} strokeWidth={2.5}/>
+          </div>
+          <h2 style={{color: '#14532d', margin: '0 0 0.35rem'}}>Identitas Warga Terverifikasi! 🎉</h2>
+          <p style={{color: '#166534', fontSize: '0.92rem', maxWidth: '440px', margin: '0 auto 1.25rem'}}>
+            Data <strong>{successResult.citizenName}</strong> telah resmi diverifikasi secara tatap muka. Layar HP warga kini otomatis berstatus terverifikasi.
+          </p>
+
+          <div style={{
+            background: '#ffffff',
+            borderRadius: '14px',
+            padding: '1rem',
+            border: '1px solid #bbf7d0',
+            textAlign: 'left',
+            marginBottom: '1.25rem'
+          }}>
+            <strong style={{color: '#15803d', fontSize: '0.85rem', display: 'block', marginBottom: '0.5rem'}}>
+              Langkah Selanjutnya untuk Warga Ini:
+            </strong>
+            <div style={{display: 'flex', flexDirection: 'column', gap: '0.5rem'}}>
+              <Link
+                className="primary-button"
+                to={`/kader/formulir/kader_posyandu_ilp?task=${successResult.taskId}`}
+                style={{justifyContent: 'space-between', padding: '0.65rem 1rem'}}
+              >
+                <span>📋 Lanjut Isi Formulir Kunjungan ILP (Siklus Hidup)</span>
+                <ArrowRight size={16}/>
+              </Link>
+              <Link
+                className="secondary-button"
+                to={`/kader/formulir/kader_stbm_rumah_sehat?task=${successResult.taskId}`}
+                style={{justifyContent: 'space-between', padding: '0.65rem 1rem'}}
+              >
+                <span>🏠 Lanjut Isi Pemantauan STBM 5 Pilar</span>
+                <ArrowRight size={16}/>
+              </Link>
+              <Link
+                className="secondary-button"
+                to={`/kader/formulir?task=${successResult.taskId}`}
+                style={{justifyContent: 'center', padding: '0.55rem 1rem', fontSize: '0.82rem'}}
+              >
+                Katalog Formulir Lainnya
+              </Link>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => { setSuccessResult(null); if (onDone) onDone(); }}
+            style={{fontSize: '0.85rem'}}
+          >
+            Selesai & Tutup Pemeriksaan
+          </button>
+        </div>
+      ) : null}
+
+      {/* Lembar Koreksi & Verifikasi Data Warga */}
+      {qrCase ? (
+        <form onSubmit={confirm} style={{marginTop: '1.25rem'}}>
+          <div style={{
+            background: '#eff6ff',
+            border: '1px solid #bfdbfe',
+            borderRadius: '14px',
+            padding: '0.9rem 1rem',
+            marginBottom: '1rem'
+          }}>
+            <div style={{display: 'flex', alignItems: 'center', gap: '6px', color: '#1e40af', fontWeight: 700, fontSize: '0.9rem'}}>
+              <Info size={17}/> Data Warga Terdeteksi (Dapat Dikoreksi Langsung)
+            </div>
+            <p style={{margin: '4px 0 0', fontSize: '0.82rem', color: '#1e3a8a'}}>
+              Pastikan nama dan nomor WhatsApp sesuai fakta lapangan. Anda dapat mengoreksi data langsung di bawah ini sebelum memverifikasi.
+            </p>
+          </div>
+
+          <label>
+            Nama Lengkap (sesuai KTP asli)
+            <input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)}/>
+          </label>
+
+          {qrCase.person_type === 'child' ? (
+            <label>
+              Nama Orang Tua / Wali
+              <input required minLength={2} maxLength={120} value={guardian} onChange={e => setGuardian(e.target.value)}/>
+            </label>
+          ) : null}
+
+          <label>
+            Nomor WhatsApp / HP Aktif
+            <input type="tel" pattern="\+[1-9][0-9]{7,14}" required value={phone} onChange={e => setPhone(e.target.value)}/>
+          </label>
+
+          <label>
+            Alamat Kunjungan Rumah (RT, RW, no rumah)
+            <textarea required minLength={10} maxLength={500} rows={3} value={address} onChange={e => setAddress(e.target.value)}/>
+          </label>
+
+          <div style={{
+            display: 'flex',
+            gap: '0.75rem',
+            margin: '0.5rem 0 1rem',
+            fontSize: '0.84rem',
+            color: '#64748b',
+            background: '#f8fafc',
+            padding: '8px 12px',
+            borderRadius: '10px'
+          }}>
+            <span>Wilayah: <strong>{qrCase.area_code}</strong></span>
+            {qrCase.referral_code ? <span>· Referral: <strong>{qrCase.referral_code}</strong></span> : null}
+          </div>
+
+          <div style={{
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            padding: '0.85rem 1rem',
+            marginBottom: '1rem'
+          }}>
+            <label className="checkline" style={{margin: 0}}>
+              <input type="checkbox" required checked={ktpChecked} onChange={e => setKtpChecked(e.target.checked)}/>
+              <span style={{fontSize: '0.86rem', color: '#0f172a'}}>
+                <strong>Saya telah melihat fisik KTP warga/wali secara tatap muka</strong> dan mencocokkan kebenaran identitasnya (NIK dan foto KTP tidak disimpan).
+              </span>
+            </label>
+          </div>
+
+          <div style={{marginBottom: '1.25rem'}}>
+            <label style={{fontSize: '0.85rem', fontWeight: 600, color: '#475569'}}>
+              Foto Bukti Bersama Warga (Opsional)
+              <input type="file" accept="image/*" capture="environment" onChange={e => setPhoto(e.target.files?.[0] ?? null)}/>
+            </label>
+            <span style={{fontSize: '0.78rem', color: '#94a3b8', display: 'block', marginTop: '2px'}}>
+              Foto dikompresi otomatis & disimpan secara aman sebagai bukti kunjungan kader.
+            </span>
+          </div>
+
+          <div className="live-actions" style={{display: 'flex', gap: '0.75rem', marginTop: '1.25rem', flexWrap: 'wrap'}}>
+            <button type="submit" className="primary-button" disabled={!ktpChecked || busy} style={{flex: '1 1 200px'}}>
+              {busy ? 'Menyimpan & Memverifikasi…' : 'Setujui & Verifikasi Identitas'} <CheckCircle2 size={17}/>
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              style={{color: '#b91c1c', borderColor: '#fca5a5', background: '#fef2f2'}}
+              disabled={busy}
+              onClick={() => void reject()}
+            >
+              Tolak / Perlu Perbaikan
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {message ? <Alert>{message}</Alert> : null}
+    </div>
+  );
 }
 
-function KaderPage({tasks,refresh}:{tasks:Task[];refresh:()=>Promise<void>}) {
+function KaderReferralCard({profile}:{profile:KaderProfile|null}) {
+  const [copied, setCopied] = useState(false);
+  if (!profile) return null;
+
+  const code = profile.referral_code || 'KADER01';
+  const registerUrl = `https://warga.darabaru.online/warga/daftar?ref=${code}`;
+  const shareText = `Halo Bapak/Ibu! Silakan mendaftar layanan warga resmi DaraBaru melalui tautan ini: ${registerUrl} (Gunakan kode referral saya: ${code}) agar pendaftaran Anda langsung terhubung untuk kunjungan pendampingan saya.`;
+  const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+
+  const copyCode = () => {
+    void navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+
+  return (
+    <div className="surface form-panel kader-referral-card" style={{
+      background: 'linear-gradient(135deg, #072a72 0%, #0052cc 60%, #1e88e5 100%)',
+      color: '#ffffff',
+      borderRadius: '20px',
+      padding: '1.5rem',
+      marginBottom: '1.5rem',
+      boxShadow: '0 8px 24px rgba(7, 42, 114, 0.22)'
+    }}>
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:'0.75rem'}}>
+        <div>
+          <span style={{
+            fontSize: '0.72rem',
+            fontWeight: 800,
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            background: 'rgba(255,255,255,0.18)',
+            padding: '3px 10px',
+            borderRadius: '999px',
+            color: '#e0f2fe'
+          }}>
+            KADER PENDAMPING RESMI
+          </span>
+          <h2 style={{color:'#ffffff', margin:'0.6rem 0 0.2rem', fontSize:'1.25rem'}}>Kode Referral Anda</h2>
+          <p style={{color:'rgba(255,255,255,0.88)', fontSize:'0.86rem', margin:0, maxWidth:'460px'}}>
+            Bagikan kode ini kepada warga binaan. Pendaftaran warga akan otomatis masuk ke daftar tugas kunjungan Anda.
+          </p>
+        </div>
+        <div style={{
+          background: 'rgba(255, 255, 255, 0.15)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid rgba(255, 255, 255, 0.3)',
+          borderRadius: '14px',
+          padding: '0.6rem 1.25rem',
+          textAlign: 'center'
+        }}>
+          <div style={{fontSize:'0.72rem', color:'rgba(255,255,255,0.8)', fontWeight:600}}>KODE AKTIF</div>
+          <div style={{fontSize:'1.45rem', fontWeight:800, letterSpacing:'0.06em', color:'#ffffff'}}>{code}</div>
+        </div>
+      </div>
+
+      <div style={{display:'flex', gap:'0.75rem', marginTop:'1.2rem', flexWrap:'wrap'}}>
+        <button
+          type="button"
+          onClick={copyCode}
+          style={{
+            background: '#ffffff',
+            color: '#0052cc',
+            border: 'none',
+            borderRadius: '12px',
+            padding: '0.65rem 1.1rem',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+          }}
+        >
+          {copied ? <Check size={16}/> : <Copy size={16}/>}
+          {copied ? 'Tersalin ke Clipboard!' : 'Salin Kode Referral'}
+        </button>
+
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            background: '#25D366',
+            color: '#ffffff',
+            borderRadius: '12px',
+            padding: '0.65rem 1.1rem',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            textDecoration: 'none',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            boxShadow: '0 2px 8px rgba(37, 211, 102, 0.35)'
+          }}
+        >
+          <Share2 size={16}/> Bagikan ke WhatsApp Warga
+        </a>
+      </div>
+
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
+        gap: '0.75rem',
+        marginTop: '1.25rem',
+        paddingTop: '1.25rem',
+        borderTop: '1px solid rgba(255,255,255,0.15)'
+      }}>
+        <div style={{background:'rgba(255,255,255,0.1)', padding:'0.6rem 0.8rem', borderRadius:'10px'}}>
+          <div style={{fontSize:'1.25rem', fontWeight:800}}>{profile.total_referred_warga}</div>
+          <div style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.8)'}}>Warga Referral</div>
+        </div>
+        <div style={{background:'rgba(255,255,255,0.1)', padding:'0.6rem 0.8rem', borderRadius:'10px'}}>
+          <div style={{fontSize:'1.25rem', fontWeight:800}}>{profile.total_assigned_tasks}</div>
+          <div style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.8)'}}>Tugas Kunjungan</div>
+        </div>
+        <div style={{background:'rgba(255,255,255,0.1)', padding:'0.6rem 0.8rem', borderRadius:'10px'}}>
+          <div style={{fontSize:'1.25rem', fontWeight:800}}>{profile.total_completed_tasks}</div>
+          <div style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.8)'}}>Terverifikasi</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function KaderPage({session,tasks,refresh}:{session:Session|null;tasks:Task[];refresh:(background?:boolean)=>Promise<void>}) {
   const [scannerOpen,setScannerOpen]=useState(false);
+  const [profile,setProfile]=useState<KaderProfile|null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    void rpc<KaderProfile[]>('my_kader_profile').then(rows => {
+      if (rows && rows[0]) setProfile(rows[0]);
+    }).catch(() => {});
+  }, [session]);
+
   return <Page eyebrow="RUANG KADER" title="Kunjungan saya">
-    <KaderBanner title="Siap mendampingi warga?" description="Buka QR warga untuk memulai pemeriksaan.">
+    <KaderReferralCard profile={profile}/>
+
+    <KaderBanner title="Siap mendampingi warga?" description="Buka QR warga untuk memulai pemeriksaan langsung di hadapan warga.">
       <button type="button" onClick={()=>setScannerOpen(true)}><QrCode size={17}/> Pindai QR warga</button>
     </KaderBanner>
-    {scannerOpen?<section><button className="secondary-button kader-scanner-close" onClick={()=>setScannerOpen(false)}>Tutup pemeriksaan</button><IdentityScanner refresh={refresh}/></section>:null}
+    {scannerOpen?<section><button className="secondary-button kader-scanner-close" onClick={()=>setScannerOpen(false)}>Tutup pemeriksaan</button><IdentityScanner refresh={refresh} onDone={()=>setScannerOpen(false)}/></section>:null}
     <div className="section-heading kader-task-heading"><h2>Tugas kunjungan · {tasks.length}</h2><Link to="/kader/formulir">Formulir <ArrowRight size={15}/></Link></div>
     {tasks.length===0?<div className="surface kader-empty"><img src="/assets/delivery-clean.png" alt=""/><p>Belum ada tugas kunjungan.</p></div>:<div className="case-list">{tasks.map(task=><TaskCard key={task.id} task={task}/>)}</div>}
   </Page>;
@@ -963,7 +1411,44 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
   const [gpsStatus,setGpsStatus]=useState<'idle'|'locating'|'ready'|'denied'|'unsupported'>('idle');
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
+  const [draftRestored,setDraftRestored]=useState(false);
   const navigate=useNavigate();
+
+  const draftKey = `darabaru_kader_draft_${template?.id}_${selectedTaskId || 'general'}`;
+
+  // Pulihkan draft tersimpan dari perangkat (offline auto-restore)
+  useEffect(() => {
+    if (!template) return;
+    try {
+      const saved = localStorage.getItem(draftKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.answers && Object.keys(parsed.answers).length > 0) {
+          setAnswers(parsed.answers);
+          setDraftRestored(true);
+        }
+        if (parsed.note) setNote(parsed.note);
+        if (parsed.followup !== undefined) setFollowup(parsed.followup);
+        if (parsed.manualCitizenName) setManualCitizenName(parsed.manualCitizenName);
+      }
+    } catch (_) {}
+  }, [draftKey, template]);
+
+  // Simpan otomatis ke perangkat saat kader mengisi formulir
+  useEffect(() => {
+    if (!template) return;
+    if (Object.keys(answers).length > 0 || note.trim() || manualCitizenName.trim()) {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({
+          answers,
+          note,
+          followup,
+          manualCitizenName,
+          savedAt: Date.now()
+        }));
+      } catch (_) {}
+    }
+  }, [answers, note, followup, manualCitizenName, draftKey, template]);
 
   const requestGps = useCallback(() => {
     if (!navigator.geolocation) {
@@ -1048,6 +1533,10 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
 
       const {error}=await client.from('kader_form_submissions').insert(payload);
       if(error)throw error;
+
+      // Hapus draft tersimpan setelah pengiriman berhasil
+      try { localStorage.removeItem(draftKey); } catch (_) {}
+
       await refresh();
       setMessage(`Formulir kader berhasil disimpan untuk ${citizenLabel}!`);
       setTimeout(()=>navigate('/kader/formulir'),1500);
@@ -1057,6 +1546,23 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
 
   return <Page eyebrow={template.agency} title={template.title}><div className="surface form-panel live-narrow"><p>{template.description}</p>
     <form onSubmit={submit}>
+      {draftRestored ? (
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          background: '#f0fdf4',
+          color: '#166534',
+          border: '1px solid #bbf7d0',
+          borderRadius: '20px',
+          padding: '4px 12px',
+          fontSize: '0.78rem',
+          fontWeight: 600,
+          marginBottom: '1rem'
+        }}>
+          <Check size={14}/> Draft offline tersimpan otomatis dipulihkan
+        </div>
+      ) : null}
       <div className="surface form-panel" style={{marginBottom:'1.25rem',background:'#f8fbff',border:'1px solid #bfdbfe'}}>
         <label><strong>Pilih Warga yang Ditangani / Dikunjungi</strong>
           <select value={selectedTaskId} onChange={e=>{setSelectedTaskId(e.target.value);if(e.target.value!=='manual')setManualCitizenName('');}}>
@@ -1221,7 +1727,7 @@ function App(){
             <Route path="/kader" element={
               session ? (
                 isKader ? (
-                  <KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
+                  <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
