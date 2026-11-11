@@ -1,0 +1,7 @@
+const CACHE='darabaru-shell-model2-v2';
+const SHELL=['/','/index.html','/manifest.webmanifest','/assets/logo.png','/assets/symbol.png','/assets/icon-192.png','/assets/icon-512.png','/assets/delivery-clean.png','/assets/community-clean.png','/assets/monas-hero.png'];
+self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);const html=await (await fetch('/index.html')).text();const bundles=[...html.matchAll(/(?:src|href)="(\/assets\/[^" ]+)"/g)].map(match=>match[1]);await cache.addAll([...new Set([...SHELL,...bundles])]);await self.skipWaiting()})())});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',event=>{const request=event.request;const url=new URL(request.url);if(request.method!=='GET'||url.origin!==self.location.origin)return;if(request.mode==='navigate'){event.respondWith(fetch(request).catch(async()=>{const cache=await caches.open(CACHE);return (await cache.match('/index.html'))||Response.error()}));return}if(!url.pathname.startsWith('/assets/')&&url.pathname!=='/manifest.webmanifest')return;event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(request);if(hit)return hit;try{const response=await fetch(request);if(response.ok)cache.put(request,response.clone());return response}catch{return Response.error()}})())});
+
+

@@ -1,0 +1,21 @@
+/* Visual language transcribed from the supplied DaraBaru component poster. */
+:root{--db-navy:#09246f;--db-deep:#082f8f;--db-blue:#0756e7;--db-blue-2:#2581ff;--db-ink:#08245e;--db-muted:#526a96;--db-line:#d8e4fb;--db-surface:#fff;--db-canvas:#eef4ff;--db-shadow:0 5px 17px rgba(25,74,164,.13)}
+body{background:var(--db-canvas);color:var(--db-ink)}
+p{color:var(--db-muted)}
+.pilot-sidebar{background:linear-gradient(160deg,#07236a 0%,#073bab 62%,#052360 100%);color:white}
+.side-caption{color:#b8d4ff}.role-links{background:#06276f}.role-links a{color:#c6d9ff}.role-links a.selected{color:var(--db-deep);background:#fff}.side-nav a{color:#dce9ff}.side-nav a.active,.side-nav a:hover{background:linear-gradient(90deg,#0861eb,#0b49bd);box-shadow:0 3px 9px #021b5990}.side-bottom{border-color:#ffffff35}.side-bottom p{color:#c6d8ff}
+.pilot-topbar{border-bottom:1px solid var(--db-line);background:#fff}.top-title span{color:#5474ad}.top-title strong{color:var(--db-ink)}.top-logo strong{color:var(--db-deep)}.role-select select{background:#f5f8ff;border-color:var(--db-line);color:var(--db-deep)}
+.eyebrow,.section-heading a,.section-heading span,.catalog-foot{color:var(--db-blue)}
+.surface,.action-card,.metric{border-color:#dce7fb;box-shadow:var(--db-shadow)}
+.hero-card{background:linear-gradient(92deg,#082876 0%,#0641b5ed 53%,#0758c78c 100%),url('/assets/monas-hero.png') right center/cover;box-shadow:0 13px 28px #08358d33}
+.hero-label{color:#d0e3ff}.hero-card p{color:#e6efff}.hero-orbit{border-color:#ffffff75;color:#fff;box-shadow:0 0 0 34px #ffffff12,0 0 0 74px #ffffff0a}
+.primary-button{background:linear-gradient(90deg,#0758e9,#073bb4);box-shadow:0 3px 8px #0b49b330;color:#fff}.primary-button:hover{background:#073daf}.primary-button.light{background:#fff;color:#0649bd;box-shadow:0 4px 11px #001b6a3b}.secondary-button{border-color:#9ab9ff;color:#0752cf}.secondary-button:hover{background:#f2f7ff}
+.action-icon,.template-icon,.task-icon,.case-avatar{background:#e6efff;color:#0758db}.action-card>svg,.task-row>svg:last-child{color:#0b5adf}
+.hint,.assigned-banner{background:#e7efff;color:#244982}.hint svg,.information-card svg{color:#1261e8}
+.step-dot{background:#e4edff;color:#0756d7}.form-panel label,.review-card label{color:#193e80}.form-panel input:not([type=checkbox]),.form-panel select,.form-panel textarea,.review-card input,.assign-controls select{border-color:#d8e4fb;background:#fbfcff;color:#08245e}.form-panel input:focus,.form-panel select:focus,.form-panel textarea:focus,.review-card input:focus,.assign-controls select:focus{border-color:#1261e8;box-shadow:0 0 0 3px #1261e830}.checkline input{accent-color:#0756e7}
+.badge{background:#e4edff;color:#0754ce}.badge.green{background:#dcf7e8;color:#158153}.badge.amber{background:#fff0d7;color:#a86b13}.intro-band{background:linear-gradient(95deg,#082c8b,#0a65e7);color:#fff;box-shadow:0 8px 17px #0b49b92b}.intro-band .hero-label{color:#c7ddff}.intro-band p{color:#e0edff}.metric strong{color:#0752d2}.template-card>span:last-child{color:#0757d7}.status-note{border-color:#e4ecfc;color:#4e6a9b}.review-note,.task-note{background:#f2f6ff}.detail-line{border-color:#e3ebfb}.catalog-visual{background:#dce9ff}
+.pilot-bottom{border-color:#cfddf9;box-shadow:0 -5px 20px #164cad17}.pilot-bottom a{color:#788bb1}.pilot-bottom a.active{color:#0758d9;background:#e7efff}
+:focus-visible{outline:3px solid #ffad32;outline-offset:3px}
+@media(max-width:760px){.pilot-topbar{background:linear-gradient(100deg,#082a83,#0956d3);border-bottom:0}.top-logo strong,.top-title strong{color:white}.top-title{border-color:#ffffff50}.top-title span{color:#c8dcff}.role-select select{background:#ffffffeb;border-color:#fff}.hero-card{background:linear-gradient(95deg,#092977 0%,#0751cde6 70%,#0751cd90 100%),url('/assets/monas-hero.png') 69% center/cover}.hero-orbit{display:none}.pilot-bottom{background:#fff}}
+@media(max-width:760px){.hero-card>div:first-child{min-width:0;width:100%}.hero-card h1{max-width:100%;font-size:clamp(1.7rem,7vw,2rem);letter-spacing:-.035em}.pilot-topbar{justify-content:space-between}.role-select{flex-shrink:0}}
+@media(max-width:420px){.top-title{display:none}.pilot-topbar{padding-inline:16px}.top-logo strong{font-size:1.12rem}.hero-card h1{font-size:1.72rem}.hero-card p{font-size:.83rem}}
