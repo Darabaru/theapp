@@ -61,3 +61,672 @@
   line-height: 1.5;
   margin: 0.75rem 0 1.25rem;
 }
+
+/* ========================================================
+   WARGA CITIZEN VIEW (CONCEPT POSTER REPLICATION)
+   ======================================================== */
+.warga-container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 0 3.5rem;
+}
+
+/* Warga Topbar Subheader */
+.warga-topbar-mock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.25rem 1rem;
+}
+.warga-top-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.warga-top-brand img {
+  height: 28px;
+  width: auto;
+}
+.warga-top-brand span {
+  font-size: 0.78rem;
+  color: #496996;
+  font-weight: 700;
+}
+.warga-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.warga-top-iconbtn {
+  background: #ffffff;
+  border: 1px solid #d4e2f5;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #12438d;
+  cursor: pointer;
+  position: relative;
+  text-decoration: none;
+  transition: all 0.15s;
+}
+.warga-top-iconbtn:hover {
+  background: #f0f6ff;
+  border-color: #9cbfee;
+}
+.warga-badge-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #ffffff;
+}
+
+/* Hero Banner with Monas */
+.warga-hero-banner {
+  background: linear-gradient(135deg, #072a7c 0%, #0d4bc7 55%, #155eef 100%), url('/assets/monas-hero.png') right 12% bottom / auto 95% no-repeat;
+  border-radius: 1.5rem;
+  padding: 1.75rem 1.75rem 2.25rem;
+  color: #ffffff;
+  box-shadow: 0 12px 30px rgba(11, 48, 128, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+.warga-hero-title {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-weight: 800;
+  margin: 0 0 0.4rem;
+  color: #ffffff;
+  letter-spacing: -0.03em;
+}
+.warga-hero-subtitle {
+  font-size: 0.95rem;
+  color: #dbe8fd;
+  margin: 0 0 1.5rem;
+  max-width: 420px;
+  line-height: 1.45;
+}
+
+/* Floating Voucher Promo Card */
+.warga-voucher-card {
+  background: #ffffff;
+  border: 1px solid #d8e5f7;
+  border-radius: 1.15rem;
+  padding: 1.1rem 1.35rem;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  color: #0c2758;
+  box-shadow: 0 8px 24px rgba(4, 28, 82, 0.14);
+}
+.warga-voucher-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 0.85rem;
+  background: #e8f1ff;
+  color: #0755e6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.warga-voucher-text {
+  flex: 1;
+  min-width: 0;
+}
+.warga-voucher-text strong {
+  display: block;
+  font-size: 1.02rem;
+  color: #09265f;
+  margin-bottom: 0.2rem;
+}
+.warga-voucher-text small {
+  display: block;
+  font-size: 0.8rem;
+  color: #5d759a;
+}
+.warga-voucher-btn {
+  background: #092667;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.warga-voucher-btn:hover {
+  background: #0640ae;
+  transform: translateX(2px);
+}
+
+/* 4 Quick Action Shortcuts */
+.warga-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.85rem;
+  margin: 1.5rem 0 1.75rem;
+}
+.warga-quick-item {
+  background: #ffffff;
+  border: 1px solid #e1ecfb;
+  border-radius: 1.15rem;
+  padding: 1.15rem 0.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: #17386d;
+  box-shadow: 0 4px 14px rgba(16, 52, 126, 0.05);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.warga-quick-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(16, 52, 126, 0.1);
+}
+.warga-quick-sos {
+  border-color: #fee2e2;
+}
+.warga-quick-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s;
+}
+.warga-quick-circle.blue {
+  background: #eaf2ff;
+  color: #0b5bf0;
+}
+.warga-quick-circle.red {
+  background: #fee2e2;
+  color: #e11d48;
+}
+.warga-quick-item span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Sections & Headers */
+.warga-section {
+  margin-bottom: 1.6rem;
+}
+.warga-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.85rem;
+}
+.warga-section-head h2 {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #0b2458;
+  margin: 0;
+}
+.warga-head-link {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0b5cf6;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.warga-head-link:hover {
+  text-decoration: underline;
+}
+
+/* Layanan Terdekat 2-column grid */
+.warga-nearby-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.85rem;
+}
+.warga-nearby-item {
+  background: #ffffff;
+  border: 1px solid #e1ebf9;
+  border-radius: 1rem;
+  padding: 0.95rem 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  box-shadow: 0 3px 10px rgba(12, 45, 114, 0.04);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.warga-nearby-item:hover {
+  background: #f7fbff;
+  border-color: #bad3f8;
+}
+.warga-nearby-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.75rem;
+  background: #eaf1fd;
+  color: #0b59ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.warga-nearby-info {
+  flex: 1;
+  min-width: 0;
+}
+.warga-nearby-title {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #14356e;
+}
+.warga-nearby-sub {
+  display: block;
+  font-size: 0.74rem;
+  color: #647b9d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.warga-nearby-dist {
+  font-size: 0.82rem;
+  color: #0856e8;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 1-Click SOS Banner */
+.warga-sos-banner {
+  background: linear-gradient(100deg, #072a78 0%, #0840b5 100%);
+  border-radius: 1.15rem;
+  padding: 1.15rem 1.45rem;
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(7, 42, 120, 0.22);
+  cursor: pointer;
+  margin: 1.5rem 0;
+  transition: all 0.15s;
+}
+.warga-sos-banner:hover {
+  transform: scale(1.01);
+  box-shadow: 0 10px 26px rgba(7, 42, 120, 0.28);
+}
+.warga-sos-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #1462ee;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.warga-sos-copy {
+  flex: 1;
+}
+.warga-sos-label {
+  display: block;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #aed1ff;
+  font-weight: 700;
+}
+.warga-sos-title {
+  display: block;
+  font-size: 1.28rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+.warga-sos-arrow {
+  color: #b3d3ff;
+}
+
+/* Program & Informasi + Pengumuman Grid */
+.warga-dual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+.warga-program-card {
+  background: #ffffff;
+  border: 1px solid #e1ebf9;
+  border-radius: 1.15rem;
+  padding: 1.05rem;
+  display: flex;
+  gap: 1rem;
+  text-decoration: none;
+  box-shadow: 0 3px 12px rgba(12, 45, 114, 0.04);
+  transition: all 0.15s;
+}
+.warga-program-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(12, 45, 114, 0.08);
+}
+.warga-program-media {
+  width: 96px;
+  height: 96px;
+  border-radius: 0.85rem;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  background: #092d77;
+}
+.warga-program-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.warga-program-body {
+  flex: 1;
+  min-width: 0;
+}
+.warga-badge-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: #e7f1ff;
+  color: #0b5bf0;
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  margin-bottom: 0.35rem;
+}
+.warga-program-body h3 {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0c2759;
+  margin: 0 0 0.3rem;
+  line-height: 1.35;
+}
+.warga-program-body p {
+  font-size: 0.79rem;
+  color: #556e92;
+  margin: 0 0 0.4rem;
+  line-height: 1.4;
+}
+.warga-program-meta {
+  font-size: 0.72rem;
+  color: #0b59ed;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Announcement Card */
+.warga-announce-card {
+  background: #ffffff;
+  border: 1px solid #e1ebf9;
+  border-radius: 1.15rem;
+  padding: 1.25rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  box-shadow: 0 3px 12px rgba(12, 45, 114, 0.04);
+}
+.warga-announce-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #e9f2ff;
+  color: #0a5be7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.warga-announce-body {
+  flex: 1;
+}
+.warga-announce-body strong {
+  display: block;
+  font-size: 0.95rem;
+  color: #0a2559;
+  margin-bottom: 0.25rem;
+}
+.warga-announce-body p {
+  font-size: 0.82rem;
+  color: #546d92;
+  margin: 0 0 0.5rem;
+}
+.warga-announce-date {
+  font-size: 0.72rem;
+  color: #0959ec;
+  font-weight: 700;
+  background: #eff6ff;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+/* Status / Active Claim Strip */
+.warga-status-strip {
+  background: #ffffff;
+  border: 1px solid #d5e5fa;
+  border-radius: 1.15rem;
+  padding: 1.1rem 1.35rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: 0 4px 14px rgba(12, 45, 114, 0.05);
+}
+
+/* Modal Popup Styles */
+.warga-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(8, 28, 77, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.warga-modal-content {
+  background: #ffffff;
+  border-radius: 1.4rem;
+  max-width: 500px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(5, 23, 67, 0.28);
+  animation: wargaModalPop 0.2s ease-out;
+}
+@keyframes wargaModalPop {
+  from { transform: scale(0.94); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.warga-modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e5edf9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.warga-modal-header h3 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #09275f;
+  margin: 0;
+}
+.warga-modal-close {
+  background: none;
+  border: none;
+  color: #607598;
+  cursor: pointer;
+  padding: 0.35rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.warga-modal-close:hover {
+  background: #f0f5fd;
+  color: #0c2a63;
+}
+.warga-modal-body {
+  padding: 1.25rem 1.5rem 1.75rem;
+}
+
+/* Emergency Contacts List in Modal */
+.warga-emergency-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.warga-emergency-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.95rem 1.1rem;
+  background: #f8fbff;
+  border: 1px solid #dae7f8;
+  border-radius: 0.95rem;
+  text-decoration: none;
+  color: #09275f;
+}
+.warga-emergency-item:hover {
+  background: #eff6ff;
+  border-color: #9cbfee;
+}
+.warga-emergency-callbtn {
+  background: #0853dc;
+  color: #ffffff;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+}
+
+/* Warga 5-Item Bottom Navigation */
+.warga-bottom-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 4px calc(6px + env(safe-area-inset-bottom));
+}
+.warga-nav-btn {
+  background: none;
+  border: none;
+  min-height: 54px;
+  min-width: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  color: #788bb1;
+  font-size: 0.62rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.warga-nav-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -24px;
+  text-decoration: none;
+}
+.warga-center-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #093496, #0e5ef5);
+  box-shadow: 0 6px 18px rgba(11, 62, 179, 0.45);
+  border: 3px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s;
+}
+.warga-center-circle:hover {
+  transform: scale(1.08);
+}
+.warga-center-circle img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+/* Mobile Responsiveness for Warga */
+@media (max-width: 760px) {
+  .warga-container {
+    padding-bottom: 5.5rem;
+  }
+  .warga-hero-banner {
+    border-radius: 1.25rem;
+    padding: 1.4rem 1.2rem 1.6rem;
+    background-position: right 5% bottom;
+    background-size: auto 82%;
+  }
+  .warga-hero-title {
+    font-size: 1.6rem;
+  }
+  .warga-hero-subtitle {
+    font-size: 0.85rem;
+    margin-bottom: 1.2rem;
+  }
+  .warga-voucher-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.95rem;
+    gap: 0.75rem;
+  }
+  .warga-voucher-btn {
+    align-self: flex-start;
+    width: 100%;
+    justify-content: center;
+  }
+  .warga-quick-grid {
+    gap: 0.45rem;
+  }
+  .warga-quick-circle {
+    width: 44px;
+    height: 44px;
+  }
+  .warga-quick-item {
+    padding: 0.85rem 0.25rem 0.75rem;
+    border-radius: 0.95rem;
+  }
+  .warga-quick-item span {
+    font-size: 0.68rem;
+  }
+  .warga-nearby-list {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+  .warga-dual-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+}

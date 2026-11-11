@@ -1,7 +1,43 @@
 import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, ClipboardList, ExternalLink, Gift, Home, Info, KeyRound, LogIn, LogOut, ShieldCheck, UsersRound} from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  Gift,
+  HeartHandshake,
+  Home,
+  Hospital,
+  Info,
+  KeyRound,
+  LogIn,
+  LogOut,
+  MapPin,
+  Megaphone,
+  MoreHorizontal,
+  Percent,
+  Phone,
+  PhoneCall,
+  QrCode,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  User,
+  UsersRound,
+  X
+} from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
 import type {Html5Qrcode} from 'html5-qrcode';
 import './pilot.css';
@@ -165,7 +201,7 @@ function useData(session:Session|null) {
       const claims = (claimsRes.data || []) as Claim[];
       const submissions = (subsRes.data || []) as KaderFormSubmission[];
 
-      const [kaders, candidates] = roles.includes('admin')
+      const [kaders, candidates] = roles.includes('admin') && staffVerified
         ? await Promise.all([rpc<Kader[]>('list_kader_directory'), rpc<Candidate[]>('list_account_candidates')])
         : [[], []];
 
@@ -268,9 +304,35 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
         DaraBaru · pendaftaran, bantuan, dan verifikasi warga
       </footer>
     </div>
-    <nav className="pilot-bottom" aria-label="Navigasi bawah">
-      {links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
-    </nav>
+    {portal === 'warga' ? (
+      <nav className="pilot-bottom warga-bottom-nav" aria-label="Navigasi warga">
+        <NavLink to="/warga" end className={({isActive})=>isActive?'active':''}>
+          <Home size={20}/>
+          <span>Beranda</span>
+        </NavLink>
+        <NavLink to={session ? "/warga/status" : "/masuk"} className={({isActive})=>isActive?'active':''}>
+          <User size={20}/>
+          <span>Saya</span>
+        </NavLink>
+        <Link to="/warga/program" className="warga-nav-center" aria-label="Program & Voucher">
+          <div className="warga-center-circle">
+            <img src="/assets/symbol.png" alt="DaraBaru" />
+          </div>
+        </Link>
+        <button type="button" className="warga-nav-btn" onClick={()=>window.dispatchEvent(new CustomEvent('open-warga-notif'))}>
+          <Bell size={20}/>
+          <span>Notifikasi</span>
+        </button>
+        <NavLink to="/privasi" className={({isActive})=>isActive?'active':''}>
+          <MoreHorizontal size={20}/>
+          <span>Lainnya</span>
+        </NavLink>
+      </nav>
+    ) : (
+      <nav className="pilot-bottom" aria-label="Navigasi bawah">
+        {links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
+      </nav>
+    )}
   </div>;
 }
 
@@ -462,10 +524,436 @@ function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
     </div></div>{message?<Alert>{message}</Alert>:null}</Page>;
 }
 
-function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {return <Page eyebrow="LAYANAN WARGA" title="Bersama untuk warga"><div className="surface live-hero"><h2>Pendaftaran dan verifikasi warga Cipondoh Indah</h2><p>Daftar dengan akun pribadi, pantau status, dan tindak lanjuti pemeriksaan dari tim DaraBaru.</p>
-    <div className="live-actions"><Link className="primary-button" to={session?'/warga/daftar':'/masuk'}>{session?'Mulai pendaftaran':'Masuk ke layanan'} <ArrowRight size={18}/></Link><Link className="secondary-button" to="/warga/program">Lihat program bantuan <ArrowRight size={18}/></Link></div></div>
-    <div className="live-grid"><div className="surface information-card"><ShieldCheck size={25}/><h2>Status pribadi</h2><p>Setiap warga hanya melihat pendaftaran yang dibuat melalui akunnya.</p></div><div className="surface information-card"><Gift size={25}/><h2>Bantuan Model 2</h2><p>Klaim bantuan sembako dan pilihan penyerahan langsung ke rumah.</p></div><div className="surface information-card"><UsersRound size={25}/><h2>Pemeriksaan manusia</h2><p>Kader mencatat kunjungan; keputusan akhir ditetapkan tim DaraBaru.</p></div></div>
-    {!notice?<Alert>Pendaftaran belum dibuka karena pemberitahuan privasi belum diterbitkan.</Alert>:null}</Page>}
+function HomePage({
+  session,
+  notice,
+  programs,
+  claims,
+  registrations,
+  refresh
+}:{
+  session: Session | null;
+  notice: Notice | null;
+  programs: Program[];
+  claims: Claim[];
+  registrations: Registration[];
+  refresh: () => Promise<void>;
+}) {
+  const [showSos, setShowSos] = useState(false);
+  const [showNearbyModal, setShowNearbyModal] = useState(false);
+  const [showNotifModal, setShowNotifModal] = useState(false);
+
+  useEffect(() => {
+    const handleOpenNotif = () => setShowNotifModal(true);
+    window.addEventListener('open-warga-notif', handleOpenNotif);
+    return () => window.removeEventListener('open-warga-notif', handleOpenNotif);
+  }, []);
+
+  const myRegistrations = session ? registrations.filter(r => r.owner_user_id === session.user.id) : [];
+  const myClaims = session ? claims.filter(c => c.citizen_user_id === session.user.id) : [];
+  const displayName = session?.user.user_metadata?.display_name || (session?.user.email ? session.user.email.split('@')[0] : 'Warga');
+
+  return (
+    <div className="warga-container">
+      {/* Top Mobile/Desktop Brand Bar */}
+      <div className="warga-topbar-mock">
+        <div className="warga-top-brand">
+          <img src="/assets/logo.png" alt="DaraBaru" />
+          <span>Bersama Untuk Warga</span>
+        </div>
+        <div className="warga-top-actions">
+          <button
+            type="button"
+            className="warga-top-iconbtn"
+            onClick={() => setShowNotifModal(true)}
+            aria-label="Lihat Notifikasi"
+            title="Notifikasi"
+          >
+            <Bell size={18} />
+            <span className="warga-badge-dot" />
+          </button>
+          {session ? (
+            <Link to="/akun" className="warga-top-iconbtn" aria-label="Akun Saya" title="Profil Akun">
+              <User size={18} />
+            </Link>
+          ) : (
+            <Link to="/masuk" className="warga-top-iconbtn" aria-label="Masuk Akun" title="Masuk">
+              <LogIn size={18} />
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Hero Banner with Monas Background */}
+      <div className="warga-hero-banner">
+        <h1 className="warga-hero-title">Halo, {displayName}!</h1>
+        <p className="warga-hero-subtitle">Bersama DaraBaru, hidup lebih mudah di lingkunganmu.</p>
+
+        {/* Promo Voucher Card */}
+        <div className="warga-voucher-card">
+          <div className="warga-voucher-icon">
+            <Percent size={24} />
+          </div>
+          <div className="warga-voucher-text">
+            <strong>Voucher Sembako Gratis</strong>
+            <small>Klaim sekarang, sebelum kuota habis!</small>
+          </div>
+          <Link to="/warga/program" className="warga-voucher-btn">
+            Klaim Sekarang <ChevronRight size={15} />
+          </Link>
+        </div>
+      </div>
+
+      {/* 4 Quick Action Shortcuts */}
+      <div className="warga-quick-grid">
+        <Link to="/warga/program" className="warga-quick-item">
+          <div className="warga-quick-circle blue">
+            <ShoppingBag size={22} />
+          </div>
+          <span>Sembako Murah</span>
+        </Link>
+        <Link to={session ? "/warga/daftar" : "/masuk"} className="warga-quick-item">
+          <div className="warga-quick-circle blue">
+            <FileText size={22} />
+          </div>
+          <span>Layanan Administrasi</span>
+        </Link>
+        <Link to={session ? "/warga/status" : "/masuk"} className="warga-quick-item">
+          <div className="warga-quick-circle blue">
+            <HeartHandshake size={22} />
+          </div>
+          <span>Tiket Layanan Sosial</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setShowSos(true)}
+          className="warga-quick-item warga-quick-sos"
+        >
+          <div className="warga-quick-circle red">
+            <PhoneCall size={22} />
+          </div>
+          <span>Darurat SOS</span>
+        </button>
+      </div>
+
+      {/* Layanan Terdekat */}
+      <section className="warga-section">
+        <div className="warga-section-head">
+          <h2>Layanan Terdekat</h2>
+          <button
+            type="button"
+            className="warga-head-link"
+            onClick={() => setShowNearbyModal(true)}
+          >
+            Lihat Semua <ChevronRight size={14} />
+          </button>
+        </div>
+        <div className="warga-nearby-list">
+          <div className="warga-nearby-item" onClick={() => setShowNearbyModal(true)}>
+            <div className="warga-nearby-icon"><Store size={20} /></div>
+            <div className="warga-nearby-info">
+              <span className="warga-nearby-title">Warung Sembako</span>
+              <span className="warga-nearby-sub">Warung Berkah Mitra RW 03</span>
+            </div>
+            <span className="warga-nearby-dist">1.2 km</span>
+          </div>
+
+          <div className="warga-nearby-item" onClick={() => setShowNearbyModal(true)}>
+            <div className="warga-nearby-icon"><Hospital size={20} /></div>
+            <div className="warga-nearby-info">
+              <span className="warga-nearby-title">Puskesmas</span>
+              <span className="warga-nearby-sub">Puskesmas Cipondoh</span>
+            </div>
+            <span className="warga-nearby-dist">1.5 km</span>
+          </div>
+
+          <div className="warga-nearby-item" onClick={() => setShowNearbyModal(true)}>
+            <div className="warga-nearby-icon"><Building2 size={20} /></div>
+            <div className="warga-nearby-info">
+              <span className="warga-nearby-title">Kelurahan</span>
+              <span className="warga-nearby-sub">Kantor Kelurahan Cipondoh Indah</span>
+            </div>
+            <span className="warga-nearby-dist">1.8 km</span>
+          </div>
+
+          <div className="warga-nearby-item" onClick={() => setShowNearbyModal(true)}>
+            <div className="warga-nearby-icon"><CreditCard size={20} /></div>
+            <div className="warga-nearby-info">
+              <span className="warga-nearby-title">ATM</span>
+              <span className="warga-nearby-sub">ATM Bersama & BCA SPBU</span>
+            </div>
+            <span className="warga-nearby-dist">2.0 km</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 1-Click SOS Banner */}
+      <div
+        className="warga-sos-banner"
+        onClick={() => setShowSos(true)}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="warga-sos-icon">
+          <Phone size={24} />
+        </div>
+        <div className="warga-sos-copy">
+          <span className="warga-sos-label">Layanan Darurat</span>
+          <strong className="warga-sos-title">1-Click SOS</strong>
+        </div>
+        <ChevronRight size={22} className="warga-sos-arrow" />
+      </div>
+
+      {/* Program & Informasi + Pengumuman Grid */}
+      <div className="warga-dual-grid">
+        {/* Program & Informasi */}
+        <section className="warga-section">
+          <div className="warga-section-head">
+            <h2>Program & Informasi</h2>
+            <Link to="/warga/program" className="warga-head-link">
+              Lihat Semua <ChevronRight size={14} />
+            </Link>
+          </div>
+          <Link to="/warga/program" className="warga-program-card">
+            <div className="warga-program-media">
+              <img src="/assets/dewan-profile-example.png" alt="Program Warga" />
+            </div>
+            <div className="warga-program-body">
+              <span className="warga-badge-tag">Aspirasi Warga</span>
+              <h3>Mengenal Program DPRD untuk Warga</h3>
+              <p>Mekanisme bansos pangan & kepatuhan pendataan lapangan.</p>
+              <div className="warga-program-meta">
+                <MapPin size={13} /> Cipondoh Indah · RW 03
+              </div>
+            </div>
+          </Link>
+        </section>
+
+        {/* Pengumuman */}
+        <section className="warga-section">
+          <div className="warga-section-head">
+            <h2>Pengumuman</h2>
+            <button
+              type="button"
+              className="warga-head-link"
+              onClick={() => setShowNotifModal(true)}
+            >
+              Lihat Semua <ChevronRight size={14} />
+            </button>
+          </div>
+          <div className="warga-announce-card">
+            <div className="warga-announce-icon">
+              <Megaphone size={22} />
+            </div>
+            <div className="warga-announce-body">
+              <strong>Jadwal Pelayanan</strong>
+              <p>Kelurahan Senin - Jumat · 08.00 - 16.00 WIB</p>
+              <span className="warga-announce-date">12 Nov 2026</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Active User Status Strip (if logged in) */}
+      {session && (myRegistrations.length > 0 || myClaims.length > 0) ? (
+        <div className="warga-status-strip">
+          <div>
+            <span className="eyebrow">STATUS AKTIF ANDA</span>
+            <strong>{myRegistrations.length} Pendaftaran · {myClaims.length} Pengajuan Bantuan</strong>
+          </div>
+          <Link to="/warga/status" className="primary-button" style={{minHeight:'36px',padding:'6px 14px',fontSize:'.78rem'}}>
+            Buka Status <ArrowRight size={14}/>
+          </Link>
+        </div>
+      ) : null}
+
+      {/* Privacy Notice Banner */}
+      {!notice ? (
+        <Alert>Pendaftaran belum dibuka karena pemberitahuan privasi belum diterbitkan.</Alert>
+      ) : (
+        <div className="surface live-notice-preview" style={{marginTop:'1.5rem'}}>
+          <div className="live-row">
+            <div>
+              <strong>{notice.title}</strong>
+              <p style={{fontSize:'.84rem',margin:'.25rem 0'}}>{notice.body.split('\n')[0]}</p>
+            </div>
+            <Link to="/privasi" className="secondary-button" style={{minHeight:'34px',padding:'6px 12px',fontSize:'.75rem'}}>
+              Privasi UU PDP
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: 1-CLICK SOS ================= */}
+      {showSos ? (
+        <div className="warga-modal-backdrop" onClick={() => setShowSos(false)}>
+          <div className="warga-modal-content" onClick={e => e.stopPropagation()}>
+            <div className="warga-modal-header">
+              <h3>🚨 Layanan Darurat Cipondoh</h3>
+              <button
+                type="button"
+                className="warga-modal-close"
+                onClick={() => setShowSos(false)}
+                aria-label="Tutup"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="warga-modal-body">
+              <p style={{fontSize:'.88rem',color:'#4b5e78',marginBottom:'1.2rem',lineHeight:1.5}}>
+                Hubungi segera layanan tanggap darurat resmi untuk wilayah Kelurahan Cipondoh Indah:
+              </p>
+              <div className="warga-emergency-list">
+                <div className="warga-emergency-item">
+                  <div>
+                    <strong style={{display:'block',fontSize:'.92rem'}}>Panggilan Darurat Bebas Pulsa</strong>
+                    <small style={{color:'#64748b'}}>Layanan Terpadu Kota Tangerang</small>
+                  </div>
+                  <a href="tel:112" className="warga-emergency-callbtn" style={{background:'#dc2626'}}>
+                    <Phone size={14}/> 112
+                  </a>
+                </div>
+
+                <div className="warga-emergency-item">
+                  <div>
+                    <strong style={{display:'block',fontSize:'.92rem'}}>Puskesmas Cipondoh (IGD)</strong>
+                    <small style={{color:'#64748b'}}>Layanan Medis & Ambulans</small>
+                  </div>
+                  <a href="tel:+622155750118" className="warga-emergency-callbtn">
+                    <Phone size={14}/> (021) 5575-0118
+                  </a>
+                </div>
+
+                <div className="warga-emergency-item">
+                  <div>
+                    <strong style={{display:'block',fontSize:'.92rem'}}>Polsek Cipondoh</strong>
+                    <small style={{color:'#64748b'}}>Keamanan & Ketertiban Masyarakat</small>
+                  </div>
+                  <a href="tel:+62215541110" className="warga-emergency-callbtn">
+                    <Phone size={14}/> (021) 554-1110
+                  </a>
+                </div>
+
+                <div className="warga-emergency-item">
+                  <div>
+                    <strong style={{display:'block',fontSize:'.92rem'}}>Posko Siaga Warga DaraBaru</strong>
+                    <small style={{color:'#64748b'}}>Relawan RW 03 Cipondoh Indah</small>
+                  </div>
+                  <a href="tel:+6281288880301" className="warga-emergency-callbtn" style={{background:'#059669'}}>
+                    <Phone size={14}/> Hubungi Posko
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ================= MODAL: LAYANAN TERDEKAT ================= */}
+      {showNearbyModal ? (
+        <div className="warga-modal-backdrop" onClick={() => setShowNearbyModal(false)}>
+          <div className="warga-modal-content" onClick={e => e.stopPropagation()}>
+            <div className="warga-modal-header">
+              <h3>📍 Titik Layanan Terdekat</h3>
+              <button
+                type="button"
+                className="warga-modal-close"
+                onClick={() => setShowNearbyModal(false)}
+                aria-label="Tutup"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="warga-modal-body">
+              <div className="warga-emergency-list">
+                <div className="warga-emergency-item">
+                  <div>
+                    <strong style={{display:'block',fontSize:'.94rem'}}>Warung Berkah (Mitra Sembako)</strong>
+                    <p style={{fontSize:'.78rem',color:'#556e92',margin:'.2rem 0'}}>Jalan Melati Raya Blok A No. 12 (1.2 km)</p>
+                    <small style={{color:'#16a34a',fontWeight:700}}>Buka · 07.00 - 21.00 WIB</small>
+                  </div>
+                  <span className="badge green">Mitra Aktif</span>
+                </div>
+
+                <div className="warga-emergency-item">
+                  <div>
+                    <strong style={{display:'block',fontSize:'.94rem'}}>Puskesmas Cipondoh</strong>
+                    <p style={{fontSize:'.78rem',color:'#556e92',margin:'.2rem 0'}}>Jl. KH. Hasyim Ashari No. 45 (1.5 km)</p>
+                    <small style={{color:'#0856e8',fontWeight:700}}>Layanan 24 Jam (IGD)</small>
+                  </div>
+                  <span className="badge blue">Faskes 1</span>
+                </div>
+
+                <div className="warga-emergency-item">
+                  <div>
+                    <strong style={{display:'block',fontSize:'.94rem'}}>Kantor Kelurahan Cipondoh Indah</strong>
+                    <p style={{fontSize:'.78rem',color:'#556e92',margin:'.2rem 0'}}>Jl. Taman Cipondoh Indah (1.8 km)</p>
+                    <small style={{color:'#64748b'}}>Senin - Jumat · 08.00 - 16.00 WIB</small>
+                  </div>
+                  <span className="badge amber">Pelayanan</span>
+                </div>
+
+                <div className="warga-emergency-item">
+                  <div>
+                    <strong style={{display:'block',fontSize:'.94rem'}}>Galeri ATM Center SPBU</strong>
+                    <p style={{fontSize:'.78rem',color:'#556e92',margin:'.2rem 0'}}>SPBU Pertamina Cipondoh (2.0 km)</p>
+                    <small style={{color:'#16a34a',fontWeight:700}}>BCA · Mandiri · BRI · BNI (24 Jam)</small>
+                  </div>
+                  <span className="badge blue">ATM</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ================= MODAL: NOTIFIKASI ================= */}
+      {showNotifModal ? (
+        <div className="warga-modal-backdrop" onClick={() => setShowNotifModal(false)}>
+          <div className="warga-modal-content" onClick={e => e.stopPropagation()}>
+            <div className="warga-modal-header">
+              <h3>🔔 Notifikasi & Informasi Warga</h3>
+              <button
+                type="button"
+                className="warga-modal-close"
+                onClick={() => setShowNotifModal(false)}
+                aria-label="Tutup"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="warga-modal-body">
+              <div className="warga-emergency-list">
+                <div className="warga-emergency-item" style={{flexDirection:'column',alignItems:'flex-start'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',width:'100%',alignItems:'center'}}>
+                    <strong style={{color:'#0c2b64'}}>Voucher Sembako Murah Dibuka</strong>
+                    <span className="warga-announce-date">Baru</span>
+                  </div>
+                  <p style={{fontSize:'.82rem',color:'#546c8e',margin:'.35rem 0'}}>
+                    Alokasi paket sembako untuk 100 warga RW 03 Cipondoh Indah telah tersedia. Segera ajukan klaim sebelum kuota habis.
+                  </p>
+                  <Link to="/warga/program" onClick={() => setShowNotifModal(false)} className="warga-voucher-btn" style={{padding:'4px 12px',fontSize:'.74rem'}}>
+                    Lihat Program
+                  </Link>
+                </div>
+
+                <div className="warga-emergency-item" style={{flexDirection:'column',alignItems:'flex-start'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',width:'100%',alignItems:'center'}}>
+                    <strong style={{color:'#0c2b64'}}>Jadwal Kunjungan Kader Posyandu</strong>
+                    <small style={{color:'#7086a6'}}>11 Nov 2026</small>
+                  </div>
+                  <p style={{fontSize:'.82rem',color:'#546c8e',margin:'.35rem 0'}}>
+                    Kader lapangan akan melakukan verifikasi fisik alamat dan penimbangan balita berkala bagi warga yang telah terdaftar.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function PrivacyPage({notice}:{notice:Notice|null}) {return <Page eyebrow="PEMBERITAHUAN DATA" title="Privasi pendaftaran">{notice?<div className="surface form-panel live-prose"><p className="eyebrow">Versi {notice.version}</p><h2>{notice.title}</h2>{notice.body.split('\n').filter(Boolean).map((line,index)=><p key={index}>{line}</p>)}</div>:<Alert>Pemberitahuan privasi sedang disiapkan. Pendaftaran belum dibuka.</Alert>}</Page>}
 
@@ -739,7 +1227,7 @@ function App(){
             }/>
 
             {/* Warga routes */}
-            <Route path="/warga" element={<HomePage session={session} notice={data.notice}/>}/>
+            <Route path="/warga" element={<HomePage session={session} notice={data.notice} programs={data.programs} claims={data.claims} registrations={data.registrations} refresh={refresh}/>}/>
             <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs}/>:<Navigate to="/masuk" replace/>}/>
@@ -748,21 +1236,21 @@ function App(){
             <Route path="/kader" element={
               session ? (
                 isKader ? (
-                  <KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
+                  data.staffVerified ? <KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/> : <StaffVerificationRequired/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
             <Route path="/kader/formulir" element={
               session ? (
                 isKader ? (
-                  <KaderFormulirPage templates={data.templates} submissions={data.submissions}/>
+                  data.staffVerified ? <KaderFormulirPage templates={data.templates} submissions={data.submissions}/> : <StaffVerificationRequired/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
             <Route path="/kader/formulir/:id" element={
               session ? (
                 isKader ? (
-                  <KaderFormFillPage templates={data.templates} session={session} refresh={refresh}/>
+                  data.staffVerified ? <KaderFormFillPage templates={data.templates} session={session} refresh={refresh}/> : <StaffVerificationRequired/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
@@ -771,7 +1259,7 @@ function App(){
             <Route path="/admin" element={
               session ? (
                 isAdmin ? (
-                  <AdminPage data={data} refresh={refresh}/>
+                  data.staffVerified ? <AdminPage data={data} refresh={refresh}/> : <StaffVerificationRequired/>
                 ) : <NotStaffNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
