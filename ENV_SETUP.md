@@ -15,6 +15,24 @@
 
 `.gitignore` mengabaikan seluruh `.env` berisi nilai nyata dan mempertahankan berkas `.env.example`. Jangan menaruh `sb_secret_...`, token Cloudflare, token akses Supabase, password database, atau kata sandi pengguna di `VITE_*`, source code, atau Git.
 
+## Isian akun yang tersedia sekarang
+
+Identitas proyek dari tangkapan layar 11 November 2026 sudah dicatat di berkas lokal: `SUPABASE_PROJECT_REF`, `CLOUDFLARE_ACCOUNT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, dan `VITE_SUPABASE_URL`. Repositori privat `Darabaru/theapp` dan proyek Cloudflare Pages `darabaru-pilot` telah dibuat untuk trial.
+
+Kolom berikut dipakai untuk akses layanan. Isi atau perbarui nilainya langsung di berkas lokal, tanpa mengirim nilainya melalui chat:
+
+| Berkas | Variabel | Sumber |
+|---|---|---|
+| `.env` | `SUPABASE_ACCESS_TOKEN` | Supabase Dashboard → Account → Access Tokens; hanya untuk CLI/Management API. |
+| `.env` | `CLOUDFLARE_API_TOKEN` | Cloudflare Dashboard → Profile → API Tokens; hanya untuk Direct Upload/API. |
+| `.env` | `GITHUB_TOKEN` | GitHub Settings → Developer settings → Personal access tokens; hanya untuk CLI/API. |
+| `app/.env.local` | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase project → Connect/API Keys → publishable key. Aman untuk browser setelah RLS dan otorisasi backend benar. |
+| `.env` | `SUPABASE_SECRET_KEY`, `SUPABASE_DB_PASSWORD` | Supabase project → API Keys dan Database settings; hanya jika alur server/CLI memerlukannya. |
+
+`supabase/functions/.env` juga memiliki dua kolom kunci enkripsi dan HMAC untuk fase backend berikutnya. Aplikasi aktif masih prototipe lokal; mengisi `.env` tidak menghubungkan aplikasi ke Supabase atau membuat repositori/deployment secara otomatis. Tidak ada variabel yang dapat menghapus kuota paket gratis.
+
+Pemeriksaan 11 November 2026: token GitHub aktif, token akun Cloudflare aktif, token akses Supabase aktif. `VITE_SUPABASE_PUBLISHABLE_KEY` dan `SUPABASE_SECRET_KEY` sudah diambil dari proyek Supabase dan disimpan lokal. Situs trial tersedia di `https://darabaru-pilot.pages.dev` melalui Direct Upload; ini belum memakai build otomatis dari GitHub. SMTP serta dua kunci enkripsi/HMAC fase backend masih kosong. Token akses Supabase berawalan `sbp_` adalah `SUPABASE_ACCESS_TOKEN`; project secret key berawalan `sb_secret_` adalah `SUPABASE_SECRET_KEY`.
+
 ## 1. Supabase
 
 1. Buat proyek pada paket gratis di dashboard Supabase. Catat **Project URL** dan **publishable key** (`sb_publishable_...`) dari halaman Connect/API Keys.
