@@ -550,10 +550,16 @@ function ProgramPage({programs,claims,session,refresh}:{programs:Program[];claim
   </Page>;
 }
 
-function MyStatus({items,claims,programs}:{items:Registration[];claims:Claim[];programs:Program[]}) {
+function MyStatus({items,claims,programs,refresh}:{items:Registration[];claims:Claim[];programs:Program[];refresh:()=>Promise<void>}) {
   return <Page eyebrow="STATUS PRIBADI" title="Pendaftaran & klaim saya">
     <div className="section-heading"><h2>Pendaftaran Warga</h2></div>
-    {items.length===0?<div className="surface information-card"><p>Belum ada pendaftaran akun. <Link to="/warga/daftar">Mulai mendaftar</Link></p></div>:<div className="case-list">{items.map(item=><div className="surface status-card" key={item.id}><div><span className="eyebrow">{item.area_code}</span><h2>{item.full_name}</h2><p>{item.person_type==='child'?`Anak melalui ${item.guardian_name}`:'Pendaftaran diri sendiri'} · {new Date(item.created_at).toLocaleDateString('id-ID')}</p></div><Status value={item.status}/>{item.decision_note?<div className="status-note"><Info size={16}/>{item.decision_note}</div>:null}{item.status==='needs_correction'?<Link className="secondary-button" to={`/warga/daftar?case=${item.id}`}>Perbaiki pendaftaran</Link>:null}{item.status==='assigned'&&!item.identity_confirmed_at?<CaseQr item={item}/>:null}</div>)}</div>}
+    {items.length===0?<div className="surface information-card"><p>Belum ada pendaftaran akun. <Link to="/warga/daftar">Mulai mendaftar</Link></p></div>:<div className="case-list">{items.map(item=><div className="surface status-card" key={item.id} style={{display:'block'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:'1rem',marginBottom:'1rem'}}>
+        <div><span className="eyebrow">{item.area_code}</span><h2>{item.full_name}</h2><p>{item.person_type==='child'?`Anak melalui ${item.guardian_name}`:'Pendaftaran diri sendiri'} · {new Date(item.created_at).toLocaleDateString('id-ID')}</p></div>
+        <Status value={item.status}/>
+      </div>
+      <CaseQr item={item} refresh={refresh}/>
+    </div>)}</div>}
 
     <div className="section-heading" style={{marginTop:'2rem'}}><h2>Klaim Bantuan Model 2</h2></div>
     {claims.length===0?<div className="surface information-card"><p>Belum ada klaim bantuan aktif. <Link to="/warga/program">Lihat program</Link></p></div>:<div className="case-list">{claims.map(claim=>{
@@ -563,9 +569,122 @@ function MyStatus({items,claims,programs}:{items:Registration[];claims:Claim[];p
   </Page>;
 }
 
-function CaseQr({item}:{item:Registration}) {const [image,setImage]=useState('');const [expires,setExpires]=useState('');const [error,setError]=useState('');
-  async function issue(){try{setError('');const token=await rpc<string>('issue_case_qr',{p_registration_id:item.id});const QRCode=(await import('qrcode')).default;setImage(await QRCode.toDataURL(`${window.location.origin}/kader?token=${token}`,{width:260,margin:2}));setExpires(new Date(Date.now()+10*60_000).toLocaleTimeString('id-ID'))}catch(cause){setError(friendly(cause))}}
-  return <div className="live-qr-panel"><p>Tunjukkan QR ini kepada kader yang ditugaskan saat bertemu langsung. Berlaku satu kali selama 10 menit.</p><button type="button" className="secondary-button" onClick={()=>void issue()}>Tampilkan QR verifikasi</button>{image?<><img className="live-qr" src={image} alt="QR verifikasi sementara untuk kader"/><p>Berlaku hingga {expires}</p></>:null}{error?<Alert>{error}</Alert>:null}</div>
+function CaseQr({item,refresh}:{item:Registration;refresh:()=>Promise<void>}) {
+  const [image,setImage]=useState('');
+  const [expires,setExpires]=useState('');
+  const [error,setError]=useState('');
+  const [loading,setLoading]=useState(false);
+
+  const issue = useCallback(async () => {
+    try {
+      setLoading(true); setError('');
+      const token=await rpc<string>('issue_case_qr',{p_registration_id:item.id});
+      const QRCode=(await import('qrcode')).default;
+      setImage(await QRCode.toDataURL(`${window.location.origin}/kader?token=${token}`,{width:280,margin:2}));
+      setExpires(new Date(Date.now()+10*60_000).toLocaleTimeString('id-ID'));
+    } catch(cause){
+      setError(friendly(cause));
+    } finally {
+      setLoading(false);
+    }
+  },[item.id]);
+
+  useEffect(()=>{
+    if (item.status==='assigned' || item.status==='pending') {
+      void issue();
+    }
+  },[item.status, issue]);
+
+  // Real-time listener & 2.5s fallback polling for instant reactive flip
+  useEffect(()=>{
+    if (item.status==='verified') return;
+    const interval = setInterval(()=>{ void refresh(); }, 2500);
+
+    const channel = client?.channel(`case-realtime-${item.id}`)
+      .on('postgres_changes', {event:'UPDATE', schema:'public', table:'registration_cases', filter:`id=eq.${item.id}`}, ()=>{
+        void refresh();
+      })
+      .subscribe();
+
+    return () => {
+      clearInterval(interval);
+      if (channel) void client?.removeChannel(channel);
+    };
+  },[item.id, item.status, refresh]);
+
+  if (item.status==='verified' || item.identity_confirmed_at) {
+    return (
+      <div className="surface form-panel" style={{textAlign:'center', background:'#f0fdf4', border:'1.5px solid #86efac', padding:'2rem', marginTop:'1rem'}}>
+        <div style={{display:'inline-flex', padding:'1rem', borderRadius:'50%', background:'#dcfce7', color:'#16a34a', marginBottom:'0.75rem'}}>
+          <CheckCircle2 size={46} strokeWidth={2.5}/>
+        </div>
+        <h2 style={{color:'#14532d', marginBottom:'0.35rem'}}>Identitas Terverifikasi! 🎉</h2>
+        <p style={{color:'#166534', maxWidth:'420px', margin:'0 auto 1rem'}}>
+          Kader Anda telah memverifikasi data dan KTP Anda secara tatap muka. Pendaftaran Anda kini resmi dan aktif.
+        </p>
+        <span className="badge green">Terverifikasi Resmi ✅</span>
+      </div>
+    );
+  }
+
+  if (item.status==='needs_correction') {
+    return (
+      <div className="surface form-panel" style={{background:'#fffbeb', border:'1.5px solid #fde68a', padding:'1.75rem', marginTop:'1rem'}}>
+        <div style={{display:'flex', alignItems:'center', gap:'0.75rem', marginBottom:'0.75rem'}}>
+          <Info size={24} color="#d97706"/>
+          <h2 style={{color:'#92400e', margin:0}}>Pemeriksaan Perlu Perbaikan</h2>
+        </div>
+        <p style={{color:'#78350f'}}>
+          Kader pendamping belum dapat menyetujui berkas ini:
+        </p>
+        <div className="live-note" style={{background:'#fef3c7', borderColor:'#d97706', color:'#92400e'}}>
+          <strong>Catatan Kader:</strong> {item.decision_note || 'Data KTP tidak cocok atau alamat perlu diperbaiki.'}
+        </div>
+        <p style={{color:'#78350f', fontSize:'0.88rem', marginTop:'0.75rem'}}>
+          Silakan perbaiki data Anda untuk dilakukan pemeriksaan ulang pada tahap selanjutnya.
+        </p>
+        <div style={{marginTop:'1.25rem'}}>
+          <Link className="primary-button" to={`/warga/daftar?case=${item.id}`}>
+            Perbaiki Data Sekarang <ArrowRight size={16}/>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="surface form-panel" style={{textAlign:'center', border:'1.5px solid #bfdbfe', background:'#f8fbff', padding:'1.75rem', marginTop:'1rem'}}>
+      <div style={{display:'inline-flex', alignItems:'center', gap:'0.5rem', padding:'0.35rem 0.9rem', borderRadius:'9999px', background:'#eff6ff', color:'#1d4ed8', fontSize:'0.78rem', fontWeight:700, marginBottom:'1rem'}}>
+        <span style={{width:'8px', height:'8px', borderRadius:'50%', background:'#3b82f6'}}/>
+        KODE BARCODE VERIFIKASI KADER
+      </div>
+      <h3 style={{fontSize:'1.15rem', marginBottom:'0.35rem'}}>Tunjukkan Barcode Ini ke Kader</h3>
+      <p style={{fontSize:'0.88rem', color:'#475569', maxWidth:'380px', margin:'0 auto 1.25rem'}}>
+        Saat kader mengunjungi rumah Anda, tunjukkan barcode ini ke kamera HP kader untuk diverifikasi di tempat.
+      </p>
+
+      {image ? (
+        <div style={{display:'inline-block', padding:'14px', background:'#ffffff', borderRadius:'18px', boxShadow:'0 8px 24px rgba(0,82,204,0.12)', border:'1px solid #e2e8f0'}}>
+          <img className="live-qr" src={image} alt="Barcode QR Verifikasi Warga" style={{width:'240px', height:'240px', display:'block', margin:0}}/>
+        </div>
+      ) : loading ? (
+        <p className="live-loading">Membuat barcode…</p>
+      ) : null}
+
+      {expires ? (
+        <p style={{fontSize:'0.82rem', color:'#64748b', marginTop:'1rem'}}>
+          Berlaku hingga <strong>{expires}</strong> (10 menit)
+        </p>
+      ) : null}
+
+      <div style={{marginTop:'1rem'}}>
+        <button type="button" className="secondary-button" disabled={loading} onClick={()=>void issue()}>
+          Perbarui Barcode
+        </button>
+      </div>
+      {error?<Alert>{error}</Alert>:null}
+    </div>
+  );
 }
 
 async function compressPhoto(file:File):Promise<string> {
@@ -585,18 +704,55 @@ function IdentityScanner({refresh}:{refresh:()=>Promise<void>}) {
   function takeToken(value:string){try{const parsed=new URL(value);if(parsed.origin!==window.location.origin)throw Error('Other origin');value=parsed.searchParams.get('token')??''}catch{value=value.trim()};if(!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)){setMessage('QR tidak valid.');return}setToken(value);setParams({token:value});setMessage('')}
   async function startScan(){setMessage('');try{const {Html5Qrcode}=await import('html5-qrcode');const instance=new Html5Qrcode('live-scanner');scanner.current=instance;setScanning(true);await instance.start({facingMode:'environment'},{fps:10,qrbox:220},value=>{takeToken(value);void instance.stop().then(()=>setScanning(false))},()=>{})}catch{setScanning(false);setMessage('Kamera belum tersedia. Anda dapat menempel tautan QR dari warga.')}}
   async function preview(){setBusy(true);setMessage('');try{const rows=await rpc<QrCase[]>('preview_case_qr',{p_token:token});const item=rows[0];if(!item)throw Error('QR expired');setQrCase(item);setName(item.full_name);setGuardian(item.guardian_name??'');setPhone(item.contact_phone);setAddress(item.visit_address)}catch{setMessage('QR kedaluwarsa, sudah dipakai, atau bukan tugas Anda. Minta warga menampilkan QR baru.')}finally{setBusy(false)}}
-  async function confirm(event:FormEvent){event.preventDefault();if(!qrCase||!photo||!photoConsent||!ktpChecked)return;setBusy(true);setMessage('');try{const encoded=await compressPhoto(photo);const photoId=await rpc<string>('upload_identity_photo',{p_task_id:qrCase.task_id,p_mime_type:'image/webp',p_photo_base64:encoded});await rpc('confirm_case_identity',{p_token:token,p_photo_id:photoId,p_full_name:name.trim(),p_guardian_name:qrCase.person_type==='child'?guardian.trim():null,p_contact_phone:phone.trim(),p_visit_address:address.trim(),p_photo_consent:true,p_ktp_checked:true});await refresh();setQrCase(null);setPhoto(null);setPhotoConsent(false);setKtpChecked(false);setToken('');setParams({});setMessage('Identitas terkonfirmasi. Perubahan data tercatat untuk pemeriksaan tim.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
-  return <div className="surface form-panel live-scanner-panel"><h2>Verifikasi identitas warga</h2><p>Temui warga atau wali, periksa KTP secara langsung, lalu pindai QR pada akun warga. Jangan memotret KTP atau menyimpan NIK.</p>
+
+  async function confirm(event:FormEvent){
+    event.preventDefault();if(!qrCase||!photo||!photoConsent||!ktpChecked)return;
+    setBusy(true);setMessage('');
+    try {
+      const encoded=await compressPhoto(photo);
+      const photoId=await rpc<string>('upload_identity_photo',{p_task_id:qrCase.task_id,p_mime_type:'image/webp',p_photo_base64:encoded});
+      await rpc('confirm_case_identity',{p_token:token,p_photo_id:photoId,p_full_name:name.trim(),p_guardian_name:qrCase.person_type==='child'?guardian.trim():null,p_contact_phone:phone.trim(),p_visit_address:address.trim()});
+      await refresh();
+      setQrCase(null);setPhoto(null);setPhotoConsent(false);setKtpChecked(false);setToken('');setParams({});
+      setMessage('✅ Identitas warga berhasil diverifikasi! Status warga kini resmi terverifikasi.');
+    } catch(cause){setMessage(friendly(cause));}
+    finally{setBusy(false);}
+  }
+
+  async function reject(){
+    const reason = window.prompt('Masukkan catatan penolakan / perbaikan data:', 'Data KTP fisik tidak cocok atau alamat tidak sesuai');
+    if (!reason) return;
+    setBusy(true); setMessage('');
+    try {
+      await rpc('reject_case_identity', { p_token: token, p_reason: reason.trim() });
+      await refresh();
+      setQrCase(null); setToken(''); setParams({});
+      setMessage('Status dicatat: Tidak disetujui / Perlu perbaikan. Di HP warga langsung muncul notifikasi perbaikan.');
+    } catch(cause) {
+      setMessage(friendly(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="surface form-panel live-scanner-panel"><h2>Verifikasi identitas warga</h2><p>Temui warga atau wali, periksa KTP secara langsung, lalu pindai barcode QR pada akun warga. Jangan memotret KTP atau menyimpan NIK.</p>
     <div id="live-scanner" className="live-scanner" aria-label="Pemindai QR menggunakan kamera"/>
     {!scanning?<button type="button" className="secondary-button" onClick={()=>void startScan()}>Pindai QR dengan kamera</button>:<button type="button" className="secondary-button" onClick={()=>void scanner.current?.stop().then(()=>setScanning(false))}>Hentikan kamera</button>}
     <label>Tautan atau kode QR warga<input value={token} onChange={e=>setToken(e.target.value)} placeholder="Tempel tautan QR jika kamera tidak tersedia"/></label><button type="button" className="secondary-button" disabled={!token||busy} onClick={()=>void preview()}>Buka data warga</button>
-    {qrCase?<form onSubmit={confirm}><p className="live-notice-preview">Cocokkan data berikut dengan warga dan KTP di hadapan Anda. Setiap perubahan akan dicatat.</p><label>Nama sesuai KTP<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
+    {qrCase?<form onSubmit={confirm}><p className="live-notice-preview">Cocokkan data berikut dengan warga dan KTP di hadapan Anda. Anda dapat mengoreksi data jika terdapat perbedaan.</p><label>Nama sesuai KTP<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
       {qrCase.person_type==='child'?<label>Nama wali<input required minLength={2} maxLength={120} value={guardian} onChange={e=>setGuardian(e.target.value)}/></label>:null}
       <label>Telepon<input type="tel" pattern="\+[1-9][0-9]{7,14}" required value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Alamat kunjungan<textarea required minLength={10} maxLength={500} value={address} onChange={e=>setAddress(e.target.value)}/></label>
       <label>Foto bersama kader dan warga/wali<input type="file" accept="image/*" capture="environment" required onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label><p className="live-muted">Foto dikompresi dan disimpan secara privat bersama kasus hingga jadwal penghapusan.</p>
       <label className="checkline"><input type="checkbox" required checked={ktpChecked} onChange={e=>setKtpChecked(e.target.checked)}/><span>Saya telah melihat KTP warga atau wali secara langsung dan mencocokkan identitasnya; NIK dan foto KTP tidak disimpan.</span></label>
       <label className="checkline"><input type="checkbox" required checked={photoConsent} onChange={e=>setPhotoConsent(e.target.checked)}/><span>Saya telah meminta dan memperoleh persetujuan warga atau wali untuk foto bersama sebagai bukti verifikasi.</span></label>
-      <button type="submit" className="primary-button" disabled={!photo||!photoConsent||!ktpChecked||busy}>{busy?'Memverifikasi…':'Verifikasi identitas'}</button></form>:null}{message?<Alert>{message}</Alert>:null}</div>
+      <div className="live-actions" style={{display:'flex',gap:'0.75rem',marginTop:'1.25rem',flexWrap:'wrap'}}>
+        <button type="submit" className="primary-button" disabled={!photo||!photoConsent||!ktpChecked||busy}>
+          {busy?'Memproses…':'Setujui & Verifikasi'} <CheckCircle2 size={17}/>
+        </button>
+        <button type="button" className="secondary-button" style={{color:'#b91c1c',borderColor:'#fca5a5',background:'#fef2f2'}} disabled={busy} onClick={()=>void reject()}>
+          Tidak Setuju / Perlu Perbaikan
+        </button>
+      </div></form>:null}{message?<Alert>{message}</Alert>:null}</div>;
 }
 
 function KaderPage({tasks,refresh}:{tasks:Task[];refresh:()=>Promise<void>}) {
@@ -786,7 +942,7 @@ function App(){
             <Route path="/warga" element={portal==='warga'?<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice}/>:<HomePage session={session} notice={data.notice}/>}/>
             <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
-            <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
 
             {/* Kader routes */}
             <Route path="/kader" element={
