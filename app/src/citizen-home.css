@@ -1,0 +1,89 @@
+/* DaraBaru citizen reference: civic blue, Monas photo, soft voucher layer.
+   ENERGY 2 / RHYTHM 3 / MOTION 1. The blue belongs to the brand and the
+   reference; movement is limited to focus and press feedback. */
+.citizen-shell{display:block!important;background:#eaf1fd;min-height:100vh}
+.citizen-shell .pilot-sidebar{display:none!important}
+.citizen-shell .pilot-workspace{max-width:560px;margin-inline:auto;min-height:100vh;background:#f7faff;box-shadow:0 10px 38px #072d6e1a}
+.citizen-shell .pilot-workspace main{min-width:0;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.citizen-shell .pilot-footer{display:none}
+.citizen-shell:has(.citizen-home) .pilot-topbar{display:none!important}
+.citizen-shell .pilot-bottom{display:flex!important;position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;transform:translateX(-50%);width:min(100%,560px);height:calc(76px + env(safe-area-inset-bottom));align-items:center;justify-content:space-around;gap:2px;padding:7px 8px calc(10px + env(safe-area-inset-bottom))!important;background:#fff!important;border:1px solid #dce6fa;border-bottom:0;border-radius:28px 28px 0 0;box-shadow:0 -8px 25px #11397a18;z-index:70}
+.citizen-shell .pilot-bottom a{min-width:0!important;flex:1;min-height:50px!important;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#667ba5!important;font-size:10px!important;font-weight:600!important;border-radius:14px;text-align:center}
+.citizen-shell .pilot-bottom a svg{width:22px;height:22px}
+.citizen-shell .pilot-bottom a.active{color:#0753c9!important;background:transparent!important}
+.citizen-shell .pilot-bottom a.citizen-nav-qr{flex:0 0 56px;width:56px;height:56px;min-height:56px!important;margin-top:-31px;border-radius:50%;color:#fff!important;background:#064bb8!important;box-shadow:0 5px 14px #0753b34d;border:4px solid #fff}
+.citizen-shell .pilot-bottom a.citizen-nav-qr svg{width:25px;height:25px}
+.citizen-shell .pilot-bottom a.citizen-nav-qr span{display:none}
+
+.citizen-home{font-family:'Plus Jakarta Sans',Inter,Arial,sans-serif;color:#0b1b48;min-width:0}
+.citizen-home *{box-sizing:border-box}
+.citizen-home h1,.citizen-home h2,.citizen-home h3,.citizen-home strong{color:inherit!important}
+.citizen-hero{height:363px;position:relative;overflow:hidden;background:#073c92;border-radius:0 0 2px 2px;color:#fff}
+.citizen-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:56% center}
+.citizen-hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,#083987f5 0%,#0750aedd 48%,#064fa54a 100%),linear-gradient(180deg,#052d77d9 0%,transparent 55%,#062e7908 100%)}
+.citizen-brand-row{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:30px 27px 0}
+.citizen-brand-row>a:first-child{display:block;max-width:190px}
+.citizen-brand-row img{display:block;width:183px;height:auto;max-width:100%;filter:brightness(0) invert(1)}
+.citizen-brand-row .citizen-brand span{display:block;margin:2px 0 0 45px;font-size:9px;font-weight:600;color:#fff;white-space:nowrap}
+.citizen-header-action{width:44px;height:44px;display:grid;place-items:center;color:#fff;border-radius:50%;border:1px solid #ffffff63;background:#ffffff13}
+.citizen-greeting{position:relative;z-index:1;margin:73px 30px 0;max-width:310px}
+.citizen-greeting h1{font-size:clamp(28px,6vw,36px)!important;line-height:1.16!important;margin:0 0 12px!important;letter-spacing:-.05em!important;color:#fff!important}
+.citizen-greeting p{font-size:14px!important;line-height:1.5!important;color:#fff!important;max-width:270px;margin:0}
+.citizen-content{padding:0 20px 36px}
+.citizen-voucher{position:relative;z-index:2;margin-top:-85px;min-height:151px;padding:19px;display:grid;grid-template-columns:118px 1fr;align-items:center;gap:15px;border-radius:27px;background:linear-gradient(145deg,#fcfdff 0%,#e7f1ff 100%);border:2px solid #fff;box-shadow:0 11px 27px #123d831f,0 1px 2px #1137761c;color:#091a46}
+.citizen-voucher-mark{width:104px;height:104px;display:grid;place-items:center;border-radius:50%;background:#d5e6ff;color:#0057ce;transform:rotate(-10deg)}
+.citizen-voucher-mark svg{filter:drop-shadow(0 5px 4px #0f58c34d)}
+.citizen-voucher-copy h2{font-size:18px!important;line-height:1.2!important;letter-spacing:-.04em;margin:0 0 7px!important}
+.citizen-voucher-copy p{font-size:12px!important;line-height:1.35!important;color:#264277!important;margin:0 0 11px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.citizen-pill-cta{min-height:44px;width:max-content;display:inline-flex;align-items:center;gap:10px;padding:10px 15px;border-radius:100px;background:#0754ca;color:#fff!important;font-size:11px;font-weight:800;box-shadow:0 4px 9px #0754ca2e}
+.citizen-carousel-dots{height:28px;display:flex;justify-content:center;align-items:center}
+.citizen-carousel-dots span{width:19px;height:6px;border-radius:10px;background:#0754ca}
+.citizen-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:3px 0 27px}
+.citizen-actions a{min-height:104px;padding:13px 4px 9px;border:1px solid #e1e9f8;border-radius:17px;background:#fff;box-shadow:0 5px 13px #0c347412;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;text-align:center;color:#0754ca}
+.citizen-actions a span{font-size:10.5px;line-height:1.25;font-weight:700;color:#0d1c42}
+.citizen-section{margin-top:0;margin-bottom:26px}
+.citizen-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 2px 13px}
+.citizen-section-heading h2{font-size:17px!important;letter-spacing:-.04em!important;line-height:1.25!important;margin:0!important;color:#0b1b48!important}
+.citizen-section-heading>a{display:inline-flex;align-items:center;gap:4px;color:#0754ca;font-size:11px;font-weight:700;white-space:nowrap;min-height:44px}
+.citizen-feature{display:grid;grid-template-columns:43% 1fr;min-height:146px;overflow:hidden;border-radius:17px;background:#072a70;color:#fff;box-shadow:0 6px 14px #123d8318}
+.citizen-feature>img{width:100%;height:100%;min-height:146px;object-fit:cover;object-position:35% center}
+.citizen-feature>div{padding:16px 13px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.citizen-feature span{font-size:9px;letter-spacing:.08em;color:#a9cdff;font-weight:800}
+.citizen-feature h3{font-size:16px!important;line-height:1.26!important;margin:6px 0!important;color:#fff!important}
+.citizen-feature p{font-size:11px!important;line-height:1.4!important;color:#e1ebff!important;margin:0 0 8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.citizen-feature strong{display:inline-flex;gap:4px;align-items:center;font-size:10px;color:#fff!important}
+.citizen-status-card{min-height:77px;display:flex;align-items:center;gap:12px;padding:13px 14px;background:#fff;border:1px solid #e3eafb;border-radius:17px;box-shadow:0 5px 14px #10387512;color:#0d1c42}
+.citizen-status-icon{flex:0 0 43px;width:43px;height:43px;display:grid;place-items:center;border-radius:12px;background:#e6f0ff;color:#0754ca}
+.citizen-status-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.citizen-status-copy strong{font-size:12px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.citizen-status-copy small{font-size:10px;color:#61749b}
+.citizen-status-badge{font-size:9px;padding:6px 9px;max-width:105px;text-align:center;line-height:1.2;border-radius:12px;color:#15582e;background:#ddf5e8;font-weight:700}
+.citizen-status-badge.pending,.citizen-status-badge.assigned{color:#1154a4;background:#e4efff}
+.citizen-status-badge.needs_correction{color:#874b08;background:#fff0d5}
+.citizen-status-arrow{color:#0754ca;flex:none}
+.citizen-notice{padding:12px 15px;border-radius:12px;background:#fff4da;color:#694814;font-size:12px}
+.citizen-home a:focus-visible,.citizen-shell .pilot-bottom a:focus-visible{outline:3px solid #f9b64b;outline-offset:2px}
+.citizen-home a:active,.citizen-shell .pilot-bottom a:active{transform:scale(.97)}
+
+@media (max-width:600px){
+  .citizen-shell .pilot-workspace{box-shadow:none}
+  .citizen-hero{height:355px}
+  .citizen-brand-row{padding:23px 23px 0}
+  .citizen-greeting{margin:76px 26px 0}
+  .citizen-content{padding-inline:18px}
+  .citizen-voucher{grid-template-columns:104px 1fr;gap:10px;padding:15px;min-height:144px}
+  .citizen-voucher-mark{width:95px;height:95px}
+}
+@media (max-width:370px){
+  .citizen-hero{height:338px}
+  .citizen-brand-row img{width:165px}
+  .citizen-greeting{margin-top:69px}
+  .citizen-content{padding-inline:13px}
+  .citizen-voucher{grid-template-columns:82px 1fr;padding:12px;border-radius:22px}
+  .citizen-voucher-mark{width:78px;height:78px}
+  .citizen-voucher-copy h2{font-size:15px!important}
+  .citizen-actions{gap:6px}
+  .citizen-actions a{min-height:95px}
+  .citizen-actions a span{font-size:9.5px}
+}
+@media (prefers-reduced-motion:reduce){.citizen-home a,.citizen-shell .pilot-bottom a{transition:none!important}}

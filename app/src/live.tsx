@@ -1,12 +1,13 @@
 import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, ClipboardList, ExternalLink, Gift, Home, Info, KeyRound, LogIn, LogOut, ShieldCheck, UsersRound} from 'lucide-react';
+import {ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, ClipboardList, ExternalLink, Gift, Home, Info, KeyRound, LogIn, LogOut, QrCode, ShieldCheck, UserRound, UsersRound} from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
 import type {Html5Qrcode} from 'html5-qrcode';
 import './pilot.css';
 import './pilot-poster.css';
 import './live.css';
+import {CitizenHome} from './CitizenHome';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -241,7 +242,7 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
     ];
   })();
 
-  return <div className="pilot-shell live-shell"><a className="skip" href="#content">Lewati ke konten</a>
+  return <div className={`pilot-shell live-shell${portal==='warga'?' citizen-shell':''}`}><a className="skip" href="#content">Lewati ke konten</a>
     <aside className="pilot-sidebar"><Link to={brandTo} className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
       <span className="side-caption">{topCaption}</span>
       <nav className="side-nav" aria-label="Menu utama">
@@ -269,7 +270,13 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
       </footer>
     </div>
     <nav className="pilot-bottom" aria-label="Navigasi bawah">
-      {links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
+      {portal==='warga'?<>
+        <NavLink to="/warga" end><Home size={20}/><span>Beranda</span></NavLink>
+        <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Saya</span></NavLink>
+        <NavLink className="citizen-nav-qr" to={session?'/warga/status':'/masuk'} aria-label="QR verifikasi warga"><QrCode size={24}/><span>QR</span></NavLink>
+        <NavLink to="/warga/program"><Gift size={20}/><span>Program</span></NavLink>
+        <NavLink to={session?'/akun':'/masuk'}><KeyRound size={20}/><span>Akun</span></NavLink>
+      </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
     </nav>
   </div>;
 }
@@ -473,32 +480,38 @@ function StaffVerificationRequired(){return <Page eyebrow="KEAMANAN PETUGAS" tit
 
 function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {
   const [params]=useSearchParams();
+  const navigate=useNavigate();
   const existing=data.registrations.find(item=>item.id===params.get('case')&&item.status==='needs_correction');
   const [name,setName]=useState(existing?.full_name??'');const [type,setType]=useState<'adult'|'child'>(existing?.person_type??'adult');const [guardian,setGuardian]=useState(existing?.guardian_name??'');
   const [phone,setPhone]=useState(existing?.contact_phone??'+62');const [address,setAddress]=useState(existing?.visit_address??'');const [area,setArea]=useState(existing?.area_code??'cipondoh-indah');const [consent,setConsent]=useState(false);
+  const [referral,setReferral]=useState('');
   const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
   async function submit(event:FormEvent) {
     event.preventDefault();if(!data.notice||!consent)return;
     setBusy(true);setMessage('');
     try {
-      const fields={p_full_name:name.trim(),p_person_type:type,p_guardian_name:type==='child'?guardian.trim():null,
-        p_contact_phone:phone.trim(),p_visit_address:address.trim(),p_area_code:area,p_notice_version:data.notice.version};
+      const fields={
+        p_full_name:name.trim(),p_person_type:type,p_guardian_name:type==='child'?guardian.trim():null,
+        p_contact_phone:phone.trim(),p_visit_address:address.trim(),p_area_code:area,p_notice_version:data.notice.version,
+        p_referral_code:referral.trim() || null
+      };
       await rpc(existing?'correct_registration':'submit_registration',existing?{...fields,p_registration_id:existing.id}:fields);
-      await refresh();setMessage(existing?'Perbaikan terkirim. Tim akan meninjau kembali.':'Pendaftaran tersimpan. Lihat status pada menu Status.');
-      setName('');setGuardian('');setAddress('');setConsent(false);
+      await refresh();
+      navigate('/warga/status');
     } catch(cause) {setMessage(friendly(cause));} finally {setBusy(false);}
   }
   const villages=data.areas.filter(item=>item.kind==='village');
   return <Page eyebrow="PENDAFTARAN WARGA" title={existing?'Perbaiki pendaftaran':'Daftar sebagai warga'}><div className="surface form-panel live-narrow"><p>Isi data yang diperlukan untuk menghubungi Anda dan menjadwalkan pemeriksaan. Jangan masukkan NIK, KK, foto, atau informasi kesehatan pada formulir ini.</p>
-    <form onSubmit={submit}><label>Nama lengkap<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
+    <form onSubmit={submit}><label>Nama lengkap (sesuai KTP)<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
       <label>Jenis pendaftaran<select value={type} onChange={e=>setType(e.target.value as 'adult'|'child')}><option value="adult">Diri sendiri</option><option value="child">Anak melalui orang tua/wali</option></select></label>
       {type==='child'?<label>Nama orang tua/wali<input required minLength={2} maxLength={120} value={guardian} onChange={e=>setGuardian(e.target.value)}/></label>:null}
-      <label>Nomor telepon aktif (format internasional)<input type="tel" required pattern="\+[1-9][0-9]{7,14}" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+6281234567890"/></label>
-      <label>Alamat kunjungan<textarea required minLength={10} maxLength={500} rows={3} value={address} onChange={e=>setAddress(e.target.value)}/></label>
+      <label>Nomor telepon aktif / WhatsApp (format internasional)<input type="tel" required pattern="\+[1-9][0-9]{7,14}" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+6281234567890"/></label>
+      <label>Alamat kunjungan rumah (RT, RW, no rumah)<textarea required minLength={10} maxLength={500} rows={3} value={address} onChange={e=>setAddress(e.target.value)}/></label>
       <label>Wilayah layanan<select required value={area} onChange={e=>setArea(e.target.value)}>{villages.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+      <label>Kode Referral Kader (Opsional)<input value={referral} onChange={e=>setReferral(e.target.value.toUpperCase())} placeholder="Contoh: KADER01 (jika didampingi kader lapangan)"/></label>
       {data.notice?<><div className="live-notice-preview"><strong>{data.notice.title}</strong><p>{data.notice.body.split('\n')[0]}</p><Link to="/privasi">Baca pemberitahuan lengkap</Link></div>
         <label className="checkline"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>Saya memahami pemberitahuan privasi versi {data.notice.version}{type==='child'?' dan menyatakan diri sebagai orang tua/wali yang berwenang':''}.</span></label></>:null}
-      {message?<Alert>{message}</Alert>:null}<button className="primary-button" type="submit" disabled={busy||!data.notice||villages.length===0}>{busy?'Menyimpan…':existing?'Kirim perbaikan':'Kirim pendaftaran'} <ArrowRight size={17}/></button></form>
+      {message?<Alert>{message}</Alert>:null}<button className="primary-button" type="submit" disabled={busy||!data.notice||villages.length===0}>{busy?'Menyimpan…':existing?'Kirim perbaikan':'Kirim pendaftaran & Tampilkan Barcode'} <ArrowRight size={17}/></button></form>
   </div></Page>;
 }
 
@@ -770,7 +783,7 @@ function App(){
             }/>
 
             {/* Warga routes */}
-            <Route path="/warga" element={<HomePage session={session} notice={data.notice}/>}/>
+            <Route path="/warga" element={portal==='warga'?<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice}/>:<HomePage session={session} notice={data.notice}/>}/>
             <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs}/>:<Navigate to="/masuk" replace/>}/>

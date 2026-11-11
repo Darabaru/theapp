@@ -1,0 +1,75 @@
+import {ArrowRight, Bell, ClipboardList, Gift, HeartHandshake, QrCode, ShieldCheck, ShoppingBasket, TicketPercent} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import type {Session} from '@supabase/supabase-js';
+import './citizen-home.css';
+
+type Program = {id:string;title:string;benefit_description:string;status:string;total_quota:number;reserved_quota:number;fulfilled_quota:number};
+type Case = {id:string;full_name:string;status:'pending'|'assigned'|'needs_correction'|'verified';decision_note:string|null};
+type Props = {session:Session|null;programs:Program[];registrations:Case[];hasNotice:boolean};
+
+const statusText:Record<Case['status'],string> = {
+  pending:'Menunggu penugasan',assigned:'Dalam verifikasi',
+  needs_correction:'Perlu perbaikan',verified:'Terverifikasi',
+};
+
+export function CitizenHome({session,programs,registrations,hasNotice}:Props){
+  const program=programs.find(item=>item.status==='published');
+  const latest=registrations[0];
+  const remaining=program?Math.max(0,program.total_quota-program.reserved_quota-program.fulfilled_quota):0;
+  const name=typeof session?.user.user_metadata?.display_name==='string'
+    ? session.user.user_metadata.display_name.trim().split(/\s+/)[0] : '';
+  const next=latest?.status==='needs_correction'?`/warga/daftar?case=${latest.id}`:'/warga/status';
+  return <div className="citizen-home">
+    <section className="citizen-hero" aria-labelledby="citizen-greeting">
+      <img className="citizen-hero-photo" src="/assets/monas-hero.png" width="1536" height="1024" fetchPriority="high" alt="Monumen Nasional dan taman kota"/>
+      <div className="citizen-hero-shade"/>
+      <div className="citizen-brand-row">
+        <Link className="citizen-brand" to="/warga" aria-label="DaraBaru, beranda"><img src="/assets/logo.png" width="200" height="46" alt="DaraBaru"/><span>Satu Pintu Layanan Warga</span></Link>
+        <Link className="citizen-header-action" to={session?'/warga/status':'/masuk'} aria-label={session?'Lihat status layanan':'Masuk ke akun'}><Bell size={22} strokeWidth={1.9}/></Link>
+      </div>
+      <div className="citizen-greeting">
+        <h1 id="citizen-greeting">Halo, {name||'Warga'}!</h1>
+        <p>Bersama DaraBaru, layanan warga lebih mudah di lingkungan kita.</p>
+      </div>
+    </section>
+
+    <div className="citizen-content">
+      <section className="citizen-voucher" aria-label="Program bantuan unggulan">
+        <div className="citizen-voucher-mark"><TicketPercent size={48} strokeWidth={1.9}/></div>
+        <div className="citizen-voucher-copy">
+          <h2>{program?.title??'Program warga DaraBaru'}</h2>
+          <p>{program?`${remaining} kuota tersedia untuk warga yang memenuhi syarat.`:'Informasi program akan tampil di sini saat tersedia.'}</p>
+          <Link className="citizen-pill-cta" to="/warga/program">{program?'Lihat Program':'Lihat Informasi'} <ArrowRight size={16}/></Link>
+        </div>
+      </section>
+
+      <div className="citizen-carousel-dots" aria-hidden="true"><span/></div>
+
+      <nav className="citizen-actions" aria-label="Layanan cepat">
+        <Link to="/warga/program"><ShoppingBasket size={27}/><span>Program<br/>Bantuan</span></Link>
+        <Link to={session?'/warga/daftar':'/masuk'}><ClipboardList size={27}/><span>Daftar<br/>Warga</span></Link>
+        <Link to={session?'/warga/status':'/masuk'}><ShieldCheck size={27}/><span>Status<br/>Layanan</span></Link>
+        <Link to={session?'/warga/status':'/masuk'}><QrCode size={27}/><span>QR<br/>Verifikasi</span></Link>
+      </nav>
+
+      <section className="citizen-section" aria-labelledby="citizen-program-title">
+        <div className="citizen-section-heading"><h2 id="citizen-program-title">Program &amp; Informasi</h2><Link to="/warga/program">Lihat Semua <ArrowRight size={16}/></Link></div>
+        <Link className="citizen-feature" to="/warga/program">
+          <img src="/assets/program-groceries.png" width="1448" height="1024" loading="lazy" alt="Keranjang berisi bahan kebutuhan pokok"/>
+          <div><span>PROGRAM DARABARU</span><h3>{program?.title??'Layanan kebutuhan pokok'}</h3><p>{program?.benefit_description??'Lihat informasi program yang tersedia untuk wilayah Anda.'}</p><strong>Lihat rincian <ArrowRight size={15}/></strong></div>
+        </Link>
+      </section>
+
+      <section className="citizen-section citizen-status-section" aria-labelledby="citizen-status-title">
+        <div className="citizen-section-heading"><h2 id="citizen-status-title">Status Pengajuan Anda</h2><Link to={session?'/warga/status':'/masuk'}>Lihat Detail <ArrowRight size={16}/></Link></div>
+        <Link className="citizen-status-card" to={session?next:'/masuk'}>
+          <span className="citizen-status-icon">{latest?<ClipboardList size={27}/>:<HeartHandshake size={27}/>}</span>
+          <span className="citizen-status-copy"><strong>{latest?latest.full_name:session?'Belum ada pengajuan':'Masuk untuk melihat status'}</strong><small>{latest?statusText[latest.status]:session?'Mulai pendaftaran warga':'Pantau pendaftaran dan verifikasi Anda'}</small></span>
+          {latest?<span className={`citizen-status-badge ${latest.status}`}>{statusText[latest.status]}</span>:<ArrowRight size={20} className="citizen-status-arrow"/>}
+        </Link>
+      </section>
+
+      {!hasNotice?<p className="citizen-notice">Pendaftaran warga dibuka setelah pemberitahuan privasi tersedia.</p>:null}
+    </div>
+  </div>;
+}
