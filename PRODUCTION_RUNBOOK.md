@@ -3,7 +3,7 @@
 ## Current release
 
 Production project: `darabaru` on Cloudflare Pages (`https://darabaru.pages.dev`).
-Custom domain: `darabaru.online`, delegated to Cloudflare; activate only after DNS and TLS are verified.
+Canonical domain: `https://www.darabaru.online`, with `darabaru.online` attached as an alias.
 Database: Supabase project in `.env`, with versioned migrations in `supabase/migrations`.
 Public account creation remains disabled until custom SMTP successfully sends confirmation email.
 
@@ -18,7 +18,7 @@ The initial admin account is the primary GitHub email stored in ignored `E:\dara
 3. Configure Supabase Auth custom SMTP from `.env`: `smtp.resend.com:465`, user `resend`, sender `no-reply@darabaru.online`, email confirmation on, signup on.
 4. Confirm an end-to-end signup and password reset with an external test mailbox.
 5. Set `VITE_PUBLIC_SIGNUP_ENABLED=true` in ignored `app/.env.local`, rebuild, and deploy to Cloudflare Pages.
-6. Change Supabase Auth `site_url` and allow list to `https://darabaru.online` after the custom domain serves valid HTTPS.
+6. Keep Supabase Auth `site_url` at `https://www.darabaru.online` and its redirect allow list aligned with the live domain.
 
 ## Roles and verification
 

@@ -11,8 +11,8 @@ for line in (root / '.env').read_text().splitlines():
 endpoint = f"https://api.supabase.com/v1/projects/{env['SUPABASE_PROJECT_REF']}/config/auth"
 headers = {'Authorization': 'Bearer ' + env['SUPABASE_ACCESS_TOKEN'], 'Content-Type': 'application/json'}
 payload = {
-    'site_url': 'https://darabaru.pages.dev',
-    'uri_allow_list': 'https://darabaru.pages.dev/masuk,http://localhost:5173/masuk',
+    'site_url': 'https://www.darabaru.online',
+    'uri_allow_list': 'https://www.darabaru.online/masuk,https://darabaru.online/masuk,https://darabaru.pages.dev/masuk,http://localhost:5173/masuk',
     'disable_signup': True,
     'password_min_length': 10,
 }
