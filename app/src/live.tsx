@@ -1082,26 +1082,36 @@ function KaderPage({tasks,refresh}:{tasks:Task[];refresh:()=>Promise<void>}) {
 }
 
 function TaskCard({task}:{task:Task}) {
-  return <div className="surface form-panel"><div className="live-row"><div><span className="eyebrow">{task.area_code} · {task.due_on}</span><h2>Tugas kunjungan</h2></div><span className={`badge ${task.status==='completed'?'green':'blue'}`}>{task.status==='completed'?'Selesai':'Ditugaskan'}</span></div>
+  return <div className="surface form-panel"><div className="live-row"><div><span className="eyebrow">{task.area_code} · {task.due_on}</span><h2>{task.full_name ?? 'Tugas kunjungan'}</h2></div><span className={`badge ${task.status==='completed'?'green':'blue'}`}>{task.status==='completed'?'Selesai':'Ditugaskan'}</span></div>
     {task.status==='assigned'?<p className="live-note">Minta warga menunjukkan QR verifikasi, lalu pindai dengan bagian di atas saat bertemu langsung.</p>:<div className="live-note"><strong>Identitas dikonfirmasi</strong><p>{task.followup}</p></div>}
+    <div className="live-actions" style={{marginTop:'0.75rem'}}>
+      <Link className="secondary-button" to={`/kader/formulir?task=${task.id}`}>
+        <ClipboardList size={16}/> Isi Formulir untuk Warga Ini
+      </Link>
+    </div>
   </div>;
 }
 
 function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[];submissions:KaderFormSubmission[]}) {
+  const [params]=useSearchParams();
+  const taskId=params.get('task');
   return <Page eyebrow="FORMULIR RESMI KADER" title="Pusat Formulir Lapangan">
     <p className="page-lead">6 instrumen resmi posyandu dan pemda untuk mencatat temuan faktual warga di lapangan.</p>
     <div className="cards-grid">{templates.map(t=><div className="surface form-panel" key={t.id}>
       <div className="live-row"><div><span className="eyebrow">{t.agency}</span><h2>{t.title}</h2></div><span className={`badge ${t.category==='kota_tangerang'?'green':'blue'}`}>{t.category==='kota_tangerang'?'Kota Tangerang':'Standar Nasional'}</span></div>
       <p>{t.description}</p>
-      <Link className="primary-button" to={`/kader/formulir/${t.id}`}>Buka Formulir <ArrowRight size={17}/></Link>
+      <Link className="primary-button" to={`/kader/formulir/${t.id}${taskId?`?task=${taskId}`:''}`}>Buka Formulir <ArrowRight size={17}/></Link>
     </div>)}</div>
     {submissions.length>0?<><div className="section-heading" style={{marginTop:'2rem'}}><h2>Riwayat Laporan Kader Terkini</h2></div><div className="case-list">{submissions.map(sub=><div className="surface status-card" key={sub.id}><div><span className="eyebrow">{sub.template_id}</span><p>{sub.summary_text}</p></div><span className="badge green">{new Date(sub.submitted_at).toLocaleDateString('id-ID')}</span></div>)}</div></>:null}
   </Page>;
 }
 
-function KaderFormFillPage({templates,session,refresh}:{templates:KaderFormTemplate[];session:Session|null;refresh:()=>Promise<void>}) {
+function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFormTemplate[];tasks:Task[];session:Session|null;refresh:()=>Promise<void>}) {
   const {id}=useParams();
+  const [params]=useSearchParams();
   const template=templates.find(t=>t.id===id);
+  const [selectedTaskId,setSelectedTaskId]=useState(params.get('task')??'');
+  const [manualCitizenName,setManualCitizenName]=useState('');
   const [answers,setAnswers]=useState<Record<string,string>>({});
   const [note,setNote]=useState('');
   const [followup,setFollowup]=useState(false);
@@ -1111,12 +1121,15 @@ function KaderFormFillPage({templates,session,refresh}:{templates:KaderFormTempl
 
   if(!template)return <Page eyebrow="FORMULIR" title="Formulir tidak ditemukan"><p>Pilih dari <Link to="/kader/formulir">katalog formulir</Link>.</p></Page>;
 
+  const selectedTask=tasks.find(t=>t.id===selectedTaskId);
+
   async function submit(event:FormEvent) {
     event.preventDefault();
     if(!session||!client)return;
     setBusy(true);setMessage('');
     try {
-      const summaryParts:string[]=[];
+      const citizenLabel = selectedTask?.full_name ?? (manualCitizenName.trim() || 'Warga');
+      const summaryParts:string[]=[`[Warga: ${citizenLabel}]`];
       template!.schema_json.sections.forEach(sec=>{
         sec.fields.forEach(f=>{
           if(answers[f.key]) summaryParts.push(`${f.label}: ${answers[f.key]}`);
@@ -1125,17 +1138,24 @@ function KaderFormFillPage({templates,session,refresh}:{templates:KaderFormTempl
       if(note.trim()) summaryParts.push(`Catatan: ${note.trim()}`);
       const summaryText=summaryParts.join(' · ') || 'Laporan formulir kader';
 
-      const {error}=await client.from('kader_form_submissions').insert({
-        template_id:template!.id,
-        kader_user_id:session.user.id,
-        responses:answers,
-        summary_text:summaryText,
-        followup_needed:followup,
-        followup_note:followup?note.trim():null
-      });
+      const payload: Record<string, unknown> = {
+        template_id: template!.id,
+        kader_user_id: session.user.id,
+        responses: answers,
+        summary_text: summaryText,
+        followup_needed: followup,
+        followup_note: followup ? note.trim() : null
+      };
+
+      if (selectedTask) {
+        payload.task_id = selectedTask.id;
+        payload.registration_case_id = selectedTask.registration_id;
+      }
+
+      const {error}=await client.from('kader_form_submissions').insert(payload);
       if(error)throw error;
       await refresh();
-      setMessage('Formulir kader berhasil disimpan ke database!');
+      setMessage(`Formulir kader berhasil disimpan untuk ${citizenLabel}!`);
       setTimeout(()=>navigate('/kader/formulir'),1500);
     } catch(cause){setMessage(friendly(cause));}
     finally{setBusy(false);}
@@ -1143,6 +1163,17 @@ function KaderFormFillPage({templates,session,refresh}:{templates:KaderFormTempl
 
   return <Page eyebrow={template.agency} title={template.title}><div className="surface form-panel live-narrow"><p>{template.description}</p>
     <form onSubmit={submit}>
+      <div className="surface form-panel" style={{marginBottom:'1.25rem',background:'#f8fbff',border:'1px solid #bfdbfe'}}>
+        <label><strong>Pilih Warga yang Ditangani / Dikunjungi</strong>
+          <select value={selectedTaskId} onChange={e=>{setSelectedTaskId(e.target.value);if(e.target.value!=='manual')setManualCitizenName('');}}>
+            <option value="">-- Pilih dari Daftar Tugas Kunjungan --</option>
+            {tasks.map(t=><option key={t.id} value={t.id}>{t.full_name ? `${t.full_name} (${t.area_code} · ${t.kind==='visit'?'Kunjungan Verifikasi':'Tindak Lanjut'})` : `Tugas: ${t.id.slice(0,8)}`}</option>)}
+            <option value="manual">+ Warga Lain / Kunjungan Insidentil</option>
+          </select>
+        </label>
+        {selectedTaskId==='manual'?<label style={{marginTop:'0.5rem'}}>Nama Warga yang Dikunjungi<input required minLength={2} maxLength={120} value={manualCitizenName} onChange={e=>setManualCitizenName(e.target.value)} placeholder="Contoh: Ibu Fatimah / Bpk. Rudi"/></label>:null}
+      </div>
+
       {template.schema_json.sections.map((sec,sIdx)=><div key={sIdx} className="live-notice-preview"><h3>{sec.title}</h3>{sec.fields.map(f=><label key={f.key}>{f.label}<select required value={answers[f.key]||''} onChange={e=>setAnswers(prev=>({...prev,[f.key]:e.target.value}))}><option value="">Pilih opsi</option>{f.options.map(opt=><option key={opt} value={opt}>{opt}</option>)}</select></label>)}</div>)}
       <label>Catatan lapangan tambahan<textarea rows={3} maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Tambahkan temuan faktual bila diperlukan"/></label>
       <label className="checkline"><input type="checkbox" checked={followup} onChange={e=>setFollowup(e.target.checked)}/><span>Kasus ini membutuhkan tindak lanjut atau rujukan khusus ke puskesmas / kelurahan.</span></label>
@@ -1236,21 +1267,21 @@ function App(){
             <Route path="/kader" element={
               session ? (
                 isKader ? (
-                  data.staffVerified ? <KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/> : <StaffVerificationRequired/>
+                  <KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
             <Route path="/kader/formulir" element={
               session ? (
                 isKader ? (
-                  data.staffVerified ? <KaderFormulirPage templates={data.templates} submissions={data.submissions}/> : <StaffVerificationRequired/>
+                  <KaderFormulirPage templates={data.templates} submissions={data.submissions}/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
             <Route path="/kader/formulir/:id" element={
               session ? (
                 isKader ? (
-                  data.staffVerified ? <KaderFormFillPage templates={data.templates} session={session} refresh={refresh}/> : <StaffVerificationRequired/>
+                  <KaderFormFillPage templates={data.templates} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
@@ -1259,7 +1290,7 @@ function App(){
             <Route path="/admin" element={
               session ? (
                 isAdmin ? (
-                  data.staffVerified ? <AdminPage data={data} refresh={refresh}/> : <StaffVerificationRequired/>
+                  <AdminPage data={data} refresh={refresh}/>
                 ) : <NotStaffNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
