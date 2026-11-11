@@ -8,6 +8,7 @@ import './pilot.css';
 import './pilot-poster.css';
 import './live.css';
 import {CitizenHome} from './CitizenHome';
+import {CitizenAuth} from './CitizenAuth';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -273,9 +274,9 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
       {portal==='warga'?<>
         <NavLink to="/warga" end><Home size={20}/><span>Beranda</span></NavLink>
         <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Saya</span></NavLink>
-        <NavLink className="citizen-nav-qr" to={session?'/warga/status':'/masuk'} aria-label="QR verifikasi warga"><QrCode size={24}/><span>QR</span></NavLink>
+        <Link className="citizen-nav-qr" to={session?'/warga/status':'/masuk'} aria-label="QR verifikasi warga"><QrCode size={24}/><span>QR</span></Link>
         <NavLink to="/warga/program"><Gift size={20}/><span>Program</span></NavLink>
-        <NavLink to={session?'/akun':'/masuk'}><KeyRound size={20}/><span>Akun</span></NavLink>
+        {session?<NavLink to="/akun"><KeyRound size={20}/><span>Akun</span></NavLink>:<Link to="/masuk"><KeyRound size={20}/><span>Akun</span></Link>}
       </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
     </nav>
   </div>;
@@ -931,7 +932,7 @@ function App(){
             }/>
 
             {/* Auth page */}
-            <Route path="/masuk" element={<AuthPage session={session} portal={portal}/>}/>
+            <Route path="/masuk" element={portal==='warga'?<CitizenAuth session={session} client={client} signupsEnabled={signupsEnabled} friendlyError={friendly}/>:<AuthPage session={session} portal={portal}/>}/>
 
             {/* Role denial pages */}
             <Route path="/akses-ditolak" element={
