@@ -165,7 +165,7 @@ function useData(session:Session|null) {
       const claims = (claimsRes.data || []) as Claim[];
       const submissions = (subsRes.data || []) as KaderFormSubmission[];
 
-      const [kaders, candidates] = roles.includes('admin') && staffVerified
+      const [kaders, candidates] = roles.includes('admin')
         ? await Promise.all([rpc<Kader[]>('list_kader_directory'), rpc<Candidate[]>('list_account_candidates')])
         : [[], []];
 
@@ -748,21 +748,21 @@ function App(){
             <Route path="/kader" element={
               session ? (
                 isKader ? (
-                  data.staffVerified ? <KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/> : <StaffVerificationRequired/>
+                  <KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
             <Route path="/kader/formulir" element={
               session ? (
                 isKader ? (
-                  data.staffVerified ? <KaderFormulirPage templates={data.templates} submissions={data.submissions}/> : <StaffVerificationRequired/>
+                  <KaderFormulirPage templates={data.templates} submissions={data.submissions}/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
             <Route path="/kader/formulir/:id" element={
               session ? (
                 isKader ? (
-                  data.staffVerified ? <KaderFormFillPage templates={data.templates} session={session} refresh={refresh}/> : <StaffVerificationRequired/>
+                  <KaderFormFillPage templates={data.templates} session={session} refresh={refresh}/>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
@@ -771,7 +771,7 @@ function App(){
             <Route path="/admin" element={
               session ? (
                 isAdmin ? (
-                  data.staffVerified ? <AdminPage data={data} refresh={refresh}/> : <StaffVerificationRequired/>
+                  <AdminPage data={data} refresh={refresh}/>
                 ) : <NotStaffNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
