@@ -1,1 +1,42 @@
 .kader-banner{position:relative;overflow:hidden;display:flex;align-items:center;min-height:180px;border-radius:22px;background:#073f9d;color:white;margin-bottom:22px;padding:24px}.kader-banner>div{width:66%;position:relative;z-index:1}.kader-banner h2{font-size:1.65rem;line-height:1.2;margin:10px 0}.kader-banner p{font-size:.86rem;color:#e1edff;line-height:1.5;margin:0 0 14px}.kader-banner-label{font-size:.68rem;color:#c6dcff;letter-spacing:.08em}.kader-banner img{position:absolute;right:0;top:0;width:48%;height:100%;object-fit:cover;mask-image:linear-gradient(to right,transparent,#000 40%);opacity:.7}.kader-banner button{background:white;color:#0646b0;border:0;border-radius:12px;padding:12px 16px;font-weight:700}.account-intro{display:flex;align-items:center;gap:14px;background:linear-gradient(110deg,#e0ecff,#f5f9ff);border-radius:20px;padding:24px;margin-bottom:22px}.account-intro>span{background:white;color:#0753ce;padding:17px;border-radius:18px}.account-intro h2{font-size:1.05rem;margin:0 0 5px}.account-intro p{font-size:.8rem;margin:0}.settings-section{background:white;border:1px solid #e0e9f7;border-radius:16px;margin-bottom:12px;overflow:hidden}.settings-section summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px;cursor:pointer;list-style:none}.settings-section summary::-webkit-details-marker{display:none}.settings-section summary strong{font-size:.95rem}.settings-section summary small{display:block;margin-top:5px;color:#657897;font-size:.78rem}.settings-section[open] summary>svg{transform:rotate(90deg)}.settings-content{padding:0 20px 20px}.settings-content .form-panel{border:0;padding:0;box-shadow:none}.settings-content h2{display:none}.kader-form-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kader-form-tile{display:flex;flex-direction:column;background:#fff;border:1px solid #e1e9f7;border-radius:18px;overflow:hidden}.kader-form-tile>img{width:100%;height:105px;object-fit:cover}.kader-form-tile>div{padding:15px}.kader-form-tile h2{font-size:.94rem;line-height:1.4;margin:0 0 12px}.kader-form-tile a{font-size:.78rem;display:inline-flex;align-items:center;gap:8px;color:#0757d9;font-weight:700}.kader-form-tile details{font-size:.78rem;margin-top:13px;color:#536e94}.kader-form-tile details summary{cursor:pointer}.kader-form-tile details p{margin:9px 0 0}.kader-empty{text-align:center;padding:22px}.kader-empty img{width:130px;height:95px;object-fit:contain;display:block;margin:auto auto 12px}.kader-empty p{margin:0;font-size:.84rem}.kader-scanner-close{margin:0 0 15px}.live-scanner-panel{margin-bottom:20px}.kader-task-heading h2{font-size:1.05rem}.kader-task-heading a{font-size:.78rem;color:#0756db}@media(min-width:900px){.kader-form-list{grid-template-columns:repeat(3,minmax(0,1fr))}.kader-banner{min-height:210px}}@media(prefers-reduced-motion:no-preference){.settings-section summary svg{transition:transform .2s}.kader-form-tile{transition:box-shadow .2s}.kader-form-tile:hover{box-shadow:0 6px 18px #164fad15}}
+
+
+/* Bukti Foto & Geotag GPS Form Kader */
+.kader-evidence-box{background:#f8fbff;border:1px solid #bfdbfe;border-radius:16px;padding:16px;margin:1.25rem 0}
+.kader-evidence-header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.kader-evidence-header h4{margin:0;font-size:.95rem;font-weight:700;color:#0b3b8c;display:flex;align-items:center;gap:8px}
+.kader-evidence-instruction{font-size:.82rem;color:#475569;margin:0 0 14px;line-height:1.45;background:#ffffff;padding:10px 12px;border-radius:10px;border-left:3px solid #2563eb}
+.kader-photo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.kader-file-btn{display:inline-flex;align-items:center;gap:8px;background:#0d59dc;color:#fff;font-weight:600;font-size:.85rem;padding:9px 15px;border-radius:10px;cursor:pointer;border:0;transition:background .15s}
+.kader-file-btn:hover{background:#0a47b2}
+.kader-photo-preview-wrap{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;max-width:320px}
+.kader-photo-preview-wrap img{display:block;width:100%;max-height:220px;object-fit:cover}
+.kader-photo-preview-meta{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-size:.78rem;background:#f1f5f9;color:#334155}
+.kader-photo-remove-btn{background:transparent;border:0;color:#dc2626;cursor:pointer;padding:4px;display:flex;align-items:center;gap:4px;font-size:.78rem;font-weight:600}
+.kader-photo-remove-btn:hover{color:#991b1b}
+.kader-gps-badge{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;padding:6px 10px;border-radius:8px;background:#e0f2fe;color:#0369a1;font-weight:500;margin-top:10px}
+.kader-gps-badge.ready{background:#dcfce7;color:#166534}
+.kader-gps-badge.denied{background:#fee2e2;color:#991b1b}
+.kader-sub-thumb{width:48px;height:48px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;cursor:pointer;flex-shrink:0}
+.kader-sub-row{display:flex;align-items:flex-start;gap:12px}
+
+
+/* Compact & Minimalist Form List */
+.kader-compact-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:16px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.02)}
+.kader-form-compact-list{display:flex;flex-direction:column;gap:10px}
+.kader-form-item-card{display:flex;align-items:center;gap:14px;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:12px 16px;text-decoration:none;color:inherit;transition:all .18s ease;box-shadow:0 1px 3px rgba(0,0,0,0.02)}
+.kader-form-item-card:hover{border-color:#93c5fd;background:#f8fbff;box-shadow:0 4px 12px rgba(37,99,235,0.06);transform:translateY(-1px)}
+.kader-form-icon-pill{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.kader-form-icon-blue{background:#eff6ff;color:#2563eb}
+.kader-form-icon-green{background:#f0fdf4;color:#16a34a}
+.kader-form-icon-amber{background:#fffbeb;color:#d97706}
+.kader-form-icon-rose{background:#fff1f2;color:#e11d48}
+.kader-form-icon-indigo{background:#eef2ff;color:#4f46e5}
+.kader-form-icon-teal{background:#f0fdfa;color:#0d9488}
+.kader-form-info{flex:1;min-width:0}
+.kader-form-agency-tag{display:inline-block;font-size:.75rem;font-weight:600;color:#0284c7;text-transform:none;letter-spacing:-.01em;margin-bottom:2px}
+.kader-form-title-compact{font-size:.95rem;font-weight:600;color:#0f172a;letter-spacing:-.015em;margin:0;line-height:1.35}
+.kader-form-desc-compact{font-size:.78rem;color:#64748b;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kader-form-action-btn{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:#0284c7;padding:6px 12px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;flex-shrink:0;transition:all .15s ease}
+.kader-form-item-card:hover .kader-form-action-btn{background:#0284c7;color:#ffffff;border-color:#0284c7}
+@media(min-width:768px){.kader-form-compact-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}

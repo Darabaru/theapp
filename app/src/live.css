@@ -1,7 +1,8 @@
 /* ==========================================================================
-   DARABARU DESIGN SYSTEM — APPLE / JONY IVE REFINED SPEC (IMAGE 4 COMPLIANT)
+   DARABARU DESIGN SYSTEM — APPLE HIG / SF PRO SPECIFICATION
    ========================================================================== */
 
+@import url('https://fonts.cdnfonts.com/css/sf-pro-display');
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
@@ -38,38 +39,40 @@
   --shadow-glow: 0 4px 14px rgba(0, 82, 204, 0.28);
 }
 
-/* Global Polish */
-body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif !important;
+/* Apple SF Pro Typography & Smoothing */
+body, button, input, select, textarea {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", "Helvetica Neue", "Inter", sans-serif !important;
   background-color: var(--bg-canvas) !important;
   color: var(--text-primary) !important;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  letter-spacing: -0.012em;
   line-height: 1.5;
 }
 
-/* Headings */
+/* Headings (Apple SF Pro Display) */
 h1, h2, h3, h4, strong {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", "Helvetica Neue", sans-serif !important;
   color: var(--text-primary);
 }
 
 h1 {
-  font-size: clamp(1.6rem, 2.8vw, 2.3rem) !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.035em !important;
-  line-height: 1.2 !important;
+  font-size: clamp(1.5rem, 2.7vw, 2.2rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.032em !important;
+  line-height: 1.22 !important;
 }
 
 h2 {
-  font-size: 1.25rem !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.025em !important;
+  font-size: 1.2rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
 }
 
 h3 {
-  font-size: 1.05rem !important;
+  font-size: 1.02rem !important;
   font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
 }
 
 p {
@@ -77,13 +80,14 @@ p {
   line-height: 1.6;
 }
 
+/* Sub-headings / Eyebrow in Title Case (No all-caps shouting) */
 .eyebrow {
-  font-size: 0.72rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.1em !important;
-  text-transform: uppercase !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.005em !important;
+  text-transform: none !important;
   color: var(--primary-blue) !important;
-  margin-bottom: 0.4rem !important;
+  margin-bottom: 0.35rem !important;
 }
 
 /* Apple-style Topbar */
@@ -113,11 +117,11 @@ p {
 }
 
 .top-title span {
-  color: rgba(255, 255, 255, 0.75) !important;
-  font-size: 0.65rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
+  color: rgba(255, 255, 255, 0.82) !important;
+  font-size: 0.74rem !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
 }
 
 .top-title strong {

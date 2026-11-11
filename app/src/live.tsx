@@ -223,7 +223,7 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
   useEffect(()=>{window.scrollTo(0,0);document.querySelector<HTMLElement>('h1')?.focus({preventScroll:true})},[location.pathname]);
 
   const brandTo = portal === 'kader' ? '/kader' : portal === 'staff' ? '/admin' : '/warga';
-  const topCaption = portal === 'kader' ? 'PORTAL KADER LAPANGAN' : portal === 'staff' ? 'PORTAL TIM & ADMIN' : 'LAYANAN WARGA';
+  const topCaption = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : 'Layanan Warga';
 
   const links = (() => {
     if (portal === 'kader') {
@@ -310,14 +310,14 @@ function Status({value}:{value:Registration['status']}) {const label={pending:'M
 
 function PortalHub() {
   return (
-    <Page eyebrow="PUSAT LAYANAN" title="Portal Layanan DaraBaru">
+    <Page eyebrow="Pusat Layanan" title="Portal Layanan DaraBaru">
       <p className="page-lead">Pilih portal layanan sesuai peran Anda untuk masuk atau mengakses fitur:</p>
       <div className="hub-grid">
         <div className="surface form-panel hub-card">
           <div>
             <div className="live-row">
               <div>
-                <span className="eyebrow">WARGA CIPONDOH INDAH</span>
+                <span className="eyebrow">Warga Cipondoh Indah</span>
                 <h2>Portal Warga</h2>
               </div>
               <span className="badge blue">Warga</span>
@@ -361,7 +361,7 @@ function PortalHub() {
 
 function NotKaderNotice({session}:{session:Session}) {
   return (
-    <Page eyebrow="AKSES KADER LAPANGAN" title="Peran Kader Belum Terdaftar">
+    <Page eyebrow="Akses Kader Lapangan" title="Peran Kader Belum Terdaftar">
       <div className="surface form-panel live-narrow">
         <div className="portal-banner kader">
           <Info size={18}/>
@@ -380,7 +380,7 @@ function NotKaderNotice({session}:{session:Session}) {
 
 function NotStaffNotice({session}:{session:Session}) {
   return (
-    <Page eyebrow="AKSES TIM DARABARU" title="Akses Terbatas Staff & Admin">
+    <Page eyebrow="Akses Tim DaraBaru" title="Akses Terbatas Staff & Admin">
       <div className="surface form-panel live-narrow">
         <div className="portal-banner staff">
           <Info size={18}/>
@@ -406,7 +406,7 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
   const targetAfterLogin = portal === 'kader' ? '/kader' : portal === 'staff' ? '/admin' : '/warga';
   if (session) return <Navigate to={targetAfterLogin} replace/>;
 
-  const eyebrow = portal === 'kader' ? 'PORTAL KADER LAPANGAN' : portal === 'staff' ? 'PORTAL TIM & ADMIN' : 'AKUN WARGA DARABARU';
+  const eyebrow = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : 'Akun Warga DaraBaru';
   const title = mode === 'login'
     ? (portal === 'kader' ? 'Masuk Petugas Kader' : portal === 'staff' ? 'Masuk Staff DaraBaru' : 'Masuk ke Portal Warga')
     : 'Buat Akun Warga';
@@ -484,7 +484,7 @@ function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
   async function changePassword(event:FormEvent){event.preventDefault();if(!client)return;setBusy(true);setMessage('');try{const {error}=await client.auth.updateUser({password});if(error)throw error;setPassword('');setMessage('Kata sandi berhasil diganti.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function enroll(){if(!client)return;setBusy(true);setMessage('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'DaraBaru'});if(error)throw error;setFactorId(data.id);setQr(data.totp.qr_code)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
-  return <Page eyebrow="PROFIL" title="Akun saya"><AccountIntro/><div><SettingsSection title="Kata sandi" description="Perbarui kata sandi akun"><div className="surface form-panel"><form onSubmit={changePassword}><label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button></form></div></SettingsSection>
+  return <Page eyebrow="Profil Akun" title="Akun saya"><AccountIntro/><div><SettingsSection title="Kata sandi" description="Perbarui kata sandi akun"><div className="surface form-panel"><form onSubmit={changePassword}><label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button></form></div></SettingsSection>
     <SettingsSection title="Verifikasi dua langkah" description={aal==='aal2'?'Aktif untuk sesi ini':'Lindungi akses dengan autentikator'}><div className="surface form-panel"><p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
       {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
       {qr?<><p>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda (Google Authenticator / Authy).</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
@@ -492,14 +492,14 @@ function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
     </div></SettingsSection></div>{message?<Alert>{message}</Alert>:null}</Page>;
 }
 
-function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {return <Page eyebrow="LAYANAN WARGA" title="Bersama untuk warga"><div className="surface live-hero"><h2>Pendaftaran dan verifikasi warga Cipondoh Indah</h2><p>Daftar dengan akun pribadi, pantau status, dan tindak lanjuti pemeriksaan dari tim DaraBaru.</p>
+function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {return <Page eyebrow="Layanan Warga" title="Bersama untuk warga"><div className="surface live-hero"><h2>Pendaftaran dan verifikasi warga Cipondoh Indah</h2><p>Daftar dengan akun pribadi, pantau status, dan tindak lanjuti pemeriksaan dari tim DaraBaru.</p>
     <div className="live-actions"><Link className="primary-button" to={session?'/warga/daftar':'/masuk'}>{session?'Mulai pendaftaran':'Masuk ke layanan'} <ArrowRight size={18}/></Link><Link className="secondary-button" to="/warga/program">Lihat program bantuan <ArrowRight size={18}/></Link></div></div>
     <div className="live-grid"><div className="surface information-card"><ShieldCheck size={25}/><h2>Status pribadi</h2><p>Setiap warga hanya melihat pendaftaran yang dibuat melalui akunnya.</p></div><div className="surface information-card"><Gift size={25}/><h2>Bantuan Model 2</h2><p>Klaim bantuan sembako dan pilihan penyerahan langsung ke rumah.</p></div><div className="surface information-card"><UsersRound size={25}/><h2>Pemeriksaan manusia</h2><p>Kader mencatat kunjungan; keputusan akhir ditetapkan tim DaraBaru.</p></div></div>
     {!notice?<Alert>Pendaftaran belum dibuka karena pemberitahuan privasi belum diterbitkan.</Alert>:null}</Page>}
 
-function PrivacyPage({notice}:{notice:Notice|null}) {return <Page eyebrow="PEMBERITAHUAN DATA" title="Privasi pendaftaran">{notice?<div className="surface form-panel live-prose"><p className="eyebrow">Versi {notice.version}</p><h2>{notice.title}</h2>{notice.body.split('\n').filter(Boolean).map((line,index)=><p key={index}>{line}</p>)}</div>:<Alert>Pemberitahuan privasi sedang disiapkan. Pendaftaran belum dibuka.</Alert>}</Page>}
+function PrivacyPage({notice}:{notice:Notice|null}) {return <Page eyebrow="Pemberitahuan Data" title="Privasi pendaftaran">{notice?<div className="surface form-panel live-prose"><p className="eyebrow">Versi {notice.version}</p><h2>{notice.title}</h2>{notice.body.split('\n').filter(Boolean).map((line,index)=><p key={index}>{line}</p>)}</div>:<Alert>Pemberitahuan privasi sedang disiapkan. Pendaftaran belum dibuka.</Alert>}</Page>}
 
-function StaffVerificationRequired(){return <Page eyebrow="KEAMANAN PETUGAS" title="Verifikasi dua langkah diperlukan"><div className="surface form-panel live-narrow"><p>Data warga dan tugas kader hanya dapat dibuka setelah Anda memverifikasi sesi dengan aplikasi autentikator.</p><Link className="primary-button" to="/akun">Buka keamanan akun <ArrowRight size={17}/></Link></div></Page>}
+function StaffVerificationRequired(){return <Page eyebrow="Keamanan Petugas" title="Verifikasi dua langkah diperlukan"><div className="surface form-panel live-narrow"><p>Data warga dan tugas kader hanya dapat dibuka setelah Anda memverifikasi sesi dengan aplikasi autentikator.</p><Link className="primary-button" to="/akun">Buka keamanan akun <ArrowRight size={17}/></Link></div></Page>}
 
 function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {
   const [params]=useSearchParams();
@@ -524,7 +524,7 @@ function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) 
     } catch(cause) {setMessage(friendly(cause));} finally {setBusy(false);}
   }
   const villages=data.areas.filter(item=>item.kind==='village');
-  return <Page eyebrow="PENDAFTARAN WARGA" title={existing?'Perbaiki pendaftaran':'Daftar sebagai warga'}><div className="surface form-panel live-narrow"><p>Isi data yang diperlukan untuk menghubungi Anda dan menjadwalkan pemeriksaan. Jangan masukkan NIK, KK, foto, atau informasi kesehatan pada formulir ini.</p>
+  return <Page eyebrow="Pendaftaran Warga" title={existing?'Perbaiki pendaftaran':'Daftar sebagai warga'}><div className="surface form-panel live-narrow"><p>Isi data yang diperlukan untuk menghubungi Anda dan menjadwalkan pemeriksaan. Jangan masukkan NIK, KK, foto, atau informasi kesehatan pada formulir ini.</p>
     <form onSubmit={submit}><label>Nama lengkap (sesuai KTP)<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
       <label>Jenis pendaftaran<select value={type} onChange={e=>setType(e.target.value as 'adult'|'child')}><option value="adult">Diri sendiri</option><option value="child">Anak melalui orang tua/wali</option></select></label>
       {type==='child'?<label>Nama orang tua/wali<input required minLength={2} maxLength={120} value={guardian} onChange={e=>setGuardian(e.target.value)}/></label>:null}
@@ -556,7 +556,7 @@ function ProgramPage({programs,claims,session,refresh}:{programs:Program[];claim
     finally {setClaiming('');}
   }
 
-  return <Page eyebrow="PROGRAM BANTUAN" title="Katalog program aktif"><p className="page-lead">Pilih program bantuan sesuai kebutuhan keluarga Anda. Tim DaraBaru memverifikasi setiap pengajuan.</p>
+  return <Page eyebrow="Program Bantuan" title="Katalog program aktif"><p className="page-lead">Pilih program bantuan sesuai kebutuhan keluarga Anda. Tim DaraBaru memverifikasi setiap pengajuan.</p>
     {message?<Alert>{message}</Alert>:null}
     <div className="cards-grid">{programs.map(p=>{
       const sisa=Math.max(0, p.total_quota - (p.reserved_quota + p.fulfilled_quota));
@@ -574,7 +574,7 @@ function ProgramPage({programs,claims,session,refresh}:{programs:Program[];claim
 }
 
 function MyStatus({items,claims,programs,refresh}:{items:Registration[];claims:Claim[];programs:Program[];refresh:()=>Promise<void>}) {
-  return <Page eyebrow="STATUS PRIBADI" title="Pendaftaran & klaim saya">
+  return <Page eyebrow="Status Pribadi" title="Pendaftaran & klaim saya">
     <div className="section-heading"><h2>Pendaftaran Warga</h2></div>
     {items.length===0?<div className="surface information-card"><p>Belum ada pendaftaran akun. <Link to="/warga/daftar">Mulai mendaftar</Link></p></div>:<div className="case-list">{items.map(item=><div className="surface status-card" key={item.id} style={{display:'block'}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:'1rem',marginBottom:'1rem'}}>
@@ -875,7 +875,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
     <div className="surface form-panel live-scanner-panel" style={{borderRadius: '20px', border: '1px solid #bfdbfe', background: '#ffffff'}}>
       <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'0.75rem'}}>
         <div>
-          <span className="eyebrow">VERIFIKASI FISIK TATAP MUKA</span>
+          <span className="eyebrow">Verifikasi Fisik Tatap Muka</span>
           <h2 style={{margin: '2px 0'}}>Pindai QR Akun Warga</h2>
         </div>
         <span className="badge blue">Kamera Langsung</span>
@@ -1113,16 +1113,15 @@ function KaderReferralCard({profile}:{profile:KaderProfile|null}) {
       <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:'0.75rem'}}>
         <div>
           <span style={{
-            fontSize: '0.72rem',
-            fontWeight: 800,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
+            fontSize: '0.74rem',
+            fontWeight: 600,
+            letterSpacing: '-0.01em',
             background: 'rgba(255,255,255,0.18)',
             padding: '3px 10px',
             borderRadius: '999px',
             color: '#e0f2fe'
           }}>
-            KADER PENDAMPING RESMI
+            Kader Pendamping Lapangan
           </span>
           <h2 style={{color:'#ffffff', margin:'0.6rem 0 0.2rem', fontSize:'1.25rem'}}>Kode Referral Anda</h2>
           <p style={{color:'rgba(255,255,255,0.88)', fontSize:'0.86rem', margin:0, maxWidth:'460px'}}>
@@ -1137,7 +1136,7 @@ function KaderReferralCard({profile}:{profile:KaderProfile|null}) {
           padding: '0.6rem 1.25rem',
           textAlign: 'center'
         }}>
-          <div style={{fontSize:'0.72rem', color:'rgba(255,255,255,0.8)', fontWeight:600}}>KODE AKTIF</div>
+          <div style={{fontSize:'0.72rem', color:'rgba(255,255,255,0.8)', fontWeight:600}}>Kode Referral</div>
           <div style={{fontSize:'1.45rem', fontWeight:800, letterSpacing:'0.06em', color:'#ffffff'}}>{code}</div>
         </div>
       </div>
@@ -1223,7 +1222,7 @@ function KaderPage({session,tasks,refresh}:{session:Session|null;tasks:Task[];re
     }).catch(() => {});
   }, [session]);
 
-  return <Page eyebrow="RUANG KADER" title="Kunjungan saya">
+  return <Page eyebrow="Ruang Kader" title="Kunjungan Saya">
     <KaderReferralCard profile={profile}/>
 
     <KaderBanner title="Siap mendampingi warga?" description="Buka QR warga untuk memulai pemeriksaan langsung di hadapan warga.">
@@ -1281,7 +1280,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
     );
   });
 
-  return <Page eyebrow="POSYANDU & LAYANAN WARGA" title="Formulir Kader">
+  return <Page eyebrow="Posyandu & Layanan Warga" title="Formulir Kader">
     {/* Bar Pencarian Cepat Pengganti Header Statis */}
     <div style={{display:'flex', flexDirection:'column', gap:'10px', marginBottom:'16px'}}>
       {taskId ? (
@@ -1601,7 +1600,7 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
     requestGps();
   }, [requestGps]);
 
-  if(!template)return <Page eyebrow="FORMULIR" title="Formulir tidak ditemukan"><p>Pilih dari <Link to="/kader/formulir">katalog formulir</Link>.</p></Page>;
+  if(!template)return <Page eyebrow="Formulir Kader" title="Formulir Tidak Ditemukan"><p>Pilih dari <Link to="/kader/formulir">katalog formulir</Link>.</p></Page>;
 
   const selectedTask=tasks.find(t=>t.id===selectedTaskId);
 
@@ -1752,7 +1751,7 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
   </div></Page>;
 }
 
-function AdminPage({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {return <Page eyebrow="TIM DARABARU" title="Pemeriksaan pendaftaran"><div className="live-metrics"><div className="metric"><strong>{data.registrations.length}</strong><span>Pendaftaran</span></div><div className="metric"><strong>{data.registrations.filter(x=>x.status==='assigned').length}</strong><span>Dalam verifikasi</span></div><div className="metric"><strong>{data.tasks.filter(x=>x.status==='completed').length}</strong><span>Laporan kader</span></div><div className="metric"><strong>{data.claims.length}</strong><span>Klaim bantuan</span></div></div>
+function AdminPage({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {return <Page eyebrow="Tim DaraBaru" title="Pemeriksaan pendaftaran"><div className="live-metrics"><div className="metric"><strong>{data.registrations.length}</strong><span>Pendaftaran</span></div><div className="metric"><strong>{data.registrations.filter(x=>x.status==='assigned').length}</strong><span>Dalam verifikasi</span></div><div className="metric"><strong>{data.tasks.filter(x=>x.status==='completed').length}</strong><span>Laporan kader</span></div><div className="metric"><strong>{data.claims.length}</strong><span>Klaim bantuan</span></div></div>
     <StaffManager kaders={data.kaders} candidates={data.candidates} refresh={refresh}/><div className="case-list">{data.registrations.map(item=><AdminCard key={item.id} item={item} tasks={data.tasks.filter(x=>x.registration_id===item.id)} kaders={data.kaders} refresh={refresh}/>)}</div>
     {data.registrations.length===0?<div className="surface information-card"><p>Belum ada pendaftaran nyata.</p></div>:null}</Page>}
 
