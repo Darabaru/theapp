@@ -1,3 +1,4 @@
+import {AccountIntro, KaderBanner, SettingsSection} from './KaderLayout';
 import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
@@ -206,16 +207,16 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
   const links = (() => {
     if (portal === 'kader') {
       return [
-        {to:'/kader',label:'Tugas Kunjungan',icon:ClipboardCheck},
-        {to:'/kader/formulir',label:'Formulir Resmi',icon:ClipboardList},
-        ...(session?[{to:'/akun',label:'Keamanan & TOTP',icon:KeyRound}]:[]),
+        {to:'/kader',label:'Kunjungan',icon:ClipboardCheck},
+        {to:'/kader/formulir',label:'Formulir',icon:ClipboardList},
+        ...(session?[{to:'/akun',label:'Akun',icon:KeyRound}]:[]),
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
     }
     if (portal === 'staff') {
       return [
         {to:'/admin',label:'Tim & Pemeriksaan',icon:UsersRound},
-        ...(session?[{to:'/akun',label:'Keamanan & TOTP',icon:KeyRound}]:[]),
+        ...(session?[{to:'/akun',label:'Akun',icon:KeyRound}]:[]),
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
     }
@@ -462,12 +463,12 @@ function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
   async function changePassword(event:FormEvent){event.preventDefault();if(!client)return;setBusy(true);setMessage('');try{const {error}=await client.auth.updateUser({password});if(error)throw error;setPassword('');setMessage('Kata sandi berhasil diganti.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function enroll(){if(!client)return;setBusy(true);setMessage('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'DaraBaru'});if(error)throw error;setFactorId(data.id);setQr(data.totp.qr_code)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
-  return <Page eyebrow="KEAMANAN AKUN" title="Akun saya"><div className="live-grid"><div className="surface form-panel"><h2>Ganti kata sandi</h2><p>Ganti kata sandi awal yang disimpan lokal setelah login pertama.</p><form onSubmit={changePassword}><label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button></form></div>
-    <div className="surface form-panel"><h2>Verifikasi dua langkah (AAL2)</h2><p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
+  return <Page eyebrow="PROFIL" title="Akun saya"><AccountIntro/><div><SettingsSection title="Kata sandi" description="Perbarui kata sandi akun"><div className="surface form-panel"><form onSubmit={changePassword}><label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button></form></div></SettingsSection>
+    <SettingsSection title="Verifikasi dua langkah" description={aal==='aal2'?'Aktif untuk sesi ini':'Lindungi akses dengan autentikator'}><div className="surface form-panel"><p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
       {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
       {qr?<><p>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda (Google Authenticator / Authy).</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
       {(factorId||verifiedFactor)&&aal!=='aal2'?<div><label>Kode enam digit<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/></label><button className="primary-button" disabled={busy||code.length!==6} onClick={()=>void verify()}>Verifikasi kode</button></div>:null}
-    </div></div>{message?<Alert>{message}</Alert>:null}</Page>;
+    </div></SettingsSection></div>{message?<Alert>{message}</Alert>:null}</Page>;
 }
 
 function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {return <Page eyebrow="LAYANAN WARGA" title="Bersama untuk warga"><div className="surface live-hero"><h2>Pendaftaran dan verifikasi warga Cipondoh Indah</h2><p>Daftar dengan akun pribadi, pantau status, dan tindak lanjuti pemeriksaan dari tim DaraBaru.</p>
@@ -739,7 +740,7 @@ function IdentityScanner({refresh}:{refresh:()=>Promise<void>}) {
   return <div className="surface form-panel live-scanner-panel"><h2>Verifikasi identitas warga</h2><p>Temui warga atau wali, periksa KTP secara langsung, lalu pindai barcode QR pada akun warga. Jangan memotret KTP atau menyimpan NIK.</p>
     <div id="live-scanner" className="live-scanner" aria-label="Pemindai QR menggunakan kamera"/>
     {!scanning?<button type="button" className="secondary-button" onClick={()=>void startScan()}>Pindai QR dengan kamera</button>:<button type="button" className="secondary-button" onClick={()=>void scanner.current?.stop().then(()=>setScanning(false))}>Hentikan kamera</button>}
-    <label>Tautan atau kode QR warga<input value={token} onChange={e=>setToken(e.target.value)} placeholder="Tempel tautan QR jika kamera tidak tersedia"/></label><button type="button" className="secondary-button" disabled={!token||busy} onClick={()=>void preview()}>Buka data warga</button>
+    <details className="settings-section"><summary>Masukkan kode secara manual</summary><label>Tautan atau kode QR warga<input value={token} onChange={e=>setToken(e.target.value)} placeholder="Tempel tautan QR jika kamera tidak tersedia"/></label><button type="button" className="secondary-button" disabled={!token||busy} onClick={()=>void preview()}>Buka data warga</button></details>
     {qrCase?<form onSubmit={confirm}><p className="live-notice-preview">Cocokkan data berikut dengan warga dan KTP di hadapan Anda. Anda dapat mengoreksi data jika terdapat perbedaan.</p><label>Nama sesuai KTP<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
       {qrCase.person_type==='child'?<label>Nama wali<input required minLength={2} maxLength={120} value={guardian} onChange={e=>setGuardian(e.target.value)}/></label>:null}
       <label>Telepon<input type="tel" pattern="\+[1-9][0-9]{7,14}" required value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Alamat kunjungan<textarea required minLength={10} maxLength={500} value={address} onChange={e=>setAddress(e.target.value)}/></label>
@@ -757,9 +758,14 @@ function IdentityScanner({refresh}:{refresh:()=>Promise<void>}) {
 }
 
 function KaderPage({tasks,refresh}:{tasks:Task[];refresh:()=>Promise<void>}) {
-  return <Page eyebrow="TUGAS KADER" title="Kunjungan saya"><IdentityScanner refresh={refresh}/>
-    <div className="section-heading"><h2>Daftar Tugas Kunjungan</h2><Link className="secondary-button" to="/kader/formulir">Buka Formulir Resmi</Link></div>
-    {tasks.length===0?<div className="surface information-card"><p>Belum ada tugas yang ditugaskan ke akun ini.</p></div>:<div className="case-list">{tasks.map(task=><TaskCard key={task.id} task={task}/>)}</div>}
+  const [scannerOpen,setScannerOpen]=useState(false);
+  return <Page eyebrow="RUANG KADER" title="Kunjungan saya">
+    <KaderBanner title="Siap mendampingi warga?" description="Buka QR warga untuk memulai pemeriksaan.">
+      <button type="button" onClick={()=>setScannerOpen(true)}><QrCode size={17}/> Pindai QR warga</button>
+    </KaderBanner>
+    {scannerOpen?<section><button className="secondary-button kader-scanner-close" onClick={()=>setScannerOpen(false)}>Tutup pemeriksaan</button><IdentityScanner refresh={refresh}/></section>:null}
+    <div className="section-heading kader-task-heading"><h2>Tugas kunjungan · {tasks.length}</h2><Link to="/kader/formulir">Formulir <ArrowRight size={15}/></Link></div>
+    {tasks.length===0?<div className="surface kader-empty"><img src="/assets/delivery-clean.png" alt=""/><p>Belum ada tugas kunjungan.</p></div>:<div className="case-list">{tasks.map(task=><TaskCard key={task.id} task={task}/>)}</div>}
   </Page>;
 }
 
@@ -777,13 +783,13 @@ function TaskCard({task}:{task:Task}) {
 function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[];submissions:KaderFormSubmission[]}) {
   const [params]=useSearchParams();
   const taskId=params.get('task');
-  return <Page eyebrow="FORMULIR RESMI KADER" title="Pusat Formulir Lapangan">
-    <p className="page-lead">6 instrumen resmi posyandu dan pemda untuk mencatat temuan faktual warga di lapangan.</p>
-    <div className="cards-grid">{templates.map(t=><div className="surface form-panel" key={t.id}>
-      <div className="live-row"><div><span className="eyebrow">{t.agency}</span><h2>{t.title}</h2></div><span className={`badge ${t.category==='kota_tangerang'?'green':'blue'}`}>{t.category==='kota_tangerang'?'Kota Tangerang':'Standar Nasional'}</span></div>
-      <p>{t.description}</p>
-      <Link className="primary-button" to={`/kader/formulir/${t.id}${taskId?`?task=${taskId}`:''}`}>Buka Formulir <ArrowRight size={17}/></Link>
-    </div>)}</div>
+  return <Page eyebrow="POSYANDU & LAYANAN WARGA" title="Formulir kader">
+    <KaderBanner title="Catat setiap kunjungan" description={templates.length+' formulir tersedia untuk pendampingan warga.'}/>
+    <div className="kader-form-list">{templates.map(t=><article className="kader-form-tile" key={t.id}>
+      <img src={t.category==='kota_tangerang'?'/assets/delivery-clean.png':'/assets/community-clean.png'} alt="" loading="lazy"/>
+      <div><h2>{t.title}</h2><Link to={`/kader/formulir/${t.id}${taskId?`?task=${taskId}`:''}`}>Isi formulir <ArrowRight size={16}/></Link>
+      <details><summary>Tentang formulir</summary><p>{t.description}</p><p>{t.agency}</p></details></div>
+    </article>)}</div>
     {submissions.length>0?<><div className="section-heading" style={{marginTop:'2rem'}}><h2>Riwayat Laporan Kader Terkini</h2></div><div className="case-list">{submissions.map(sub=><div className="surface status-card" key={sub.id}><div><span className="eyebrow">{sub.template_id}</span><p>{sub.summary_text}</p></div><span className="badge green">{new Date(sub.submitted_at).toLocaleDateString('id-ID')}</span></div>)}</div></>:null}
   </Page>;
 }
@@ -991,3 +997,4 @@ function App(){
 }
 
 createRoot(document.getElementById('root')!).render(<App/>);
+
