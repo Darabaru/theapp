@@ -2,7 +2,7 @@ import {AccountIntro, KaderBanner, SettingsSection} from './KaderLayout';
 import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, ClipboardList, ExternalLink, Gift, Home, Info, KeyRound, LogIn, LogOut, QrCode, ShieldCheck, UserRound, UsersRound} from 'lucide-react';
+import {Activity, ArrowLeft, ArrowRight, Baby, BookOpen, Camera, CheckCircle2, ClipboardCheck, ClipboardList, ExternalLink, Gift, Home, Info, KeyRound, LogIn, LogOut, MapPin, QrCode, ShieldCheck, Sparkles, Trash2, UserRound, UsersRound} from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
 import type {Html5Qrcode} from 'html5-qrcode';
 import './pilot.css';
@@ -34,6 +34,10 @@ export function getPortalMode(): PortalMode {
   if (host.startsWith('kader.') || host.includes('kader-')) return 'kader';
   if (host.startsWith('staff.') || host.startsWith('admin.') || host.includes('staff-')) return 'staff';
   if (host.startsWith('warga.') || host.includes('warga-')) return 'warga';
+  const path = window.location.pathname.toLowerCase();
+  if (path.startsWith('/kader')) return 'kader';
+  if (path.startsWith('/admin')) return 'staff';
+  if (path.startsWith('/warga')) return 'warga';
   return 'hub';
 }
 
@@ -85,6 +89,12 @@ type KaderFormSubmission = {
   template_id: string;
   summary_text: string;
   submitted_at: string;
+  photo_base64?: string | null;
+  photo_mime_type?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  gps_accuracy?: number | null;
+  photo_captured_at?: string | null;
 };
 
 type Data = {
@@ -137,8 +147,11 @@ function useData(session:Session|null) {
   const [data,setData] = useState<Data>(empty);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
-  const refresh = useCallback(async()=>{
-    setLoading(true); setError('');
+  const initialLoadedRef = useRef(false);
+
+  const refresh = useCallback(async (background = false) => {
+    if (!background && !initialLoadedRef.current) setLoading(true);
+    setError('');
     try {
       const [areas, notices, programsRes, templatesRes] = await Promise.all([
         rpc<Area[]>('active_service_areas'),
@@ -151,6 +164,7 @@ function useData(session:Session|null) {
 
       if (!session) {
         setData({...empty, areas, notice: notices[0] ?? null, programs, templates});
+        initialLoadedRef.current = true;
         return;
       }
 
@@ -186,6 +200,7 @@ function useData(session:Session|null) {
         submissions,
         staffVerified
       });
+      initialLoadedRef.current = true;
     } catch (cause) {
       setError(friendly(cause));
     } finally {
@@ -571,19 +586,22 @@ function MyStatus({items,claims,programs,refresh}:{items:Registration[];claims:C
   </Page>;
 }
 
-function CaseQr({item,refresh}:{item:Registration;refresh:()=>Promise<void>}) {
+function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=>Promise<void>}) {
   const [image,setImage]=useState('');
   const [expires,setExpires]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(false);
+  const issuedRef = useRef<string|null>(null);
 
   const issue = useCallback(async () => {
+    if (issuedRef.current === item.id) return;
     try {
       setLoading(true); setError('');
       const token=await rpc<string>('issue_case_qr',{p_registration_id:item.id});
       const QRCode=(await import('qrcode')).default;
       setImage(await QRCode.toDataURL(`${window.location.origin}/kader?token=${token}`,{width:280,margin:2}));
       setExpires(new Date(Date.now()+10*60_000).toLocaleTimeString('id-ID'));
+      issuedRef.current = item.id;
     } catch(cause){
       setError(friendly(cause));
     } finally {
@@ -597,14 +615,14 @@ function CaseQr({item,refresh}:{item:Registration;refresh:()=>Promise<void>}) {
     }
   },[item.status, issue]);
 
-  // Real-time listener & 2.5s fallback polling for instant reactive flip
+  // Real-time listener & 3s silent background polling for instant reactive flip
   useEffect(()=>{
     if (item.status==='verified') return;
-    const interval = setInterval(()=>{ void refresh(); }, 2500);
+    const interval = setInterval(()=>{ void refresh(true); }, 3000);
 
     const channel = client?.channel(`case-realtime-${item.id}`)
       .on('postgres_changes', {event:'UPDATE', schema:'public', table:'registration_cases', filter:`id=eq.${item.id}`}, ()=>{
-        void refresh();
+        void refresh(true);
       })
       .subscribe();
 
@@ -780,18 +798,152 @@ function TaskCard({task}:{task:Task}) {
   </div>;
 }
 
+function getFormVisualMeta(templateId: string) {
+  switch (templateId) {
+    case 'kader_posyandu_ilp':
+      return { icon: Activity, pillClass: 'kader-form-icon-blue' };
+    case 'kader_stbm_rumah_sehat':
+      return { icon: Sparkles, pillClass: 'kader-form-icon-teal' };
+    case 'kader_spm_pendidikan':
+      return { icon: BookOpen, pillClass: 'kader-form-icon-indigo' };
+    case 'kader_tpk_stunting':
+      return { icon: Baby, pillClass: 'kader-form-icon-rose' };
+    case 'kader_bansos_dtks':
+      return { icon: ClipboardCheck, pillClass: 'kader-form-icon-amber' };
+    case 'kader_rtlh_bedah_rumah':
+      return { icon: Home, pillClass: 'kader-form-icon-green' };
+    default:
+      return { icon: ClipboardList, pillClass: 'kader-form-icon-blue' };
+  }
+}
+
 function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[];submissions:KaderFormSubmission[]}) {
   const [params]=useSearchParams();
   const taskId=params.get('task');
-  return <Page eyebrow="POSYANDU & LAYANAN WARGA" title="Formulir kader">
-    <KaderBanner title="Catat setiap kunjungan" description={templates.length+' formulir tersedia untuk pendampingan warga.'}/>
-    <div className="kader-form-list">{templates.map(t=><article className="kader-form-tile" key={t.id}>
-      <img src={t.category==='kota_tangerang'?'/assets/delivery-clean.png':'/assets/community-clean.png'} alt="" loading="lazy"/>
-      <div><h2>{t.title}</h2><Link to={`/kader/formulir/${t.id}${taskId?`?task=${taskId}`:''}`}>Isi formulir <ArrowRight size={16}/></Link>
-      <details><summary>Tentang formulir</summary><p>{t.description}</p><p>{t.agency}</p></details></div>
-    </article>)}</div>
-    {submissions.length>0?<><div className="section-heading" style={{marginTop:'2rem'}}><h2>Riwayat Laporan Kader Terkini</h2></div><div className="case-list">{submissions.map(sub=><div className="surface status-card" key={sub.id}><div><span className="eyebrow">{sub.template_id}</span><p>{sub.summary_text}</p></div><span className="badge green">{new Date(sub.submitted_at).toLocaleDateString('id-ID')}</span></div>)}</div></>:null}
+  return <Page eyebrow="POSYANDU & LAYANAN WARGA" title="Formulir Kader">
+    <div className="kader-compact-header">
+      <div>
+        <span className="kader-form-agency-tag">KATALOG INSTRUMEN RESMI</span>
+        <h2 style={{margin:'2px 0 4px',fontSize:'1.15rem',fontWeight:800,color:'#0f172a'}}>Instrumen Pendataan & Verifikasi</h2>
+        <p style={{margin:0,fontSize:'0.82rem',color:'#64748b'}}>{templates.length} instrumen aktif siap digunakan untuk pencatatan warga di lapangan.</p>
+      </div>
+      {taskId ? (
+        <span className="badge blue" style={{display:'inline-flex',alignItems:'center',gap:'6px',fontSize:'0.78rem'}}>
+          <ClipboardCheck size={14}/> Mode Tautan Tugas: {taskId.slice(0,8)}
+        </span>
+      ) : null}
+    </div>
+
+    <div className="kader-form-compact-list">
+      {templates.map(t => {
+        const { icon: FormIcon, pillClass } = getFormVisualMeta(t.id);
+        const targetUrl = `/kader/formulir/${t.id}${taskId ? `?task=${taskId}` : ''}`;
+        return (
+          <Link to={targetUrl} key={t.id} className="kader-form-item-card">
+            <div className={`kader-form-icon-pill ${pillClass}`}>
+              <FormIcon size={22}/>
+            </div>
+            <div className="kader-form-info">
+              <span className="kader-form-agency-tag">{t.agency}</span>
+              <h3 className="kader-form-title-compact">{t.title}</h3>
+              <p className="kader-form-desc-compact" title={t.description}>{t.description}</p>
+            </div>
+            <span className="kader-form-action-btn">
+              Isi <ArrowRight size={13}/>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+
+    {submissions.length>0?<><div className="section-heading" style={{marginTop:'2rem'}}><h2>Riwayat Laporan Kader Terkini</h2></div><div className="case-list">{submissions.map(sub=><div className="surface status-card" key={sub.id}>
+      <div className="kader-sub-row">
+        {sub.photo_base64 ? (
+          <img
+            src={`data:${sub.photo_mime_type||'image/jpeg'};base64,${sub.photo_base64}`}
+            alt="Bukti foto"
+            className="kader-sub-thumb"
+            title="Klik untuk melihat foto bukti lapangan"
+            onClick={()=>{
+              const w = window.open('');
+              if (w) {
+                w.document.write(`<title>Bukti Lapangan - ${sub.template_id}</title><body style="margin:0;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="data:${sub.photo_mime_type||'image/jpeg'};base64,${sub.photo_base64}" style="max-width:95vw;max-height:95vh;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.5)"/></body>`);
+              }
+            }}
+          />
+        ) : null}
+        <div style={{flex:1}}>
+          <span className="eyebrow">{sub.template_id}</span>
+          <p style={{margin:'4px 0'}}>{sub.summary_text}</p>
+          {sub.latitude && sub.longitude ? (
+            <span style={{fontSize:'0.75rem',color:'#0284c7',display:'inline-flex',alignItems:'center',gap:'4px'}}>
+              <MapPin size={12}/> Geotag: {sub.latitude}, {sub.longitude} {sub.gps_accuracy ? `(±${sub.gps_accuracy}m)` : ''}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <span className="badge green">{new Date(sub.submitted_at).toLocaleDateString('id-ID')}</span>
+    </div>)}</div></>:null}
   </Page>;
+}
+
+function getFormEvidenceGuideline(templateId: string): string {
+  switch (templateId) {
+    case 'kader_posyandu_ilp':
+      return 'Ketentuan Bukti: Ambil foto dokumentasi pemeriksaan ILP di posyandu atau saat kunjungan rumah bersama warga / buku KIA.';
+    case 'kader_stbm_rumah_sehat':
+      return 'Ketentuan Bukti: Ambil foto fisik jamban sehat keluarga / septic tank / sarana cuci tangan dan sarana air bersih (Standar STBM).';
+    case 'kader_spm_pendidikan':
+      return 'Ketentuan Bukti: Ambil foto anak usia sekolah bersama wali atau dokumen pendukung (rapor / kartu keluarga / kartu pelajar).';
+    case 'kader_tpk_stunting':
+      return 'Ketentuan Bukti: Ambil foto timbangan / alat ukur panjang badan balita atau lembar grafik pertumbuhan buku KIA KMS.';
+    case 'kader_bansos_dtks':
+      return 'Ketentuan Bukti: Ambil foto tampak rumah warga penerima manfaat atau dokumentasi verifikasi faktual lapangan.';
+    case 'kader_rtlh_bedah_rumah':
+      return 'Ketentuan Bukti: Ambil foto kondisi fisik kerusakan rumah (dinding / atap / lantai tampak depan dan dalam).';
+    default:
+      return 'Ketentuan Bukti: Ambil foto dokumentasi kegiatan fisik lapangan atau bukti faktual pendukung formulir.';
+  }
+}
+
+async function compressEvidencePhoto(file: File): Promise<{base64: string; mime: string; sizeKb: number}> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file foto'));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Format foto tidak didukung'));
+      img.onload = () => {
+        const maxDim = 1024;
+        let {width, height} = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Gagal menyiapkan kanvas gambar'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        const [header, base64] = dataUrl.split(',');
+        const mime = header.match(/:(.*?);/)?.[1] || 'image/jpeg';
+        const sizeKb = Math.round((base64.length * 3) / 4 / 1024);
+        resolve({base64, mime, sizeKb});
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFormTemplate[];tasks:Task[];session:Session|null;refresh:()=>Promise<void>}) {
@@ -803,13 +955,61 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
   const [answers,setAnswers]=useState<Record<string,string>>({});
   const [note,setNote]=useState('');
   const [followup,setFollowup]=useState(false);
+  const [photoBase64,setPhotoBase64]=useState<string>('');
+  const [photoMime,setPhotoMime]=useState<string>('image/jpeg');
+  const [photoSizeKb,setPhotoSizeKb]=useState<number>(0);
+  const [compressing,setCompressing]=useState<boolean>(false);
+  const [gpsCoords,setGpsCoords]=useState<{lat:number;lng:number;accuracy:number}|null>(null);
+  const [gpsStatus,setGpsStatus]=useState<'idle'|'locating'|'ready'|'denied'|'unsupported'>('idle');
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const navigate=useNavigate();
 
+  const requestGps = useCallback(() => {
+    if (!navigator.geolocation) {
+      setGpsStatus('unsupported');
+      return;
+    }
+    setGpsStatus('locating');
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setGpsCoords({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+          accuracy: Number(pos.coords.accuracy.toFixed(1))
+        });
+        setGpsStatus('ready');
+      },
+      () => {
+        setGpsStatus('denied');
+      },
+      {enableHighAccuracy: true, timeout: 8000, maximumAge: 60000}
+    );
+  }, []);
+
+  useEffect(() => {
+    requestGps();
+  }, [requestGps]);
+
   if(!template)return <Page eyebrow="FORMULIR" title="Formulir tidak ditemukan"><p>Pilih dari <Link to="/kader/formulir">katalog formulir</Link>.</p></Page>;
 
   const selectedTask=tasks.find(t=>t.id===selectedTaskId);
+
+  async function handlePhotoFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCompressing(true);
+    try {
+      const res = await compressEvidencePhoto(file);
+      setPhotoBase64(res.base64);
+      setPhotoMime(res.mime);
+      setPhotoSizeKb(res.sizeKb);
+    } catch (err) {
+      alert('Gagal memproses foto: ' + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setCompressing(false);
+    }
+  }
 
   async function submit(event:FormEvent) {
     event.preventDefault();
@@ -832,7 +1032,13 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
         responses: answers,
         summary_text: summaryText,
         followup_needed: followup,
-        followup_note: followup ? note.trim() : null
+        followup_note: followup ? note.trim() : null,
+        photo_base64: photoBase64 || null,
+        photo_mime_type: photoBase64 ? photoMime : null,
+        latitude: gpsCoords?.lat ?? null,
+        longitude: gpsCoords?.lng ?? null,
+        gps_accuracy: gpsCoords?.accuracy ?? null,
+        photo_captured_at: photoBase64 ? new Date().toISOString() : null
       };
 
       if (selectedTask) {
@@ -863,6 +1069,50 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
       </div>
 
       {template.schema_json.sections.map((sec,sIdx)=><div key={sIdx} className="live-notice-preview"><h3>{sec.title}</h3>{sec.fields.map(f=><label key={f.key}>{f.label}<select required value={answers[f.key]||''} onChange={e=>setAnswers(prev=>({...prev,[f.key]:e.target.value}))}><option value="">Pilih opsi</option>{f.options.map(opt=><option key={opt} value={opt}>{opt}</option>)}</select></label>)}</div>)}
+
+      <div className="kader-evidence-box">
+        <div className="kader-evidence-header">
+          <h4><Camera size={18}/> Foto Bukti Lapangan & Geotag GPS</h4>
+        </div>
+        <p className="kader-evidence-instruction">{getFormEvidenceGuideline(template.id)}</p>
+
+        <div className="kader-photo-actions">
+          <label className="kader-file-btn">
+            <Camera size={16}/> {photoBase64 ? 'Ganti Foto Bukti' : 'Ambil / Unggah Foto Bukti'}
+            <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handlePhotoFile} disabled={compressing}/>
+          </label>
+          {compressing ? <span style={{fontSize:'0.82rem',color:'#64748b'}}>Mengompres foto…</span> : null}
+        </div>
+
+        {photoBase64 ? (
+          <div className="kader-photo-preview-wrap">
+            <img src={`data:${photoMime};base64,${photoBase64}`} alt="Bukti Foto Lapangan"/>
+            <div className="kader-photo-preview-meta">
+              <span>Ukuran optimal: {photoSizeKb} KB</span>
+              <button type="button" className="kader-photo-remove-btn" onClick={() => { setPhotoBase64(''); setPhotoSizeKb(0); }}>
+                <Trash2 size={14}/> Hapus
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <div style={{marginTop:'12px'}}>
+          {gpsStatus === 'ready' && gpsCoords ? (
+            <div className="kader-gps-badge ready">
+              <MapPin size={14}/> Geotag tersemat: {gpsCoords.lat}, {gpsCoords.lng} (Akurasi: ±{gpsCoords.accuracy}m)
+            </div>
+          ) : gpsStatus === 'locating' ? (
+            <div className="kader-gps-badge">
+              <MapPin size={14}/> Mengunci koordinat GPS perangkat…
+            </div>
+          ) : gpsStatus === 'denied' ? (
+            <div className="kader-gps-badge denied">
+              <MapPin size={14}/> Izin GPS tidak aktif / ditolak (Formulir tetap dapat disimpan). <button type="button" onClick={requestGps} style={{background:'none',border:'none',color:'inherit',textDecoration:'underline',cursor:'pointer',fontSize:'inherit',marginLeft:'4px'}}>Coba lagi</button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
       <label>Catatan lapangan tambahan<textarea rows={3} maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Tambahkan temuan faktual bila diperlukan"/></label>
       <label className="checkline"><input type="checkbox" checked={followup} onChange={e=>setFollowup(e.target.checked)}/><span>Kasus ini membutuhkan tindak lanjut atau rujukan khusus ke puskesmas / kelurahan.</span></label>
       {message?<Alert>{message}</Alert>:null}
@@ -911,6 +1161,22 @@ function App(){
     return()=>subscription.unsubscribe();
   },[]);
 
+  // Auto-redirect dari apex darabaru.online ke subdomain resmi
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const host = window.location.hostname.toLowerCase();
+    if (host === 'darabaru.online' || host === 'www.darabaru.online') {
+      const path = window.location.pathname;
+      if (path.startsWith('/warga')) {
+        window.location.replace(`https://warga.darabaru.online${path}${window.location.search}${window.location.hash}`);
+      } else if (path.startsWith('/kader')) {
+        window.location.replace(`https://kader.darabaru.online${path}${window.location.search}${window.location.hash}`);
+      } else if (path.startsWith('/admin')) {
+        window.location.replace(`https://staff.darabaru.online${path}${window.location.search}${window.location.hash}`);
+      }
+    }
+  }, []);
+
   const {data,loading,error,refresh}=useData(session);
 
   if(!authReady) return <div className="live-loading">Memuat layanan…</div>;
@@ -930,7 +1196,7 @@ function App(){
       <Shell session={session} roles={data.roles} portal={portal}>
         {!client?<Alert>Konfigurasi Supabase publik belum tersedia.</Alert>:null}
         {error?<Alert>{error}</Alert>:null}
-        {loading?<p className="live-loading">Memuat data…</p>:(
+        {loading && data.areas.length === 0 ? <p className="live-loading">Memuat data…</p> : (
           <Routes>
             {/* Root route */}
             <Route path="/" element={
@@ -938,7 +1204,7 @@ function App(){
             }/>
 
             {/* Auth page */}
-            <Route path="/masuk" element={portal==='warga'?<CitizenAuth session={session} client={client} signupsEnabled={signupsEnabled} friendlyError={friendly}/>:<AuthPage session={session} portal={portal}/>}/>
+            <Route path="/masuk" element={portal==='kader'?<AuthPage session={session} portal={portal}/>:portal==='staff'?<AuthPage session={session} portal={portal}/>:<CitizenAuth session={session} client={client} signupsEnabled={signupsEnabled} friendlyError={friendly}/>}/>
 
             {/* Role denial pages */}
             <Route path="/akses-ditolak" element={
@@ -946,7 +1212,7 @@ function App(){
             }/>
 
             {/* Warga routes */}
-            <Route path="/warga" element={portal==='warga'?<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice}/>:<HomePage session={session} notice={data.notice}/>}/>
+            <Route path="/warga" element={<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice}/>}/>
             <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
