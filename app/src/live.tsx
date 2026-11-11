@@ -1,0 +1,270 @@
+import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
+import {createRoot} from 'react-dom/client';
+import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useSearchParams} from 'react-router-dom';
+import {ArrowRight, CheckCircle2, ClipboardCheck, Home, Info, KeyRound, LogIn, LogOut, ShieldCheck, UsersRound} from 'lucide-react';
+import {createClient, type Session} from '@supabase/supabase-js';
+import type {Html5Qrcode} from 'html5-qrcode';
+import './pilot.css';
+import './pilot-poster.css';
+import './live.css';
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const signupsEnabled = import.meta.env.VITE_PUBLIC_SIGNUP_ENABLED === 'true';
+const client = url && key ? createClient(url, key, {
+  auth: {persistSession: false, autoRefreshToken: true, detectSessionInUrl: true},
+}) : null;
+
+type Area = {code:string; name:string; kind:string; parent_code:string|null};
+type Notice = {version:string; title:string; body:string};
+type Registration = {id:string; owner_user_id:string; full_name:string; person_type:'adult'|'child'; guardian_name:string|null; contact_phone:string; visit_address:string; area_code:string; status:'pending'|'assigned'|'needs_correction'|'verified'; decision_note:string|null; identity_confirmed_at:string|null; created_at:string};
+type Task = {id:string; registration_id:string; kader_user_id:string; kind:string; due_on:string; status:'assigned'|'completed'; full_name:string|null; person_type:string|null; guardian_name:string|null; contact_phone:string|null; visit_address:string|null; area_code:string; outcome:string|null; followup:string|null; note:string|null};
+type Kader = {user_id:string; display_name:string};
+type Candidate = {user_id:string;email:string;display_name:string;intent:'warga'|'kader';is_kader:boolean;created_at:string};
+type QrCase = {task_id:string;registration_id:string;full_name:string;person_type:'adult'|'child';guardian_name:string|null;contact_phone:string;visit_address:string;area_code:string};
+type Role = 'citizen'|'kader'|'admin';
+type Data = {areas:Area[]; notice:Notice|null; roles:Role[]; registrations:Registration[]; tasks:Task[]; kaders:Kader[]; candidates:Candidate[]; staffVerified:boolean};
+const empty:Data = {areas:[],notice:null,roles:[],registrations:[],tasks:[],kaders:[],candidates:[],staffVerified:false};
+
+async function rpc<T>(name:string, params?:Record<string, unknown>):Promise<T> {
+  if (!client) throw new Error('Konfigurasi layanan belum tersedia.');
+  const {data,error} = await client.rpc(name,params);
+  if (error) throw error;
+  return data as T;
+}
+
+function friendly(error:unknown):string {
+  const message = error instanceof Error ? error.message : '';
+  if (/duplicate key|unique constraint/i.test(message)) return 'Pendaftaran dewasa untuk akun ini sudah ada.';
+  if (/jwt|session|sign.in|required/i.test(message)) return 'Sesi habis. Masuk lagi untuk melanjutkan.';
+  if (/email.*not.*authorized/i.test(message)) return 'Pengiriman email belum aktif untuk alamat ini.';
+  if (/invalid login credentials/i.test(message)) return 'Email atau kata sandi tidak cocok.';
+  return 'Permintaan belum berhasil. Periksa isian atau coba lagi.';
+}
+
+function useData(session:Session|null) {
+  const [data,setData] = useState<Data>(empty);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState('');
+  const refresh = useCallback(async()=>{
+    setLoading(true); setError('');
+    try {
+      const [areas,notices] = await Promise.all([
+        rpc<Area[]>('active_service_areas'), rpc<Notice[]>('active_privacy_notice'),
+      ]);
+      if (!session) {setData({...empty,areas,notice:notices[0]??null});return;}
+      const [roleRows,registrations,tasks,level] = await Promise.all([
+        rpc<{role_code:Role}[]>('my_roles'),
+        rpc<Registration[]>('list_registrations'),
+        rpc<Task[]>('list_kader_tasks'),
+        client!.auth.mfa.getAuthenticatorAssuranceLevel(),
+      ]);
+      const roles=roleRows.map(row=>row.role_code);
+      const staffVerified=level.data?.currentLevel==='aal2';
+      const [kaders,candidates]=roles.includes('admin')&&staffVerified ? await Promise.all([rpc<Kader[]>('list_kader_directory'),rpc<Candidate[]>('list_account_candidates')]) : [[],[]];
+      setData({areas,notice:notices[0]??null,roles,registrations,tasks,kaders,candidates,staffVerified});
+    } catch (cause) {setError(friendly(cause));}
+    finally {setLoading(false);}
+  },[session]);
+  useEffect(()=>{void refresh()},[refresh]);
+  return {data,loading,error,refresh};
+}
+
+function Shell({children,session,roles}:{children:ReactNode;session:Session|null;roles:Role[]}) {
+  const location=useLocation();
+  useEffect(()=>{window.scrollTo(0,0);document.querySelector<HTMLElement>('h1')?.focus({preventScroll:true})},[location.pathname]);
+  const links=[{to:'/warga',label:'Beranda',icon:Home},
+    ...(session?[{to:'/warga/status',label:'Status',icon:ShieldCheck}]:[]),
+    ...(roles.includes('kader')?[{to:'/kader',label:'Tugas',icon:ClipboardCheck}]:[]),
+    ...(roles.includes('admin')?[{to:'/admin',label:'Tim',icon:UsersRound}]:[]),
+    ...(session?[{to:'/akun',label:'Keamanan',icon:KeyRound}]:[]),
+    {to:'/privasi',label:'Privasi',icon:Info}];
+  return <div className="pilot-shell live-shell"><a className="skip" href="#content">Lewati ke konten</a>
+    <aside className="pilot-sidebar"><Link to="/warga" className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
+      <span className="side-caption">LAYANAN DARABARU</span><nav className="side-nav" aria-label="Menu utama">{links.map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'}><item.icon size={19}/>{item.label}</NavLink>)}</nav>
+      <div className="side-bottom"><p>Data pendaftaran hanya dapat dibuka oleh pemilik akun dan petugas yang berwenang.</p></div>
+    </aside><div className="pilot-workspace"><header className="pilot-topbar"><Link to="/warga" className="top-logo" aria-label="DaraBaru, beranda"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
+      <div className="top-title"><span>LAYANAN WARGA</span><strong>{session?.user.email??'DaraBaru'}</strong></div>
+      {session?<button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>:<Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>}
+    </header><main id="content">{children}</main><footer className="pilot-footer">DaraBaru · pendaftaran dan verifikasi warga</footer></div>
+    <nav className="pilot-bottom" aria-label="Navigasi bawah">{links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}</nav>
+  </div>;
+}
+
+function Page({title,eyebrow,children}:{title:string;eyebrow:string;children:ReactNode}) {return <div className="pilot-page"><div className="page-heading"><span className="eyebrow">{eyebrow}</span><h1 tabIndex={-1}>{title}</h1></div>{children}</div>}
+function Alert({children}:{children:ReactNode}) {return <p className="live-alert" role="alert">{children}</p>}
+function Status({value}:{value:Registration['status']}) {const label={pending:'Menunggu penugasan',assigned:'Dalam verifikasi',needs_correction:'Perlu perbaikan',verified:'Terverifikasi'}[value];return <span className={`badge ${value==='verified'?'green':value==='needs_correction'?'amber':'blue'}`}>{label}</span>}
+
+function AuthPage({session}:{session:Session|null}) {
+  const [mode,setMode]=useState<'login'|'signup'>('login');
+  const [email,setEmail]=useState(''); const [password,setPassword]=useState('');
+  const [displayName,setDisplayName]=useState('');const [intent,setIntent]=useState<'warga'|'kader'>('warga');
+  const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
+  if (session) return <Navigate to="/warga" replace/>;
+  async function submit(event:FormEvent) {
+    event.preventDefault();if(!client)return;
+    setBusy(true);setMessage('');
+    try {
+      if(mode==='signup') {
+        const {error}=await client.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+'/masuk',data:{display_name:displayName.trim(),registration_intent:intent}}});
+        if(error) throw error;
+        setMessage('Periksa email verifikasi, lalu masuk kembali.');
+      } else {
+        const {error}=await client.auth.signInWithPassword({email:email.trim(),password});
+        if(error) throw error;
+      }
+    } catch(cause) {setMessage(friendly(cause));}
+    finally {setBusy(false);}
+  }
+  return <Page eyebrow="AKUN DARABARU" title={mode==='login'?'Masuk ke layanan':'Buat akun'}><div className="surface form-panel live-narrow"><p>{mode==='login'?'Masuk untuk melihat pendaftaran milik Anda atau tugas yang diberikan.':'Buat akun sederhana. Setelah email terverifikasi, warga melengkapi data pendaftaran. Calon kader menunggu pengangkatan oleh tim DaraBaru.'}</p>
+    <form onSubmit={submit}>{mode==='signup'?<><label>Nama panggilan atau nama lengkap<input required minLength={2} maxLength={120} autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label><label>Daftar sebagai<select value={intent} onChange={e=>setIntent(e.target.value as 'warga'|'kader')}><option value="warga">Warga</option><option value="kader">Calon kader</option></select></label></>:null}<label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
+      <label>Kata sandi<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={10} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+      {message?<Alert>{message}</Alert>:null}<button className="primary-button" type="submit" disabled={busy||!client}>{busy?'Memproses…':mode==='login'?'Masuk':'Daftar'} <ArrowRight size={17}/></button></form>
+    {signupsEnabled?<button className="live-link-button" type="button" onClick={()=>{setMode(mode==='login'?'signup':'login');setMessage('')}}>{mode==='login'?'Belum punya akun? Daftar':'Sudah punya akun? Masuk'}</button>:<p className="live-muted">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p>}
+  </div></Page>;
+}
+
+function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
+  const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+  const [factorId,setFactorId]=useState('');const [qr,setQr]=useState('');const [code,setCode]=useState('');
+  const [verifiedFactor,setVerifiedFactor]=useState('');const [aal,setAal]=useState('');
+  useEffect(()=>{if(!client)return;void Promise.all([client.auth.mfa.listFactors(),client.auth.mfa.getAuthenticatorAssuranceLevel()]).then(([factors,level])=>{
+    setVerifiedFactor(factors.data?.totp?.[0]?.id??'');setAal(level.data?.currentLevel??'');
+  })},[]);
+  async function changePassword(event:FormEvent){event.preventDefault();if(!client)return;setBusy(true);setMessage('');try{const {error}=await client.auth.updateUser({password});if(error)throw error;setPassword('');setMessage('Kata sandi berhasil diganti.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
+  async function enroll(){if(!client)return;setBusy(true);setMessage('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'DaraBaru'});if(error)throw error;setFactorId(data.id);setQr(data.totp.qr_code)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
+  async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
+  return <Page eyebrow="KEAMANAN AKUN" title="Akun saya"><div className="live-grid"><div className="surface form-panel"><h2>Ganti kata sandi</h2><p>Ganti kata sandi awal yang disimpan lokal setelah login pertama.</p><form onSubmit={changePassword}><label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button></form></div>
+    <div className="surface form-panel"><h2>Verifikasi dua langkah</h2><p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
+      {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
+      {qr?<><p>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda.</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
+      {(factorId||verifiedFactor)&&aal!=='aal2'?<div><label>Kode enam digit<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/></label><button className="primary-button" disabled={busy||code.length!==6} onClick={()=>void verify()}>Verifikasi kode</button></div>:null}
+    </div></div>{message?<Alert>{message}</Alert>:null}</Page>;
+}
+
+function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {return <Page eyebrow="LAYANAN WARGA" title="Bersama untuk warga"><div className="surface live-hero"><h2>Pendaftaran dan verifikasi warga Cipondoh Indah</h2><p>Daftar dengan akun pribadi, pantau status, dan tindak lanjuti pemeriksaan dari tim DaraBaru.</p>
+    <Link className="primary-button" to={session?'/warga/daftar':'/masuk'}>{session?'Mulai pendaftaran':'Masuk ke layanan'} <ArrowRight size={18}/></Link></div>
+    <div className="live-grid"><div className="surface information-card"><ShieldCheck size={25}/><h2>Status pribadi</h2><p>Setiap warga hanya melihat pendaftaran yang dibuat melalui akunnya.</p></div><div className="surface information-card"><UsersRound size={25}/><h2>Pemeriksaan manusia</h2><p>Kader mencatat kunjungan; keputusan akhir ditetapkan tim DaraBaru.</p></div></div>
+    {!notice?<Alert>Pendaftaran belum dibuka karena pemberitahuan privasi belum diterbitkan.</Alert>:null}</Page>}
+
+function PrivacyPage({notice}:{notice:Notice|null}) {return <Page eyebrow="PEMBERITAHUAN DATA" title="Privasi pendaftaran">{notice?<div className="surface form-panel live-prose"><p className="eyebrow">Versi {notice.version}</p><h2>{notice.title}</h2>{notice.body.split('\n').filter(Boolean).map((line,index)=><p key={index}>{line}</p>)}</div>:<Alert>Pemberitahuan privasi sedang disiapkan. Pendaftaran belum dibuka.</Alert>}</Page>}
+
+function StaffVerificationRequired(){return <Page eyebrow="KEAMANAN PETUGAS" title="Verifikasi dua langkah diperlukan"><div className="surface form-panel live-narrow"><p>Data warga dan tugas kader hanya dapat dibuka setelah Anda memverifikasi sesi dengan aplikasi autentikator.</p><Link className="primary-button" to="/akun">Buka keamanan akun <ArrowRight size={17}/></Link></div></Page>}
+
+function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {
+  const [params]=useSearchParams();
+  const existing=data.registrations.find(item=>item.id===params.get('case')&&item.status==='needs_correction');
+  const [name,setName]=useState(existing?.full_name??'');const [type,setType]=useState<'adult'|'child'>(existing?.person_type??'adult');const [guardian,setGuardian]=useState(existing?.guardian_name??'');
+  const [phone,setPhone]=useState(existing?.contact_phone??'+62');const [address,setAddress]=useState(existing?.visit_address??'');const [area,setArea]=useState(existing?.area_code??'cipondoh-indah');const [consent,setConsent]=useState(false);
+  const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+  async function submit(event:FormEvent) {
+    event.preventDefault();if(!data.notice||!consent)return;
+    setBusy(true);setMessage('');
+    try {
+      const fields={p_full_name:name.trim(),p_person_type:type,p_guardian_name:type==='child'?guardian.trim():null,
+        p_contact_phone:phone.trim(),p_visit_address:address.trim(),p_area_code:area,p_notice_version:data.notice.version};
+      await rpc(existing?'correct_registration':'submit_registration',existing?{...fields,p_registration_id:existing.id}:fields);
+      await refresh();setMessage(existing?'Perbaikan terkirim. Tim akan meninjau kembali.':'Pendaftaran tersimpan. Lihat status pada menu Status.');
+      setName('');setGuardian('');setAddress('');setConsent(false);
+    } catch(cause) {setMessage(friendly(cause));} finally {setBusy(false);}
+  }
+  const villages=data.areas.filter(item=>item.kind==='village');
+  return <Page eyebrow="PENDAFTARAN WARGA" title={existing?'Perbaiki pendaftaran':'Daftar sebagai warga'}><div className="surface form-panel live-narrow"><p>Isi data yang diperlukan untuk menghubungi Anda dan menjadwalkan pemeriksaan. Jangan masukkan NIK, KK, foto, atau informasi kesehatan pada formulir ini.</p>
+    <form onSubmit={submit}><label>Nama lengkap<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
+      <label>Jenis pendaftaran<select value={type} onChange={e=>setType(e.target.value as 'adult'|'child')}><option value="adult">Diri sendiri</option><option value="child">Anak melalui orang tua/wali</option></select></label>
+      {type==='child'?<label>Nama orang tua/wali<input required minLength={2} maxLength={120} value={guardian} onChange={e=>setGuardian(e.target.value)}/></label>:null}
+      <label>Nomor telepon aktif (format internasional)<input type="tel" required pattern="\+[1-9][0-9]{7,14}" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+6281234567890"/></label>
+      <label>Alamat kunjungan<textarea required minLength={10} maxLength={500} rows={3} value={address} onChange={e=>setAddress(e.target.value)}/></label>
+      <label>Wilayah layanan<select required value={area} onChange={e=>setArea(e.target.value)}>{villages.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+      {data.notice?<><div className="live-notice-preview"><strong>{data.notice.title}</strong><p>{data.notice.body.split('\n')[0]}</p><Link to="/privasi">Baca pemberitahuan lengkap</Link></div>
+        <label className="checkline"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>Saya memahami pemberitahuan privasi versi {data.notice.version}{type==='child'?' dan menyatakan diri sebagai orang tua/wali yang berwenang':''}.</span></label></>:null}
+      {message?<Alert>{message}</Alert>:null}<button className="primary-button" type="submit" disabled={busy||!data.notice||villages.length===0}>{busy?'Menyimpan…':existing?'Kirim perbaikan':'Kirim pendaftaran'} <ArrowRight size={17}/></button></form>
+  </div></Page>;
+}
+
+function MyStatus({items}:{items:Registration[]}) {return <Page eyebrow="STATUS PRIBADI" title="Pendaftaran saya">{items.length===0?<div className="surface information-card"><p>Belum ada pendaftaran. <Link to="/warga/daftar">Mulai mendaftar</Link></p></div>:<div className="case-list">{items.map(item=><div className="surface status-card" key={item.id}><div><span className="eyebrow">{item.area_code}</span><h2>{item.full_name}</h2><p>{item.person_type==='child'?`Anak melalui ${item.guardian_name}`:'Pendaftaran diri sendiri'} · {new Date(item.created_at).toLocaleDateString('id-ID')}</p></div><Status value={item.status}/>{item.decision_note?<div className="status-note"><Info size={16}/>{item.decision_note}</div>:null}{item.status==='needs_correction'?<Link className="secondary-button" to={`/warga/daftar?case=${item.id}`}>Perbaiki pendaftaran</Link>:null}{item.status==='assigned'&&!item.identity_confirmed_at?<CaseQr item={item}/>:null}</div>)}</div>}</Page>}
+
+function CaseQr({item}:{item:Registration}) {const [image,setImage]=useState('');const [expires,setExpires]=useState('');const [error,setError]=useState('');
+  async function issue(){try{setError('');const token=await rpc<string>('issue_case_qr',{p_registration_id:item.id});const QRCode=(await import('qrcode')).default;setImage(await QRCode.toDataURL(`${window.location.origin}/kader?token=${token}`,{width:260,margin:2}));setExpires(new Date(Date.now()+10*60_000).toLocaleTimeString('id-ID'))}catch(cause){setError(friendly(cause))}}
+  return <div className="live-qr-panel"><p>Tunjukkan QR ini kepada kader yang ditugaskan saat bertemu langsung. Berlaku satu kali selama 10 menit.</p><button type="button" className="secondary-button" onClick={()=>void issue()}>Tampilkan QR verifikasi</button>{image?<><img className="live-qr" src={image} alt="QR verifikasi sementara untuk kader"/><p>Berlaku hingga {expires}</p></>:null}{error?<Alert>{error}</Alert>:null}</div>
+}
+
+async function compressPhoto(file:File):Promise<string> {
+  const bitmap=await createImageBitmap(file);const scale=Math.min(1,720/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+  canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  for(const quality of [.72,.55,.4]){const image=canvas.toDataURL('image/webp',quality).split(',')[1];if(image.length<330000)return image}
+  throw new Error('Photo too large');
+}
+
+function IdentityScanner({refresh}:{refresh:()=>Promise<void>}) {
+  const [params,setParams]=useSearchParams();const [token,setToken]=useState(params.get('token')??'');
+  const [qrCase,setQrCase]=useState<QrCase|null>(null);const [name,setName]=useState('');const [guardian,setGuardian]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');
+  const [photo,setPhoto]=useState<File|null>(null);const [photoConsent,setPhotoConsent]=useState(false);const [ktpChecked,setKtpChecked]=useState(false);const [busy,setBusy]=useState(false);const [scanning,setScanning]=useState(false);const [message,setMessage]=useState('');
+  const scanner=useRef<Html5Qrcode|null>(null);
+  useEffect(()=>()=>{if(scanner.current?.isScanning)void scanner.current.stop().catch(()=>{})},[]);
+  function takeToken(value:string){try{const parsed=new URL(value);if(parsed.origin!==window.location.origin)throw Error('Other origin');value=parsed.searchParams.get('token')??''}catch{value=value.trim()};if(!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)){setMessage('QR tidak valid.');return}setToken(value);setParams({token:value});setMessage('')}
+  async function startScan(){setMessage('');try{const {Html5Qrcode}=await import('html5-qrcode');const instance=new Html5Qrcode('live-scanner');scanner.current=instance;setScanning(true);await instance.start({facingMode:'environment'},{fps:10,qrbox:220},value=>{takeToken(value);void instance.stop().then(()=>setScanning(false))},()=>{})}catch{setScanning(false);setMessage('Kamera belum tersedia. Anda dapat menempel tautan QR dari warga.')}}
+  async function preview(){setBusy(true);setMessage('');try{const rows=await rpc<QrCase[]>('preview_case_qr',{p_token:token});const item=rows[0];if(!item)throw Error('QR expired');setQrCase(item);setName(item.full_name);setGuardian(item.guardian_name??'');setPhone(item.contact_phone);setAddress(item.visit_address)}catch{setMessage('QR kedaluwarsa, sudah dipakai, atau bukan tugas Anda. Minta warga menampilkan QR baru.')}finally{setBusy(false)}}
+  async function confirm(event:FormEvent){event.preventDefault();if(!qrCase||!photo||!photoConsent||!ktpChecked)return;setBusy(true);setMessage('');try{const encoded=await compressPhoto(photo);const photoId=await rpc<string>('upload_identity_photo',{p_task_id:qrCase.task_id,p_mime_type:'image/webp',p_photo_base64:encoded});await rpc('confirm_case_identity',{p_token:token,p_photo_id:photoId,p_full_name:name.trim(),p_guardian_name:qrCase.person_type==='child'?guardian.trim():null,p_contact_phone:phone.trim(),p_visit_address:address.trim(),p_photo_consent:true,p_ktp_checked:true});await refresh();setQrCase(null);setPhoto(null);setPhotoConsent(false);setKtpChecked(false);setToken('');setParams({});setMessage('Identitas terkonfirmasi. Perubahan data tercatat untuk pemeriksaan tim.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
+  return <div className="surface form-panel live-scanner-panel"><h2>Verifikasi identitas warga</h2><p>Temui warga atau wali, periksa KTP secara langsung, lalu pindai QR pada akun warga. Jangan memotret KTP atau menyimpan NIK.</p>
+    <div id="live-scanner" className="live-scanner" aria-label="Pemindai QR menggunakan kamera"/>
+    {!scanning?<button type="button" className="secondary-button" onClick={()=>void startScan()}>Pindai QR dengan kamera</button>:<button type="button" className="secondary-button" onClick={()=>void scanner.current?.stop().then(()=>setScanning(false))}>Hentikan kamera</button>}
+    <label>Tautan atau kode QR warga<input value={token} onChange={e=>setToken(e.target.value)} placeholder="Tempel tautan QR jika kamera tidak tersedia"/></label><button type="button" className="secondary-button" disabled={!token||busy} onClick={()=>void preview()}>Buka data warga</button>
+    {qrCase?<form onSubmit={confirm}><p className="live-notice-preview">Cocokkan data berikut dengan warga dan KTP di hadapan Anda. Setiap perubahan akan dicatat.</p><label>Nama sesuai KTP<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
+      {qrCase.person_type==='child'?<label>Nama wali<input required minLength={2} maxLength={120} value={guardian} onChange={e=>setGuardian(e.target.value)}/></label>:null}
+      <label>Telepon<input type="tel" pattern="\+[1-9][0-9]{7,14}" required value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Alamat kunjungan<textarea required minLength={10} maxLength={500} value={address} onChange={e=>setAddress(e.target.value)}/></label>
+      <label>Foto bersama kader dan warga/wali<input type="file" accept="image/*" capture="environment" required onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label><p className="live-muted">Foto dikompresi dan disimpan secara privat bersama kasus hingga jadwal penghapusan.</p>
+      <label className="checkline"><input type="checkbox" required checked={ktpChecked} onChange={e=>setKtpChecked(e.target.checked)}/><span>Saya telah melihat KTP warga atau wali secara langsung dan mencocokkan identitasnya; NIK dan foto KTP tidak disimpan.</span></label>
+      <label className="checkline"><input type="checkbox" required checked={photoConsent} onChange={e=>setPhotoConsent(e.target.checked)}/><span>Saya telah meminta dan memperoleh persetujuan warga atau wali untuk foto bersama sebagai bukti verifikasi.</span></label>
+      <button type="submit" className="primary-button" disabled={!photo||!photoConsent||!ktpChecked||busy}>{busy?'Memverifikasi…':'Verifikasi identitas'}</button></form>:null}{message?<Alert>{message}</Alert>:null}</div>
+}
+
+function KaderPage({tasks,refresh}:{tasks:Task[];refresh:()=>Promise<void>}) {return <Page eyebrow="TUGAS KADER" title="Kunjungan saya"><IdentityScanner refresh={refresh}/>{tasks.length===0?<div className="surface information-card"><p>Belum ada tugas yang ditugaskan ke akun ini.</p></div>:<div className="case-list">{tasks.map(task=><TaskCard key={task.id} task={task}/>)}</div>}</Page>}
+function TaskCard({task}:{task:Task}) {
+  return <div className="surface form-panel"><div className="live-row"><div><span className="eyebrow">{task.area_code} · {task.due_on}</span><h2>Tugas kunjungan</h2></div><span className={`badge ${task.status==='completed'?'green':'blue'}`}>{task.status==='completed'?'Selesai':'Ditugaskan'}</span></div>
+    {task.status==='assigned'?<p className="live-note">Minta warga menunjukkan QR verifikasi, lalu pindai dengan bagian di atas saat bertemu langsung.</p>:<div className="live-note"><strong>Identitas dikonfirmasi</strong><p>{task.followup}</p></div>}
+  </div>;
+}
+
+function AdminPage({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {return <Page eyebrow="TIM DARABARU" title="Pemeriksaan pendaftaran"><div className="live-metrics"><div className="metric"><strong>{data.registrations.length}</strong><span>Pendaftaran</span></div><div className="metric"><strong>{data.registrations.filter(x=>x.status==='assigned').length}</strong><span>Dalam verifikasi</span></div><div className="metric"><strong>{data.tasks.filter(x=>x.status==='completed').length}</strong><span>Laporan kader</span></div></div>
+    <StaffManager kaders={data.kaders} candidates={data.candidates} refresh={refresh}/><div className="case-list">{data.registrations.map(item=><AdminCard key={item.id} item={item} tasks={data.tasks.filter(x=>x.registration_id===item.id)} kaders={data.kaders} refresh={refresh}/>)}</div>
+    {data.registrations.length===0?<div className="surface information-card"><p>Belum ada pendaftaran nyata.</p></div>:null}</Page>}
+function StaffManager({kaders,candidates,refresh}:{kaders:Kader[];candidates:Candidate[];refresh:()=>Promise<void>}) {const [email,setEmail]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
+  async function change(action:'grant'|'revoke'){if(!email.trim())return;setBusy(true);setMessage('');try{await rpc(action==='grant'?'grant_kader_by_email':'revoke_kader_by_email',{p_email:email.trim()});await refresh();setMessage(action==='grant'?'Peran kader diberikan.':'Peran kader dicabut.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
+  return <div className="surface form-panel live-staff"><h2>Pengangkatan kader</h2><p>{kaders.length} akun kader aktif. Pilih akun dengan email terverifikasi, lalu berikan atau cabut peran kader.</p><label>Pilih akun<select value={email} onChange={e=>setEmail(e.target.value)}><option value="">Pilih akun</option>{candidates.map(x=><option value={x.email} key={x.user_id}>{x.display_name} · {x.email} · {x.intent==='kader'?'calon kader':'warga'}{x.is_kader?' · kader aktif':''}</option>)}</select></label><div className="live-actions"><button className="secondary-button" disabled={busy||!email} onClick={()=>void change('grant')}>Angkat sebagai kader</button><button className="secondary-button" disabled={busy||!email} onClick={()=>{if(window.confirm('Cabut akses kader untuk akun ini?'))void change('revoke')}}>Cabut peran</button></div>{message?<Alert>{message}</Alert>:null}</div>
+}
+function AdminCard({item,tasks,kaders,refresh}:{item:Registration;tasks:Task[];kaders:Kader[];refresh:()=>Promise<void>}) {const [kader,setKader]=useState('');const [kind,setKind]=useState('visit');const [due,setDue]=useState('');const [note,setNote]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+  const [photo,setPhoto]=useState('');const [edits,setEdits]=useState<Array<{edited_at:string;before_values:Record<string,string>;after_values:Record<string,string>}>>([]);
+  async function evidence(){try{const [photos,history]=await Promise.all([rpc<Array<{mime_type:string;photo_base64:string}>>('get_identity_photo',{p_registration_id:item.id}),rpc<typeof edits>('list_case_edits',{p_registration_id:item.id})]);setPhoto(photos[0]?`data:${photos[0].mime_type};base64,${photos[0].photo_base64}`:'');setEdits(history)}catch(cause){setMessage(friendly(cause))}}
+  async function run(name:string,params:Record<string,unknown>,success:string){setBusy(true);setMessage('');try{await rpc(name,params);await refresh();setMessage(success)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
+  const open=tasks.find(x=>x.status==='assigned');const completed=tasks.some(x=>x.status==='completed');
+  return <div className="surface form-panel"><div className="live-row"><div><span className="eyebrow">{item.area_code} · {new Date(item.created_at).toLocaleDateString('id-ID')}</span><h2>{item.full_name}</h2></div><Status value={item.status}/></div><p>{item.person_type==='child'?`Anak · wali ${item.guardian_name} · `:''}{item.visit_address}</p><p>Telepon: <a href={`tel:${item.contact_phone}`}>{item.contact_phone}</a></p>
+    {tasks.map(task=><p className="live-note" key={task.id}>Tugas {task.kind} · {task.status} · {task.followup??'Belum ada laporan'}</p>)}
+    {item.identity_confirmed_at?<div className="live-evidence"><button type="button" className="secondary-button" onClick={()=>void evidence()}>Lihat foto dan jejak perbaikan</button>{photo?<img src={photo} alt="Foto bersama kader dan warga atau wali" className="live-proof-photo"/>:null}{edits.map((edit,index)=><div className="live-note" key={index}><strong>Perubahan kader · {new Date(edit.edited_at).toLocaleString('id-ID')}</strong>{Object.keys(edit.after_values).filter(field=>edit.before_values[field]!==edit.after_values[field]).map(field=><p key={field}>{field}: {edit.before_values[field]??'–'} → {edit.after_values[field]??'–'}</p>)}</div>)}</div>:null}
+    {item.status!=='verified'?<><div className="live-assign"><label>Kader<select value={kader} onChange={e=>setKader(e.target.value)}><option value="">Pilih kader</option>{kaders.map(x=><option key={x.user_id} value={x.user_id}>{x.display_name}</option>)}</select></label>
+      <label>Jenis tugas<select value={kind} onChange={e=>setKind(e.target.value)}><option value="visit">Kunjungan pendaftaran</option><option value="growth_followup">Tindak lanjut pertumbuhan</option><option value="pregnancy_followup">Tindak lanjut ibu hamil</option></select></label><label>Tanggal tugas<input type="date" value={due} onChange={e=>setDue(e.target.value)}/></label>
+      <button className="secondary-button" disabled={busy||!kader||!due} onClick={()=>void run(open?'reassign_kader_task':'assign_kader_task',open?{p_task_id:open.id,p_kader_user_id:kader,p_due_on:due}:{p_registration_id:item.id,p_kader_user_id:kader,p_kind:kind,p_due_on:due},open?'Tugas dialihkan.':'Kader ditugaskan.')}>{open?'Alihkan tugas':'Tugaskan kader'}</button></div>
+      <label>Alasan keputusan<textarea minLength={5} maxLength={500} value={note} onChange={e=>setNote(e.target.value)} rows={2}/></label><div className="live-actions"><button className="primary-button" disabled={busy||!completed||!item.identity_confirmed_at||note.trim().length<5} onClick={()=>void run('review_registration',{p_registration_id:item.id,p_status:'verified',p_note:note.trim()},'Pendaftaran terverifikasi.')}>Verifikasi akhir <CheckCircle2 size={17}/></button>
+      <button className="secondary-button" disabled={busy||note.trim().length<5} onClick={()=>void run('review_registration',{p_registration_id:item.id,p_status:'needs_correction',p_note:note.trim()},'Perbaikan diminta.')}>Perlu perbaikan</button></div></>:null}
+    {message?<Alert>{message}</Alert>:null}</div>;
+}
+
+function App(){const [session,setSession]=useState<Session|null>(null);const [authReady,setAuthReady]=useState(false);
+  useEffect(()=>{if(!client){setAuthReady(true);return}void client.auth.getSession().then(({data})=>{setSession(data.session);setAuthReady(true)});const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>setSession(next));return()=>subscription.unsubscribe()},[]);
+  const {data,loading,error,refresh}=useData(session);
+  if(!authReady)return <div className="live-loading">Memuat layanan…</div>;
+  return <BrowserRouter><Shell session={session} roles={data.roles}>{!client?<Alert>Konfigurasi Supabase publik belum tersedia.</Alert>:null}{error?<Alert>{error}</Alert>:null}{loading?<p className="live-loading">Memuat data…</p>:<Routes>
+    <Route path="/" element={<Navigate to="/warga" replace/>}/><Route path="/masuk" element={<AuthPage session={session}/>}/>
+    <Route path="/warga" element={<HomePage session={session} notice={data.notice}/>}/>
+    <Route path="/privasi" element={<PrivacyPage notice={data.notice}/>}/>
+    <Route path="/akun" element={session?<AccountPage refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
+    <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
+    <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)}/>:<Navigate to="/masuk" replace/>}/>
+    <Route path="/kader" element={session&&data.roles.includes('kader')?(data.staffVerified?<KaderPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>:<StaffVerificationRequired/>):<Navigate to="/warga" replace/>}/>
+    <Route path="/admin" element={session&&data.roles.includes('admin')?(data.staffVerified?<AdminPage data={data} refresh={refresh}/>:<StaffVerificationRequired/>):<Navigate to="/warga" replace/>}/>
+    <Route path="*" element={<Navigate to="/warga" replace/>}/>
+  </Routes>}</Shell></BrowserRouter>;
+}
+
+createRoot(document.getElementById('root')!).render(<App/>);
