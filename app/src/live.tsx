@@ -5,8 +5,8 @@ import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useN
 import {
   Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, BookOpen, Camera, Check, CheckCircle2,
   ClipboardCheck, ClipboardList, Copy, ExternalLink, Gift, Home, Info, KeyRound,
-  LogIn, LogOut, MapPin, Phone, QrCode, Share2, ShieldCheck, Sparkles, Trash2,
-  UserRound, UsersRound
+  LogIn, LogOut, MapPin, Phone, QrCode, Search, Share2, ShieldCheck, Sparkles, Trash2,
+  UserRound, UsersRound, X
 } from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
 import type {Html5Qrcode} from 'html5-qrcode';
@@ -1268,41 +1268,166 @@ function getFormVisualMeta(templateId: string) {
 function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[];submissions:KaderFormSubmission[]}) {
   const [params]=useSearchParams();
   const taskId=params.get('task');
+  const [searchQuery, setSearchQuery]=useState('');
+
+  const filteredTemplates = templates.filter(t => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase().trim();
+    return (
+      t.title.toLowerCase().includes(q) ||
+      t.agency.toLowerCase().includes(q) ||
+      t.description.toLowerCase().includes(q) ||
+      t.id.toLowerCase().includes(q)
+    );
+  });
+
   return <Page eyebrow="POSYANDU & LAYANAN WARGA" title="Formulir Kader">
-    <div className="kader-compact-header">
-      <div>
-        <span className="kader-form-agency-tag">KATALOG INSTRUMEN RESMI</span>
-        <h2 style={{margin:'2px 0 4px',fontSize:'1.15rem',fontWeight:800,color:'#0f172a'}}>Instrumen Pendataan & Verifikasi</h2>
-        <p style={{margin:0,fontSize:'0.82rem',color:'#64748b'}}>{templates.length} instrumen aktif siap digunakan untuk pencatatan warga di lapangan.</p>
-      </div>
+    {/* Bar Pencarian Cepat Pengganti Header Statis */}
+    <div style={{display:'flex', flexDirection:'column', gap:'10px', marginBottom:'16px'}}>
       {taskId ? (
-        <span className="badge blue" style={{display:'inline-flex',alignItems:'center',gap:'6px',fontSize:'0.78rem'}}>
-          <ClipboardCheck size={14}/> Mode Tautan Tugas: {taskId.slice(0,8)}
-        </span>
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '8px',
+          background: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          color: '#1d4ed8',
+          padding: '6px 14px',
+          borderRadius: '999px',
+          fontSize: '0.8rem',
+          fontWeight: 600,
+          width: 'fit-content'
+        }}>
+          <ClipboardCheck size={14}/> Mode Tautan Tugas: #{taskId.slice(0, 8)}
+        </div>
       ) : null}
+
+      <div style={{position:'relative', display:'flex', alignItems:'center', width:'100%'}}>
+        <Search size={18} style={{position:'absolute', left:'16px', color:'#64748b', pointerEvents:'none'}}/>
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          placeholder="Cari formulir posyandu, STBM, stunting, bansos..."
+          style={{
+            width: '100%',
+            padding: '12px 42px 12px 44px',
+            borderRadius: '14px',
+            border: '1.5px solid #cbd5e1',
+            background: '#ffffff',
+            fontSize: '0.95rem',
+            color: '#0f172a',
+            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+            outline: 'none',
+            transition: 'border-color 0.2s, box-shadow 0.2s'
+          }}
+          onFocus={e => {
+            e.currentTarget.style.borderColor = '#0052cc';
+            e.currentTarget.style.boxShadow = '0 0 0 3px rgba(0, 82, 204, 0.12)';
+          }}
+          onBlur={e => {
+            e.currentTarget.style.borderColor = '#cbd5e1';
+            e.currentTarget.style.boxShadow = '0 2px 8px rgba(15, 23, 42, 0.04)';
+          }}
+        />
+        {searchQuery ? (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            style={{
+              position: 'absolute',
+              right: '12px',
+              background: '#f1f5f9',
+              border: 'none',
+              borderRadius: '50%',
+              width: '24px',
+              height: '24px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              color: '#64748b'
+            }}
+            title="Hapus pencarian"
+          >
+            <X size={14}/>
+          </button>
+        ) : null}
+      </div>
+
+      {/* Chip Kategori Filter Cepat */}
+      <div style={{display:'flex', gap:'8px', overflowX:'auto', paddingBottom:'2px', scrollbarWidth:'none'}}>
+        {[
+          {label: 'Semua', query: ''},
+          {label: 'ILP / Posyandu', query: 'ilp'},
+          {label: 'STBM Sanitasi', query: 'stbm'},
+          {label: 'Stunting TPK', query: 'stunting'},
+          {label: 'Bansos DTKS', query: 'bansos'},
+          {label: 'Bedah Rumah', query: 'bedah'}
+        ].map(chip => {
+          const active = (chip.query === '' && searchQuery === '') || (chip.query !== '' && searchQuery.toLowerCase() === chip.query);
+          return (
+            <button
+              key={chip.label}
+              type="button"
+              onClick={() => setSearchQuery(chip.query)}
+              style={{
+                padding: '5px 12px',
+                borderRadius: '999px',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                cursor: 'pointer',
+                border: active ? '1px solid #0052cc' : '1px solid #e2e8f0',
+                background: active ? '#0052cc' : '#ffffff',
+                color: active ? '#ffffff' : '#475569',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
 
-    <div className="kader-form-compact-list">
-      {templates.map(t => {
-        const { icon: FormIcon, pillClass } = getFormVisualMeta(t.id);
-        const targetUrl = `/kader/formulir/${t.id}${taskId ? `?task=${taskId}` : ''}`;
-        return (
-          <Link to={targetUrl} key={t.id} className="kader-form-item-card">
-            <div className={`kader-form-icon-pill ${pillClass}`}>
-              <FormIcon size={22}/>
-            </div>
-            <div className="kader-form-info">
-              <span className="kader-form-agency-tag">{t.agency}</span>
-              <h3 className="kader-form-title-compact">{t.title}</h3>
-              <p className="kader-form-desc-compact" title={t.description}>{t.description}</p>
-            </div>
-            <span className="kader-form-action-btn">
-              Isi <ArrowRight size={13}/>
-            </span>
-          </Link>
-        );
-      })}
-    </div>
+    {filteredTemplates.length === 0 ? (
+      <div className="surface information-card" style={{textAlign:'center', padding:'2rem 1rem'}}>
+        <p style={{margin:'0 0 0.5rem', color:'#64748b'}}>
+          Tidak ada formulir yang cocok dengan kata kunci <strong>"{searchQuery}"</strong>.
+        </p>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => setSearchQuery('')}
+          style={{fontSize:'0.82rem'}}
+        >
+          Tampilkan Semua Formulir
+        </button>
+      </div>
+    ) : (
+      <div className="kader-form-compact-list">
+        {filteredTemplates.map(t => {
+          const { icon: FormIcon, pillClass } = getFormVisualMeta(t.id);
+          const targetUrl = `/kader/formulir/${t.id}${taskId ? `?task=${taskId}` : ''}`;
+          return (
+            <Link to={targetUrl} key={t.id} className="kader-form-item-card">
+              <div className={`kader-form-icon-pill ${pillClass}`}>
+                <FormIcon size={22}/>
+              </div>
+              <div className="kader-form-info">
+                <span className="kader-form-agency-tag">{t.agency}</span>
+                <h3 className="kader-form-title-compact">{t.title}</h3>
+                <p className="kader-form-desc-compact" title={t.description}>{t.description}</p>
+              </div>
+              <span className="kader-form-action-btn">
+                Isi <ArrowRight size={13}/>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    )}
 
     {submissions.length>0?<><div className="section-heading" style={{marginTop:'2rem'}}><h2>Riwayat Laporan Kader Terkini</h2></div><div className="case-list">{submissions.map(sub=><div className="surface status-card" key={sub.id}>
       <div className="kader-sub-row">
