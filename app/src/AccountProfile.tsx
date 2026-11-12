@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
 import {
   Camera, Check, CheckCircle2, ChevronRight, Image as ImageIcon,
-  Mail, MapPin, Phone, ShieldCheck, Sparkles, Trash2, User, UserRound
+  Mail, MapPin, MessageSquare, Phone, ShieldCheck, Sparkles, Trash2, User, UserRound
 } from 'lucide-react';
 import './AccountProfile.css';
 
@@ -18,7 +18,7 @@ const STATUS_PRESETS = [
   '👶 Pendamping Balita & Ibu Hamil',
   '🏡 Melayani Warga Cipondoh Indah',
   '✨ Siap melayani warga di Posyandu',
-  '💬 Hubungi via WhatsApp untuk konsultasi',
+  '💬 Siap dihubungi untuk konsultasi',
   'Ada'
 ];
 
@@ -43,6 +43,17 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
       if (meta.avatar_url) setAvatarUrl(meta.avatar_url);
     }
   }, [session]);
+
+  // Clean phone number to WhatsApp link format (628...)
+  const getWaLink = (raw: string) => {
+    let clean = raw.replace(/\D/g, '');
+    if (clean.startsWith('0')) {
+      clean = '62' + clean.slice(1);
+    } else if (!clean.startsWith('62') && clean.length > 8) {
+      clean = '62' + clean;
+    }
+    return `https://wa.me/${clean}`;
+  };
 
   // Compress photo via HTML Canvas to lightweight base64 (< 60KB)
   const processImageFile = (file: File) => {
@@ -116,7 +127,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
       });
 
       await refresh();
-      setToast('Profil WhatsApp dan foto akun Anda berhasil diperbarui!');
+      setToast('Profil dan foto akun Anda berhasil diperbarui!');
       setTimeout(() => setToast(''), 4000);
     } catch (err) {
       alert(friendlyError(err));
@@ -140,47 +151,47 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
   };
 
   return (
-    <div className="wa-profile-card">
+    <div className="profile-settings-card">
       {toast ? (
-        <div className="wa-toast">
+        <div className="profile-toast-alert">
           <CheckCircle2 size={18} />
           <span>{toast}</span>
         </div>
       ) : null}
 
       <form onSubmit={handleSaveProfile}>
-        {/* WhatsApp Avatar with Camera Button */}
-        <div className="wa-avatar-container">
+        {/* Avatar with Camera Button */}
+        <div className="profile-avatar-container">
           <div
-            className="wa-avatar-wrapper"
+            className="profile-avatar-wrapper"
             onClick={() => fileInputRef.current?.click()}
             title="Klik untuk mengubah foto profil"
           >
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Foto Profil" className="wa-avatar-img" />
+              <img src={avatarUrl} alt="Foto Profil" className="profile-avatar-img" />
             ) : (
-              <div className="wa-avatar-placeholder">{getInitials()}</div>
+              <div className="profile-avatar-placeholder">{getInitials()}</div>
             )}
-            <div className="wa-avatar-camera-btn">
-              <Camera size={18} />
+            <div className="profile-avatar-camera-btn">
+              <Camera size={16} />
             </div>
           </div>
 
-          <div className="wa-avatar-hint">
-            Ketuk foto untuk mengganti foto profil WhatsApp Anda.
+          <div className="profile-avatar-hint">
+            Ketuk foto untuk memperbarui foto profil Anda.
           </div>
 
-          <div className="wa-avatar-actions">
+          <div className="profile-avatar-actions">
             <button
               type="button"
-              className="wa-avatar-action-btn"
+              className="profile-avatar-pill-btn"
               onClick={() => cameraInputRef.current?.click()}
             >
               <Camera size={13} /> Kamera
             </button>
             <button
               type="button"
-              className="wa-avatar-action-btn"
+              className="profile-avatar-pill-btn"
               onClick={() => fileInputRef.current?.click()}
             >
               <ImageIcon size={13} /> Galeri
@@ -188,7 +199,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
             {avatarUrl ? (
               <button
                 type="button"
-                className="wa-avatar-action-btn danger"
+                className="profile-avatar-pill-btn danger"
                 onClick={removeAvatar}
               >
                 <Trash2 size={13} /> Hapus
@@ -215,71 +226,76 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
         </div>
 
         {/* Profile Fields */}
-        <div className="wa-form-section">
+        <div className="profile-form-body">
           {/* Field 1: Nama Lengkap */}
-          <div className="wa-field-group">
-            <label className="wa-field-header">
-              <UserRound size={15} /> Nama Lengkap Anda
+          <div className="profile-field">
+            <label className="profile-label">
+              Nama Lengkap
             </label>
-            <div className="wa-input-container">
-              <User size={18} className="wa-input-icon" />
-              <input
-                type="text"
-                required
-                className="wa-text-input"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Contoh: Astree Susanti / Ruslan"
-              />
-            </div>
-            <p className="wa-field-help">
-              Nama ini akan ditampilkan pada laporan posyandu, daftar kader, dan dilihat oleh warga.
+            <input
+              type="text"
+              required
+              className="profile-input"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Contoh: Astree Susanti / Ruslan"
+            />
+            <p className="profile-help-text">
+              Nama ini akan ditampilkan pada laporan posyandu dan dapat dilihat oleh rekan kader maupun warga.
             </p>
           </div>
 
-          {/* Field 2: Nomor WhatsApp */}
-          <div className="wa-field-group">
-            <label className="wa-field-header">
-              <Phone size={15} /> Nomor Telepon / WhatsApp
+          {/* Field 2: Nomor Telepon / WhatsApp */}
+          <div className="profile-field">
+            <label className="profile-label">
+              Nomor Telepon / WhatsApp
             </label>
-            <div className="wa-input-container">
-              <Phone size={18} className="wa-input-icon" />
+            <div className="profile-phone-row">
               <input
                 type="tel"
                 required
-                className="wa-text-input"
+                className="profile-input"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="082137060105"
               />
+              {phone.trim().length >= 8 ? (
+                <a
+                  href={getWaLink(phone)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="profile-wa-chat-btn"
+                  title="Buka Chat WhatsApp ke nomor ini"
+                >
+                  <MessageSquare size={16} />
+                  <span>Chat WhatsApp</span>
+                </a>
+              ) : null}
             </div>
-            <p className="wa-field-help">
-              Nomor aktif WhatsApp Anda untuk koordinasi posyandu dan notifikasi layanan.
+            <p className="profile-help-text">
+              Nomor aktif WhatsApp Anda untuk koordinasi posyandu dan komunikasi layanan warga.
             </p>
           </div>
 
-          {/* Field 3: Info / Status (Bio WhatsApp) */}
-          <div className="wa-field-group">
-            <label className="wa-field-header">
-              <Sparkles size={15} /> Info / Status WhatsApp
+          {/* Field 3: Info & Bio Profil */}
+          <div className="profile-field">
+            <label className="profile-label">
+              Info &amp; Bio Profil
             </label>
-            <div className="wa-input-container">
-              <Sparkles size={18} className="wa-input-icon" />
-              <input
-                type="text"
-                maxLength={100}
-                className="wa-text-input"
-                value={about}
-                onChange={(e) => setAbout(e.target.value)}
-                placeholder="Status singkat Anda…"
-              />
-            </div>
-            <div className="wa-status-chips">
+            <input
+              type="text"
+              maxLength={100}
+              className="profile-input"
+              value={about}
+              onChange={(e) => setAbout(e.target.value)}
+              placeholder="Status singkat profil Anda…"
+            />
+            <div className="profile-chips-wrap">
               {STATUS_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
-                  className={`wa-chip ${about === preset ? 'active' : ''}`}
+                  className={`profile-chip-btn ${about === preset ? 'active' : ''}`}
                   onClick={() => setAbout(preset)}
                 >
                   {preset}
@@ -289,38 +305,31 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
           </div>
 
           {/* Field 4: Wilayah Penugasan Posyandu */}
-          <div className="wa-org-badge">
-            <div className="wa-org-header">
-              <span className="wa-org-title">
-                <MapPin size={14} /> Posyandu &amp; Wilayah Tugas
-              </span>
-              <span className="wa-org-tag">Kader Resmi</span>
+          <div className="profile-posyandu-dock">
+            <div className="profile-posyandu-dock-top">
+              <span className="profile-posyandu-tag">Kader Resmi</span>
             </div>
             <strong>Posyandu Kasih Ibu RW 07</strong>
             <p>Kelurahan Cipondoh Indah · Kecamatan Cipondoh · Kota Tangerang</p>
           </div>
 
           {/* Field 5: Email Terdaftar */}
-          <div className="wa-field-group">
-            <label className="wa-field-header">
-              <Mail size={15} /> Email Akun Terdaftar
+          <div className="profile-field">
+            <label className="profile-label">
+              Email Akun Terdaftar
             </label>
-            <div className="wa-input-container">
-              <Mail size={18} className="wa-input-icon" />
-              <input
-                type="email"
-                readOnly
-                disabled
-                className="wa-text-input"
-                value={session?.user.email || ''}
-                style={{background: '#f8fafc', color: '#64748b'}}
-              />
-            </div>
-            <p className="wa-field-help">Email akun login Anda di DaraBaru.</p>
+            <input
+              type="email"
+              readOnly
+              disabled
+              className="profile-input"
+              value={session?.user.email || ''}
+            />
+            <p className="profile-help-text">Email akun yang digunakan untuk masuk ke DaraBaru.</p>
           </div>
 
-          <button type="submit" className="wa-save-btn" disabled={busy}>
-            {busy ? 'Menyimpan Profil…' : 'Simpan Profil & Foto WhatsApp'}
+          <button type="submit" className="profile-submit-btn" disabled={busy}>
+            {busy ? 'Menyimpan Profil…' : 'Simpan Perubahan Profil'}
           </button>
         </div>
       </form>

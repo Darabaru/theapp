@@ -500,25 +500,41 @@ function AccountPage({session,refresh}:{session:Session|null;refresh:()=>Promise
   async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   return <Page eyebrow="Profil Akun" title="Akun saya">
     <AccountProfile session={session} client={client} refresh={refresh} friendlyError={friendly}/>
-    <AccountIntro/>
-    <div>
-      <SettingsSection title="Kata sandi" description="Perbarui kata sandi akun">
-        <div className="surface form-panel">
-          <form onSubmit={changePassword}>
-            <label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
-            <button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button>
-          </form>
+
+    <div className="surface form-panel" style={{borderRadius: '24px', padding: '1.75rem', marginTop: '1.5rem'}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1.25rem'}}>
+        <div style={{width: '36px', height: '36px', borderRadius: '10px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+          <ShieldCheck size={20} />
         </div>
-      </SettingsSection>
-      <SettingsSection title="Verifikasi dua langkah" description={aal==='aal2'?'Aktif untuk sesi ini':'Lindungi akses dengan autentikator'}>
-        <div className="surface form-panel">
-          <p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
-          {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
-          {qr?<><p>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda (Google Authenticator / Authy).</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
-          {(factorId||verifiedFactor)&&aal!=='aal2'?<div><label>Kode enam digit<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/></label><button className="primary-button" disabled={busy||code.length!==6} onClick={()=>void verify()}>Verifikasi kode</button></div>:null}
+        <div>
+          <h3 style={{margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a'}}>Keamanan &amp; Akses Akun</h3>
+          <p style={{margin: 0, fontSize: '0.82rem', color: '#64748b'}}>Kelola kata sandi dan proteksi autentikator dua langkah.</p>
         </div>
-      </SettingsSection>
+      </div>
+
+      <div style={{display: 'flex', flexDirection: 'column', gap: '0.75rem'}}>
+        <SettingsSection title="Kata sandi" description="Perbarui kata sandi akun">
+          <div className="surface form-panel" style={{border: 'none', background: 'transparent', padding: '0.5rem 0 0'}}>
+            <form onSubmit={changePassword}>
+              <label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 12 karakter"/></label>
+              <button className="primary-button" disabled={busy} type="submit" style={{marginTop: '0.5rem'}}>Simpan kata sandi baru</button>
+            </form>
+          </div>
+        </SettingsSection>
+
+        <SettingsSection title="Verifikasi dua langkah (2FA)" description={aal==='aal2'?'Aktif untuk sesi ini':'Lindungi akses dengan autentikator'}>
+          <div className="surface form-panel" style={{border: 'none', background: 'transparent', padding: '0.5rem 0 0'}}>
+            <p style={{fontSize: '0.85rem', color: '#475569', marginBottom: '0.75rem'}}>
+              Status sesi saat ini: <strong style={{color: aal==='aal2' ? '#16a34a' : '#d97706'}}>{aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</strong>
+            </p>
+            {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
+            {qr?<><p style={{fontSize: '0.82rem', color: '#64748b'}}>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda (Google Authenticator / Authy).</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
+            {(factorId||verifiedFactor)&&aal!=='aal2'?<div style={{marginTop: '0.75rem'}}><label>Kode enam digit<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value)} placeholder="123456"/></label><button className="primary-button" disabled={busy||code.length!==6} onClick={()=>void verify()} style={{marginTop: '0.5rem'}}>Verifikasi kode</button></div>:null}
+          </div>
+        </SettingsSection>
+      </div>
     </div>
+
     {message?<Alert>{message}</Alert>:null}
   </Page>;
 }
