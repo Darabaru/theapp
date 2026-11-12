@@ -4,8 +4,8 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, BookOpen, Camera, Check, CheckCircle2,
-  ClipboardCheck, ClipboardList, Copy, ExternalLink, Gift, Home, Info, KeyRound,
-  LogIn, LogOut, MapPin, Phone, QrCode, Search, Share2, ShieldCheck, Sparkles, Trash2,
+  ClipboardCheck, ClipboardList, Copy, ExternalLink, Gift, Home, Image as ImageIcon, Info, KeyRound,
+  LogIn, LogOut, MapPin, Phone, Plus, QrCode, Search, Share2, ShieldCheck, Sparkles, Trash2,
   UserRound, UsersRound, X
 } from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
@@ -1055,11 +1055,31 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
           </div>
 
           <div style={{marginBottom: '1.25rem'}}>
-            <label style={{fontSize: '0.85rem', fontWeight: 600, color: '#475569'}}>
+            <label style={{fontSize: '0.85rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '8px'}}>
               Foto Bukti Bersama Warga (Opsional)
-              <input type="file" accept="image/*" capture="environment" onChange={e => setPhoto(e.target.files?.[0] ?? null)}/>
             </label>
-            <span style={{fontSize: '0.78rem', color: '#94a3b8', display: 'block', marginTop: '2px'}}>
+            {photo ? (
+              <div className="apple-photo-strip">
+                <div className="apple-squircle-thumb">
+                  <img src={URL.createObjectURL(photo)} alt="Foto Warga" />
+                  <button type="button" className="apple-thumb-delete-btn" onClick={() => setPhoto(null)} title="Hapus foto">
+                    <X size={12} strokeWidth={2.5}/>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            <div className="apple-upload-toolbar">
+              <label className="apple-tool-btn" title="Ambil foto dari perangkat">
+                <Plus size={18} strokeWidth={2.2}/>
+                <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={e => setPhoto(e.target.files?.[0] ?? null)}/>
+              </label>
+              <label className="apple-tool-chip">
+                <Camera size={16} strokeWidth={2}/>
+                <span>{photo ? 'Ganti Foto' : 'Ambil Foto Bersama'}</span>
+                <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={e => setPhoto(e.target.files?.[0] ?? null)}/>
+              </label>
+            </div>
+            <span style={{fontSize: '0.78rem', color: '#94a3b8', display: 'block', marginTop: '6px'}}>
               Foto dikompresi otomatis & disimpan secara aman sebagai bukti kunjungan kader.
             </span>
           </div>
@@ -1700,45 +1720,71 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
 
       {template.schema_json.sections.map((sec,sIdx)=><div key={sIdx} className="live-notice-preview"><h3>{sec.title}</h3>{sec.fields.map(f=><label key={f.key}>{f.label}<select required value={answers[f.key]||''} onChange={e=>setAnswers(prev=>({...prev,[f.key]:e.target.value}))}><option value="">Pilih opsi</option>{f.options.map(opt=><option key={opt} value={opt}>{opt}</option>)}</select></label>)}</div>)}
 
-      <div className="kader-evidence-box">
-        <div className="kader-evidence-header">
-          <h4><Camera size={18}/> Foto Bukti Lapangan & Geotag GPS</h4>
-        </div>
-        <p className="kader-evidence-instruction">{getFormEvidenceGuideline(template.id)}</p>
+      <div className="apple-evidence-card">
+        <h4><Camera size={18}/> Foto Bukti Lapangan</h4>
+        <p className="apple-evidence-guideline">{getFormEvidenceGuideline(template.id)}</p>
 
-        <div className="kader-photo-actions">
-          <label className="kader-file-btn">
-            <Camera size={16}/> {photoBase64 ? 'Ganti Foto Bukti' : 'Ambil / Unggah Foto Bukti'}
-            <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handlePhotoFile} disabled={compressing}/>
-          </label>
-          {compressing ? <span style={{fontSize:'0.82rem',color:'#64748b'}}>Mengompres foto…</span> : null}
-        </div>
-
+        {/* Squircle Photo Thumbnail Strip (Identik Gambar 2) */}
         {photoBase64 ? (
-          <div className="kader-photo-preview-wrap">
-            <img src={`data:${photoMime};base64,${photoBase64}`} alt="Bukti Foto Lapangan"/>
-            <div className="kader-photo-preview-meta">
-              <span>Ukuran optimal: {photoSizeKb} KB</span>
-              <button type="button" className="kader-photo-remove-btn" onClick={() => { setPhotoBase64(''); setPhotoSizeKb(0); }}>
-                <Trash2 size={14}/> Hapus
+          <div className="apple-photo-strip">
+            <div className="apple-squircle-thumb">
+              <img src={`data:${photoMime};base64,${photoBase64}`} alt="Bukti Foto Lapangan"/>
+              <button
+                type="button"
+                className="apple-thumb-delete-btn"
+                onClick={() => { setPhotoBase64(''); setPhotoSizeKb(0); }}
+                title="Hapus foto"
+              >
+                <X size={12} strokeWidth={2.5}/>
               </button>
+              <span className="apple-thumb-badge">{photoSizeKb} KB</span>
             </div>
           </div>
         ) : null}
 
-        <div style={{marginTop:'12px'}}>
+        {/* Floating Upload Toolbar (Identik Gambar 2) */}
+        <div className="apple-upload-toolbar">
+          <label className="apple-tool-btn" title="Pilih foto dari perangkat">
+            <Plus size={18} strokeWidth={2.2}/>
+            <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handlePhotoFile} disabled={compressing}/>
+          </label>
+
+          <label className="apple-tool-chip">
+            <ImageIcon size={16} strokeWidth={2}/>
+            <span>{photoBase64 ? 'Ganti Foto' : 'Unggah Foto'}</span>
+            <input type="file" accept="image/*" style={{display:'none'}} onChange={handlePhotoFile} disabled={compressing}/>
+          </label>
+
+          <label className="apple-tool-chip">
+            <Camera size={16} strokeWidth={2}/>
+            <span>Kamera</span>
+            <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handlePhotoFile} disabled={compressing}/>
+          </label>
+
           {gpsStatus === 'ready' && gpsCoords ? (
-            <div className="kader-gps-badge ready">
-              <MapPin size={14}/> Geotag tersemat: {gpsCoords.lat}, {gpsCoords.lng} (Akurasi: ±{gpsCoords.accuracy}m)
+            <div className="apple-tool-chip gps ready" title={`Koordinat: ${gpsCoords.lat}, ${gpsCoords.lng} (Akurasi: ±${gpsCoords.accuracy}m)`}>
+              <MapPin size={14} strokeWidth={2.2}/>
+              <span>Geotag Aktif</span>
             </div>
           ) : gpsStatus === 'locating' ? (
-            <div className="kader-gps-badge">
-              <MapPin size={14}/> Mengunci koordinat GPS perangkat…
+            <div className="apple-tool-chip gps locating">
+              <MapPin size={14}/>
+              <span>Kunci GPS…</span>
             </div>
           ) : gpsStatus === 'denied' ? (
-            <div className="kader-gps-badge denied">
-              <MapPin size={14}/> Izin GPS tidak aktif / ditolak (Formulir tetap dapat disimpan). <button type="button" onClick={requestGps} style={{background:'none',border:'none',color:'inherit',textDecoration:'underline',cursor:'pointer',fontSize:'inherit',marginLeft:'4px'}}>Coba lagi</button>
+            <div className="apple-tool-chip gps denied" onClick={requestGps} style={{cursor:'pointer'}} title="Izin GPS belum aktif. Klik untuk mencoba lagi.">
+              <MapPin size={14}/>
+              <span>GPS Nonaktif</span>
             </div>
+          ) : (
+            <div className="apple-tool-chip gps" onClick={requestGps} style={{cursor:'pointer'}}>
+              <MapPin size={14}/>
+              <span>Kunci GPS</span>
+            </div>
+          )}
+
+          {compressing ? (
+            <span style={{fontSize:'0.8rem', color:'#64748b', padding:'0 6px', fontWeight:500}}>Mengompres foto…</span>
           ) : null}
         </div>
       </div>
