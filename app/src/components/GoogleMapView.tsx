@@ -75,7 +75,7 @@ export function GoogleMapView({
         streetViewControl: false,
         mapTypeControl: false,
         fullscreenControl: false,
-        gestureHandling: interactive ? 'greedy' : 'none'
+        gestureHandling: interactive ? 'cooperative' : 'none'
       });
 
       // Main pin marker

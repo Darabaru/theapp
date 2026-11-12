@@ -39,12 +39,13 @@
   --shadow-glow: 0 4px 14px rgba(0, 82, 204, 0.28);
 }
 
-/* Global Stability & Anti-Zoom Specifications */
+/* Global Stability, Anti-Zoom & Native Smooth Touch Scrolling */
 html {
-  touch-action: pan-x pan-y;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overflow-x: hidden;
+  overflow-y: auto;
+  min-height: 100%;
 }
 
 body {
@@ -55,9 +56,10 @@ body {
   -moz-osx-font-smoothing: grayscale !important;
   letter-spacing: -0.012em;
   line-height: 1.5;
-  touch-action: pan-x pan-y;
-  overscroll-behavior-y: none;
   overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch; /* Momentum inertial scrolling for iPadOS & iOS */
+  min-height: 100%;
 }
 
 /* Prevent double-tap to zoom on interactive elements */
@@ -565,11 +567,12 @@ a.secondary-button {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  min-height: 100vh !important;
+  min-height: 100% !important;
   width: 100% !important;
-  background-color: #f1f5f9 !important; /* Elegant subtle desktop background */
+  background-color: #f1f5f9 !important; /* Elegant subtle desktop & tablet background */
   margin: 0 !important;
   padding: 0 !important;
+  overflow: visible !important;
 }
 
 .kader-pwa-shell .pilot-sidebar {
@@ -579,7 +582,7 @@ a.secondary-button {
 .kader-pwa-shell .pilot-workspace {
   width: 100% !important;
   max-width: 600px !important;
-  min-height: 100vh !important;
+  min-height: 100% !important;
   background: #ffffff !important;
   border-left: 1px solid #e2e8f0 !important;
   border-right: 1px solid #e2e8f0 !important;
@@ -588,6 +591,13 @@ a.secondary-button {
   flex-direction: column !important;
   position: relative !important;
   margin: 0 auto !important;
+  overflow: visible !important;
+}
+
+.kader-pwa-shell main#content {
+  width: 100% !important;
+  flex: 1 0 auto !important;
+  overflow: visible !important;
 }
 
 .kader-pwa-shell .pilot-topbar {
@@ -615,7 +625,7 @@ a.secondary-button {
 
 .kader-pwa-shell .pilot-page,
 .kader-pwa-shell .home-wrap {
-  padding: 20px clamp(16px, 3.5vw, 24px) 120px !important;
+  padding: 20px clamp(16px, 3.5vw, 24px) 130px !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 !important;
@@ -636,7 +646,7 @@ a.secondary-button {
 .kader-pwa-shell .pilot-bottom {
   display: flex !important;
   position: fixed !important;
-  z-index: 50 !important;
+  z-index: 9999 !important; /* Always pinned on top of any cards/maps/content */
   bottom: 0 !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
