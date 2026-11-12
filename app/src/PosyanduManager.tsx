@@ -7,6 +7,7 @@ import {
   Printer, Send, Users, Edit3, Trash2, Plus, MessageCircle, AlertCircle,
   Building2, Save, FileText, Check
 } from 'lucide-react';
+import { GoogleMapView } from './components/GoogleMapView';
 import './PosyanduManager.css';
 
 interface PosyanduUnit {
@@ -360,46 +361,19 @@ export function PosyanduManager({
           </div>
         </div>
 
-        {/* Right: Peta Lokasi Minimap dengan Pin Merah */}
-        <a
-          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${posyandu?.name || 'Posyandu Kasih Ibu'}, Cipondoh Indah, Kota Tangerang`)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="place-map-card"
-          title="Buka Peta Google Maps"
-        >
-          {/* Stylized vector map pattern */}
-          <div style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'radial-gradient(circle at 50% 50%, #e0f2fe 0%, #cbd5e1 100%)',
-            opacity: 0.8
-          }} />
-
-          {/* SVG Map Streets */}
-          <svg
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.4 }}
-            viewBox="0 0 200 150"
-            fill="none"
-            stroke="#94a3b8"
-            strokeWidth="3"
-          >
-            <line x1="0" y1="40" x2="200" y2="40" />
-            <line x1="0" y1="110" x2="200" y2="110" />
-            <line x1="70" y1="0" x2="70" y2="150" strokeWidth="4" stroke="#64748b" />
-            <line x1="140" y1="0" x2="140" y2="150" />
-            <circle cx="70" cy="75" r="30" stroke="#cbd5e1" strokeDasharray="3 3" />
-          </svg>
-
-          {/* Red Pin Marker */}
-          <div className="place-pin-marker">
-            <MapPin size={34} style={{ color: '#ef4444', fill: '#ef4444' }} />
-          </div>
-
-          <div className="place-map-hint">
-            Lihat di Peta
-          </div>
-        </a>
+        {/* Right: Peta Lokasi Google Maps Interaktif */}
+        <div className="place-map-card" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}>
+          <GoogleMapView
+            lat={-6.185265}
+            lng={106.678120}
+            zoom={16}
+            title={posyandu?.name || 'Posyandu Kasih Ibu RW 07'}
+            subtitle="Balai Warga RW 07 Cipondoh Indah"
+            interactive={true}
+            showDirectionsBtn={true}
+            height="100%"
+          />
+        </div>
       </div>
 
       {/* 3. IDENTITY HEADER */}
@@ -590,12 +564,16 @@ export function PosyanduManager({
                 RW {posyandu?.rw || '07'} / RT {posyandu?.rt || '08'} • Kel. {posyandu?.subdistrict || 'Cipondoh Indah'}, Kec. {posyandu?.district || 'Cipondoh'}, Kota Tangerang 15148
               </div>
             </div>
-            {/* Small Map Thumbnail */}
-            <div className="place-detail-map-thumb">
-              <img
-                src="/assets/monas-hero.png"
-                alt="Peta"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            {/* Small Interactive Google Map Thumbnail */}
+            <div className="place-detail-map-thumb" style={{ overflow: 'hidden', padding: 0, position: 'relative' }}>
+              <GoogleMapView
+                lat={-6.185265}
+                lng={106.678120}
+                zoom={15}
+                title={posyandu?.name || 'Posyandu Kasih Ibu RW 07'}
+                interactive={false}
+                showDirectionsBtn={false}
+                height="100%"
               />
             </div>
           </div>

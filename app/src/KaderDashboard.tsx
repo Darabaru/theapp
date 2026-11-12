@@ -4,8 +4,9 @@ import type { Session } from '@supabase/supabase-js';
 import {
   Users, ClipboardCheck, CheckCircle2, QrCode, FileText, Calendar,
   Star, LayoutGrid, Megaphone, Heart, Home, BarChart3, MessageSquare,
-  ChevronRight, ArrowRight, MapPin, Check, Sparkles
+  ChevronRight, ArrowRight, MapPin, Check, Sparkles, Navigation
 } from 'lucide-react';
+import { GoogleMapView } from './components/GoogleMapView';
 import './KaderDashboard.css';
 
 interface Task {
@@ -237,6 +238,68 @@ export function KaderDashboard({
 
           <ChevronRight size={18} style={{ color: '#94a3b8', flexShrink: 0 }} />
         </Link>
+      </div>
+
+      {/* 4B. SECTION: PETA WILAYAH & RUTE KUNJUNGAN (GOOGLE MAPS) */}
+      <div className="kader-section">
+        <div className="kader-section-header">
+          <h2 className="kader-section-title">
+            <MapPin size={18} style={{ color: '#0b4ec8' }} />
+            <span>Peta Rute Kunjungan Kader (RW 07)</span>
+          </h2>
+          <a
+            href="https://www.google.com/maps/dir/?api=1&destination=-6.185265,106.678120"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="kader-section-link"
+          >
+            Navigasi Rute <Navigation size={13} style={{ marginLeft: '2px' }} />
+          </a>
+        </div>
+
+        <div style={{
+          background: '#ffffff',
+          borderRadius: '16px',
+          overflow: 'hidden',
+          border: '1px solid #e2e8f0',
+          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)'
+        }}>
+          <GoogleMapView
+            lat={-6.185265}
+            lng={106.678120}
+            zoom={16}
+            height={195}
+            title="Posyandu Kasih Ibu RW 07"
+            subtitle="Wilayah Tugas Kader RW 07 Cipondoh Indah"
+            interactive={true}
+            showDirectionsBtn={true}
+            markers={[
+              { lat: -6.1856, lng: 106.6784, title: 'RT 08 - Balita Ahmad', category: 'balita' },
+              { lat: -6.1848, lng: 106.6775, title: 'RT 05 - Ibu Siti (Bumil)', category: 'bumil' },
+              { lat: -6.1862, lng: 106.6790, title: 'RT 02 - Bpk. Subur (Lansia)', category: 'lansia' }
+            ]}
+          />
+          <div style={{
+            padding: '10px 14px',
+            background: '#f8fafc',
+            borderTop: '1px solid #f1f5f9',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '0.75rem',
+            color: '#64748b'
+          }}>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444' }} /> Balai RW 07
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#3b82f6' }} /> 3 Titik Rumah Sasaran
+              </span>
+            </div>
+            <span style={{ fontWeight: 700, color: '#0b4ec8' }}>Kel. Cipondoh Indah</span>
+          </div>
+        </div>
       </div>
 
       {/* 5. SECTION: PROGRAM UNGGULAN */}
