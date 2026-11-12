@@ -17,6 +17,7 @@ import {CitizenHome} from './CitizenHome';
 import {CitizenAuth} from './CitizenAuth';
 import {CitizenFamily} from './CitizenFamily';
 import {AccountProfile} from './AccountProfile';
+import {PosyanduManager} from './PosyanduManager';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -232,6 +233,7 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
       return [
         {to:'/kader',label:'Kunjungan',icon:ClipboardCheck},
         {to:'/kader/formulir',label:'Formulir',icon:ClipboardList},
+        {to:'/kader/posyandu',label:'Posyandu & SPJ',icon:Building2},
         ...(session?[{to:'/akun',label:'Akun',icon:KeyRound}]:[]),
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
@@ -294,9 +296,9 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
               style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover',border:'2px solid rgba(255,255,255,0.85)',boxShadow:'0 1px 4px rgba(0,0,0,0.15)'}}
             />
           ) : null}
-          <div>
-            <span>{topCaption}</span>
-            <strong>{session?.user.user_metadata?.display_name || session?.user.email || 'DaraBaru'}</strong>
+          <div style={{display:'flex', flexDirection:'column', alignItems:'flex-start', justifyContent:'center'}}>
+            <span style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.78)', fontWeight:500, lineHeight:1.2}}>{topCaption}</span>
+            <strong style={{fontSize:'0.92rem', color:'#ffffff', fontWeight:700, lineHeight:1.2}}>{session?.user.user_metadata?.display_name || session?.user.email || 'DaraBaru'}</strong>
           </div>
         </div>
         {session?<button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>:<Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>}
@@ -1350,6 +1352,71 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
   });
 
   return <Page eyebrow="Posyandu & Layanan Warga" title="Formulir Kader">
+    {/* Banner Akses Cepat SPJ & Pengaturan Posyandu */}
+    <div style={{
+      background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)',
+      color: '#ffffff',
+      padding: '1.25rem 1.5rem',
+      borderRadius: '18px',
+      marginBottom: '1.25rem',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '1rem',
+      boxShadow: '0 4px 16px rgba(15, 23, 42, 0.08)'
+    }}>
+      <div>
+        <div style={{display:'flex', alignItems:'center', gap:'8px', color:'#93c5fd', fontSize:'0.82rem', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.05em'}}>
+          <Building2 size={16}/> Manajemen Posyandu & Laporan SPJ
+        </div>
+        <h3 style={{margin:'4px 0 2px', fontSize:'1.15rem', fontWeight:800}}>
+          Posyandu Kasih Ibu RW 07
+        </h3>
+        <p style={{margin:0, fontSize:'0.85rem', color:'rgba(255,255,255,0.8)'}}>
+          Cetak SPJ bulanan siap print / kirim ke arsip Google Drive, atau kelola rekening BJB & anggota kader.
+        </p>
+      </div>
+      <div style={{display:'flex', gap:'8px', flexWrap:'wrap'}}>
+        <Link
+          to="/kader/posyandu?tab=spj"
+          style={{
+            background: '#ffffff',
+            color: '#0052cc',
+            padding: '0.65rem 1.15rem',
+            borderRadius: '12px',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            textDecoration: 'none',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+          }}
+        >
+          <Printer size={16}/> Request Print / SPJ
+        </Link>
+        <Link
+          to="/kader/posyandu?tab=settings"
+          style={{
+            background: 'rgba(255,255,255,0.15)',
+            color: '#ffffff',
+            border: '1px solid rgba(255,255,255,0.3)',
+            padding: '0.65rem 1.15rem',
+            borderRadius: '12px',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            textDecoration: 'none',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px'
+          }}
+        >
+          <Building2 size={16}/> Kelola Posyandu (Ketua)
+        </Link>
+      </div>
+    </div>
+
     {/* Bar Pencarian Cepat Pengganti Header Statis */}
     <div style={{display:'flex', flexDirection:'column', gap:'10px', marginBottom:'16px'}}>
       {taskId ? (
@@ -2387,6 +2454,15 @@ function App(){
               session ? (
                 isKader ? (
                   <KaderFormFillPage templates={data.templates} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>
+                ) : <NotKaderNotice session={session}/>
+              ) : <Navigate to="/masuk" replace/>
+            }/>
+            <Route path="/kader/posyandu" element={
+              session ? (
+                isKader ? (
+                  <Page eyebrow="Tata Kelola Posyandu" title="Kelola Posyandu & SPJ">
+                    <PosyanduManager session={session} client={client} refresh={refresh}/>
+                  </Page>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
