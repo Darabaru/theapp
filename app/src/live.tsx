@@ -1579,6 +1579,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
               key={chip.label}
               type="button"
               onClick={() => setSearchQuery(chip.query)}
+              className={active ? 'kader-chip-active' : 'kader-chip-inactive'}
               style={{
                 padding: '5px 12px',
                 borderRadius: '999px',

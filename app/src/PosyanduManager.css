@@ -229,9 +229,9 @@
 }
 
 .place-tab-btn.active {
-  background: #0b4ec8;
-  color: #ffffff;
-  border-color: #0b4ec8;
+  background: #0b4ec8 !important;
+  color: #ffffff !important;
+  border-color: #0b4ec8 !important;
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(11, 78, 200, 0.25);
 }
