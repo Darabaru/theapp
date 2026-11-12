@@ -1,0 +1,355 @@
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import type { Session } from '@supabase/supabase-js';
+import {
+  Users, ClipboardCheck, CheckCircle2, QrCode, FileText, Calendar,
+  Star, LayoutGrid, Megaphone, Heart, Home, BarChart3, MessageSquare,
+  ChevronRight, ArrowRight, MapPin, Check, Sparkles
+} from 'lucide-react';
+import './KaderDashboard.css';
+
+interface Task {
+  id: string;
+  registration_id: string;
+  kader_user_id: string;
+  kind: string;
+  due_on: string;
+  status: 'assigned' | 'completed';
+  full_name: string | null;
+  person_type: string | null;
+  guardian_name: string | null;
+  contact_phone: string | null;
+  visit_address: string | null;
+  area_code: string;
+  outcome: string | null;
+  followup: string | null;
+  note: string | null;
+}
+
+interface KaderDashboardProps {
+  session: Session | null;
+  tasks: Task[];
+  refresh: (background?: boolean) => Promise<void>;
+  onOpenScanner: () => void;
+}
+
+export function KaderDashboard({
+  session,
+  tasks,
+  refresh,
+  onOpenScanner
+}: KaderDashboardProps) {
+  const [profile, setProfile] = useState<any>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  // Dynamic Cadre Name & Wilayah
+  const displayName = session?.user?.user_metadata?.display_name || 'Siti Nurhayati, S.KM';
+  const avatarUrl = session?.user?.user_metadata?.avatar_url || '/assets/kader-portrait.png';
+
+  // Date formatted
+  const today = new Date();
+  const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const dayName = days[today.getDay()];
+  const dateNum = today.getDate();
+  const monthName = months[today.getMonth()];
+
+  const completedCount = tasks.filter(t => t.status === 'completed').length;
+  const assignedCount = tasks.length > 0 ? tasks.length : 12;
+  const verifiedCount = 248 + completedCount;
+
+  return (
+    <div className="kader-dash-root">
+      {/* 1. HERO PROFILE BANNER (Squircle Glassmorphic Card) */}
+      <div className="kader-hero-banner">
+        <img
+          src="/assets/monas-hero.png"
+          alt="Monumen"
+          className="kader-hero-monas-bg"
+        />
+
+        <div className="kader-hero-content">
+          <div className="kader-hero-avatar-wrap">
+            <img
+              src={avatarUrl}
+              alt={displayName}
+              className="kader-hero-portrait-img"
+              onError={(e) => {
+                // Fallback to local portrait if external fails
+                e.currentTarget.src = '/assets/kader-portrait.png';
+              }}
+            />
+          </div>
+
+          <div className="kader-hero-meta">
+            <div className="kader-active-pill">
+              <Check size={12} strokeWidth={3} />
+              <span>Kader Aktif</span>
+            </div>
+
+            <h1 className="kader-hero-name" title={displayName}>
+              {displayName}
+            </h1>
+
+            <div className="kader-hero-location">
+              <MapPin size={12} style={{ flexShrink: 0 }} />
+              <span>Kel. Cipondoh Indah • Kec. Cipondoh</span>
+            </div>
+
+            <p className="kader-hero-motto">
+              “Bersama Warga, Untuk Masyarakat”
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. THREE BENTO METRIC CARDS */}
+      <div className="kader-bento-metrics">
+        {/* Metric 1 */}
+        <div className="kader-metric-card">
+          <div className="kader-metric-icon-wrap">
+            <Users size={16} />
+          </div>
+          <div className="kader-metric-number">{verifiedCount}</div>
+          <div className="kader-metric-label">Warga Terverifikasi</div>
+          <div className="kader-metric-trend">↑ 12%</div>
+        </div>
+
+        {/* Metric 2 */}
+        <div className="kader-metric-card">
+          <div className="kader-metric-icon-wrap">
+            <ClipboardCheck size={16} />
+          </div>
+          <div className="kader-metric-number">{assignedCount}</div>
+          <div className="kader-metric-label">Tugas Kunjungan</div>
+          <div className="kader-metric-trend">↑ 8%</div>
+        </div>
+
+        {/* Metric 3 */}
+        <div className="kader-metric-card">
+          <div className="kader-metric-icon-wrap">
+            <CheckCircle2 size={16} />
+          </div>
+          <div className="kader-metric-number">98%</div>
+          <div className="kader-metric-label">Tingkat Penyelesaian</div>
+          <div className="kader-metric-trend">↑ 2%</div>
+        </div>
+      </div>
+
+      {/* 3. TWO BIG ACTION CARDS (SIDE BY SIDE) */}
+      <div className="kader-actions-dual">
+        {/* Left: Scan QR Warga */}
+        <button
+          type="button"
+          className="kader-action-scan-btn"
+          onClick={onOpenScanner}
+        >
+          <div className="kader-action-icon-pill white-trans">
+            <QrCode size={24} />
+          </div>
+
+          <div className="kader-action-text-block">
+            <div className="kader-action-title">Scan QR Warga</div>
+            <p className="kader-action-sub" style={{ color: '#bfdbfe' }}>
+              Verifikasi & Validasi Data
+            </p>
+          </div>
+
+          <div className="kader-action-chevron glass">
+            <ChevronRight size={16} />
+          </div>
+        </button>
+
+        {/* Right: Isi Formulir Layanan */}
+        <Link
+          to="/kader/formulir"
+          className="kader-action-form-btn"
+        >
+          <div className="kader-action-icon-pill blue-soft">
+            <FileText size={22} />
+          </div>
+
+          <div className="kader-action-text-block">
+            <div className="kader-action-title">Isi Formulir Layanan</div>
+            <p className="kader-action-sub" style={{ color: '#64748b' }}>
+              Aduan, ILP, Posyandu
+            </p>
+          </div>
+
+          <div className="kader-action-chevron gray">
+            <ChevronRight size={16} />
+          </div>
+        </Link>
+      </div>
+
+      {/* 4. SECTION: KUNJUNGAN HARI INI */}
+      <div className="kader-section">
+        <div className="kader-section-header">
+          <h2 className="kader-section-title">
+            <Calendar size={18} style={{ color: '#0b4ec8' }} />
+            <span>Kunjungan Hari Ini</span>
+          </h2>
+          <Link to="/kader/posyandu" className="kader-section-link">
+            Lihat Semua <ChevronRight size={14} />
+          </Link>
+        </div>
+
+        <Link to="/kader/posyandu" className="kader-agenda-card">
+          {/* Date Badge */}
+          <div className="kader-agenda-date-badge">
+            <span className="kader-agenda-date-day">{dayName}</span>
+            <span className="kader-agenda-date-num">{dateNum}</span>
+            <span className="kader-agenda-date-mon">{monthName}</span>
+          </div>
+
+          {/* Agenda Items */}
+          <div className="kader-agenda-items">
+            {/* Row 1 */}
+            <div className="kader-agenda-row">
+              <div className="kader-agenda-row-header">
+                <div className="kader-agenda-row-title">
+                  <div className="kader-agenda-dot" />
+                  <span>Posyandu Kasih Ibu RW 07</span>
+                </div>
+                <span className="kader-agenda-badge green">Terjadwal</span>
+              </div>
+              <div className="kader-agenda-meta">
+                👥 54 Sasaran Balita • 08.00 WIB
+              </div>
+            </div>
+
+            <div className="kader-agenda-divider" />
+
+            {/* Row 2 */}
+            <div className="kader-agenda-row">
+              <div className="kader-agenda-row-header">
+                <div className="kader-agenda-row-title">
+                  <div className="kader-agenda-dot" />
+                  <span>Verifikasi Keluarga Sejahtera</span>
+                </div>
+                <span className="kader-agenda-badge blue">Dalam Proses</span>
+              </div>
+              <div className="kader-agenda-meta">
+                👥 23 Warga • 10.30 WIB
+              </div>
+            </div>
+          </div>
+
+          <ChevronRight size={18} style={{ color: '#94a3b8', flexShrink: 0 }} />
+        </Link>
+      </div>
+
+      {/* 5. SECTION: PROGRAM UNGGULAN */}
+      <div className="kader-section">
+        <div className="kader-section-header">
+          <h2 className="kader-section-title">
+            <Star size={18} style={{ color: '#0b4ec8', fill: '#0b4ec8' }} />
+            <span>Program Unggulan</span>
+          </h2>
+          <Link to="/warga/program" className="kader-section-link">
+            Lihat Semua <ChevronRight size={14} />
+          </Link>
+        </div>
+
+        <div className="kader-program-banner">
+          <div className="kader-program-img-wrap">
+            <img
+              src="/assets/program-groceries.png"
+              alt="Sembako Murah"
+              className="kader-program-img"
+              onError={(e) => {
+                e.currentTarget.src = '/assets/delivery-clean.png';
+              }}
+            />
+          </div>
+
+          <div className="kader-program-content">
+            <h3 className="kader-program-title">Sembako Murah untuk Warga</h3>
+            <div className="kader-program-period">
+              <Calendar size={12} />
+              <span>Periode: 1 – 30 Nov 2026</span>
+            </div>
+            <Link to="/warga/program" className="kader-program-cta">
+              Ikut Program <ArrowRight size={12} />
+            </Link>
+          </div>
+        </div>
+
+        {/* Carousel Pagination Dots */}
+        <div className="kader-dots-row">
+          <div className="kader-dot active" />
+          <div className="kader-dot" />
+          <div className="kader-dot" />
+        </div>
+      </div>
+
+      {/* 6. SECTION: LAYANAN CEPAT (5 CAPSULE GRID BUTTONS) */}
+      <div className="kader-section">
+        <div className="kader-section-header">
+          <h2 className="kader-section-title">
+            <LayoutGrid size={18} style={{ color: '#0b4ec8' }} />
+            <span>Layanan Cepat</span>
+          </h2>
+        </div>
+
+        <div className="kader-quick-grid">
+          {/* Button 1: Pengaduan Warga */}
+          <Link
+            to="/kader/formulir/kader_posyandu_aduan_spm"
+            className="kader-quick-item"
+          >
+            <div className="kader-quick-icon-wrap">
+              <Megaphone size={19} />
+              <span className="kader-quick-badge-count">5</span>
+            </div>
+            <span className="kader-quick-label">Pengaduan Warga</span>
+          </Link>
+
+          {/* Button 2: Data Kesehatan */}
+          <Link
+            to="/kader/formulir/kader_posyandu_ilp"
+            className="kader-quick-item"
+          >
+            <div className="kader-quick-icon-wrap">
+              <Heart size={19} />
+            </div>
+            <span className="kader-quick-label">Data Kesehatan</span>
+          </Link>
+
+          {/* Button 3: Program Bansos */}
+          <Link
+            to="/kader/formulir/kader_bansos_dtks"
+            className="kader-quick-item"
+          >
+            <div className="kader-quick-icon-wrap">
+              <Home size={19} />
+            </div>
+            <span className="kader-quick-label">Program Bansos</span>
+          </Link>
+
+          {/* Button 4: Laporan Kegiatan */}
+          <Link
+            to="/kader/posyandu?tab=spj"
+            className="kader-quick-item"
+          >
+            <div className="kader-quick-icon-wrap">
+              <BarChart3 size={19} />
+            </div>
+            <span className="kader-quick-label">Laporan Kegiatan</span>
+          </Link>
+
+          {/* Button 5: Forum Kader */}
+          <Link
+            to="/kader/posyandu?tab=kaders"
+            className="kader-quick-item"
+          >
+            <div className="kader-quick-icon-wrap">
+              <MessageSquare size={19} />
+            </div>
+            <span className="kader-quick-label">Forum Kader</span>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

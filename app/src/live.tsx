@@ -3,9 +3,9 @@ import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
-  Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, BookOpen, Building2, Camera, Check, CheckCircle2,
-  ClipboardCheck, ClipboardList, Copy, ExternalLink, Gift, Home, Image as ImageIcon, Info, KeyRound,
-  LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Share2, ShieldCheck, Sparkles, Trash2,
+  Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, Bell, BookOpen, Building2, Camera, Check, CheckCircle2,
+  ChevronDown, ClipboardCheck, ClipboardList, Copy, ExternalLink, Gift, Home, Image as ImageIcon, Info, KeyRound,
+  LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Settings, Share2, ShieldCheck, Sparkles, Trash2,
   UserRound, UsersRound, X
 } from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
@@ -18,6 +18,7 @@ import {CitizenAuth} from './CitizenAuth';
 import {CitizenFamily} from './CitizenFamily';
 import {AccountProfile} from './AccountProfile';
 import {PosyanduManager} from './PosyanduManager';
+import {KaderDashboard} from './KaderDashboard';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -231,10 +232,10 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
   const links = (() => {
     if (portal === 'kader') {
       return [
-        {to:'/kader',label:'Kunjungan',icon:ClipboardCheck},
+        {to:'/kader',label:'Beranda',icon:Home},
         {to:'/kader/formulir',label:'Formulir',icon:ClipboardList},
         {to:'/kader/posyandu',label:'Posyandu & SPJ',icon:Building2},
-        ...(session?[{to:'/akun',label:'Akun',icon:KeyRound}]:[]),
+        ...(session?[{to:'/akun',label:'Akun',icon:Settings}]:[]),
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
     }
@@ -287,21 +288,83 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
     </aside>
     <div className="pilot-workspace">
       <header className="pilot-topbar">
-        <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
-        <div className="top-title" style={{display:'flex',alignItems:'center',gap:'9px'}}>
-          {session?.user.user_metadata?.avatar_url ? (
-            <img
-              src={session.user.user_metadata.avatar_url}
-              alt="Avatar"
-              style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover',border:'2px solid rgba(255,255,255,0.85)',boxShadow:'0 1px 4px rgba(0,0,0,0.15)'}}
-            />
-          ) : null}
-          <div style={{display:'flex', flexDirection:'column', alignItems:'flex-start', justifyContent:'center'}}>
-            <span style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.78)', fontWeight:500, lineHeight:1.2}}>{topCaption}</span>
-            <strong style={{fontSize:'0.92rem', color:'#ffffff', fontWeight:700, lineHeight:1.2}}>{session?.user.user_metadata?.display_name || session?.user.email || 'DaraBaru'}</strong>
-          </div>
+        <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
+          <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda">
+            <img src="/assets/logo.png" alt="DaraBaru" style={{maxHeight:'32px', width:'auto'}}/>
+          </Link>
+          {portal === 'kader' ? (
+            <div style={{display:'flex', flexDirection:'column', lineHeight:1.2}}>
+              <strong style={{fontSize:'1.05rem', fontWeight:800, color:'#ffffff', letterSpacing:'-0.02em'}}>DaraBaru</strong>
+              <span style={{fontSize:'0.7rem', color:'#bfdbfe', fontWeight:600}}>Portal Kader Lapangan</span>
+            </div>
+          ) : (
+            <div className="top-title" style={{display:'flex',alignItems:'center',gap:'9px'}}>
+              {session?.user.user_metadata?.avatar_url ? (
+                <img
+                  src={session.user.user_metadata.avatar_url}
+                  alt="Avatar"
+                  style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover',border:'2px solid rgba(255,255,255,0.85)',boxShadow:'0 1px 4px rgba(0,0,0,0.15)'}}
+                />
+              ) : null}
+              <div style={{display:'flex', flexDirection:'column', alignItems:'flex-start', justifyContent:'center'}}>
+                <span style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.78)', fontWeight:500, lineHeight:1.2}}>{topCaption}</span>
+                <strong style={{fontSize:'0.92rem', color:'#ffffff', fontWeight:700, lineHeight:1.2}}>{session?.user.user_metadata?.display_name || session?.user.email || 'DaraBaru'}</strong>
+              </div>
+            </div>
+          )}
         </div>
-        {session?<button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>:<Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>}
+
+        <div style={{display:'flex', alignItems:'center', gap:'12px', marginLeft:'auto'}}>
+          {portal === 'kader' ? (
+            <div style={{position:'relative', display:'flex', alignItems:'center', cursor:'pointer'}} title="3 Notifikasi Lapangan">
+              <div style={{
+                background:'rgba(255,255,255,0.18)',
+                padding:'7px',
+                borderRadius:'50%',
+                display:'flex',
+                alignItems:'center',
+                justifyContent:'center',
+                color:'#ffffff'
+              }}>
+                <Bell size={18}/>
+              </div>
+              <span style={{
+                position:'absolute',
+                top:'-3px',
+                right:'-3px',
+                background:'#ef4444',
+                color:'#ffffff',
+                fontSize:'0.65rem',
+                fontWeight:800,
+                width:'16px',
+                height:'16px',
+                borderRadius:'50%',
+                display:'flex',
+                alignItems:'center',
+                justifyContent:'center',
+                border:'2px solid #0b4ec8'
+              }}>3</span>
+            </div>
+          ) : null}
+
+          {session ? (
+            portal === 'kader' ? (
+              <Link to="/akun" style={{display:'flex', alignItems:'center', gap:'6px', textDecoration:'none'}} title="Profil Akun">
+                <img
+                  src={session.user.user_metadata?.avatar_url || '/assets/kader-portrait.png'}
+                  alt="Avatar"
+                  style={{width:'36px', height:'36px', borderRadius:'50%', objectFit:'cover', border:'2px solid rgba(255,255,255,0.85)', boxShadow:'0 2px 6px rgba(0,0,0,0.15)'}}
+                  onError={(e) => { e.currentTarget.src = '/assets/kader-portrait.png'; }}
+                />
+                <ChevronDown size={14} style={{color:'rgba(255,255,255,0.8)'}}/>
+              </Link>
+            ) : (
+              <button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>
+            )
+          ) : (
+            <Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>
+          )}
+        </div>
       </header>
       <main id="content">{children}</main>
       <footer className="pilot-footer">
@@ -1282,25 +1345,34 @@ function KaderReferralCard({profile}:{profile:KaderProfile|null}) {
 
 function KaderPage({session,tasks,refresh}:{session:Session|null;tasks:Task[];refresh:(background?:boolean)=>Promise<void>}) {
   const [scannerOpen,setScannerOpen]=useState(false);
-  const [profile,setProfile]=useState<KaderProfile|null>(null);
 
-  useEffect(() => {
-    if (!session) return;
-    void rpc<KaderProfile[]>('my_kader_profile').then(rows => {
-      if (rows && rows[0]) setProfile(rows[0]);
-    }).catch(() => {});
-  }, [session]);
-
-  return <Page eyebrow="Ruang Kader" title="Kunjungan Saya">
-    <KaderReferralCard profile={profile}/>
-
-    <KaderBanner title="Siap mendampingi warga?" description="Buka QR warga untuk memulai pemeriksaan langsung di hadapan warga.">
-      <button type="button" onClick={()=>setScannerOpen(true)}><QrCode size={17}/> Pindai QR warga</button>
-    </KaderBanner>
-    {scannerOpen?<section><button className="secondary-button kader-scanner-close" onClick={()=>setScannerOpen(false)}>Tutup pemeriksaan</button><IdentityScanner refresh={refresh} onDone={()=>setScannerOpen(false)}/></section>:null}
-    <div className="section-heading kader-task-heading"><h2>Tugas kunjungan · {tasks.length}</h2><Link to="/kader/formulir">Formulir <ArrowRight size={15}/></Link></div>
-    {tasks.length===0?<div className="surface kader-empty"><img src="/assets/delivery-clean.png" alt=""/><p>Belum ada tugas kunjungan.</p></div>:<div className="case-list">{tasks.map(task=><TaskCard key={task.id} task={task}/>)}</div>}
-  </Page>;
+  return (
+    <div>
+      {scannerOpen ? (
+        <div style={{maxWidth:'580px', margin:'0 auto', padding:'1rem 0.5rem'}}>
+          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1rem'}}>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => setScannerOpen(false)}
+              style={{display:'inline-flex', alignItems:'center', gap:'6px', padding:'0.6rem 1rem', borderRadius:'12px', fontWeight:700}}
+            >
+              <ArrowLeft size={16}/> Kembali ke Beranda
+            </button>
+            <span className="badge blue">Pemindai QR Warga</span>
+          </div>
+          <IdentityScanner refresh={refresh} onDone={() => setScannerOpen(false)}/>
+        </div>
+      ) : (
+        <KaderDashboard
+          session={session}
+          tasks={tasks}
+          refresh={refresh}
+          onOpenScanner={() => setScannerOpen(true)}
+        />
+      )}
+    </div>
+  );
 }
 
 function TaskCard({task}:{task:Task}) {
