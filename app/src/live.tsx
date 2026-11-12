@@ -1972,8 +1972,8 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
       try { localStorage.removeItem(draftKey); } catch (_) {}
 
       await refresh();
-      setMessage(`Formulir kader berhasil disimpan untuk ${citizenLabel}!`);
-      setTimeout(()=>navigate('/formulir'),1500);
+      setMessage(`Formulir kader berhasil disimpan untuk ${citizenLabel}! Berkas dicatat ke daftar SPJ Posyandu.`);
+      setTimeout(()=>navigate('/posyandu?tab=spj'),1200);
     } catch(cause){setMessage(friendly(cause));}
     finally{setBusy(false);}
   }
@@ -2143,18 +2143,51 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
       <label>Catatan lapangan tambahan<textarea rows={3} maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Tambahkan temuan faktual bila diperlukan"/></label>
       <label className="checkline"><input type="checkbox" checked={followup} onChange={e=>setFollowup(e.target.checked)}/><span>Kasus ini membutuhkan tindak lanjut atau rujukan khusus ke puskesmas / kelurahan.</span></label>
       {message?<Alert>{message}</Alert>:null}
-      {driveResult ? (
-        <div style={{background:'#eff6ff',border:'1px solid #bfdbfe',color:'#1e40af',borderRadius:'12px',padding:'10px 14px',marginBottom:'1rem',fontSize:'0.85rem',display:'flex',alignItems:'center',gap:'8px'}}>
-          <Printer size={16}/>
-          <span>{driveResult}</span>
-        </div>
-      ) : null}
-      <div className="live-actions">
-        <button className="primary-button" type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan laporan formulir'} <ArrowRight size={17}/></button>
-        <button type="button" className="secondary-button" disabled={driveSending} onClick={()=>void sendToGoogleDrivePosko()}>
-          <Printer size={16}/> {driveSending ? 'Mengirim ke Drive…' : 'Kirim Cetak ke Drive Posko'}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px', marginTop: '1.5rem' }}>
+        <Link
+          to="/formulir"
+          className="secondary-button"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            padding: '0.85rem 1.25rem',
+            borderRadius: '12px',
+            border: '1.5px solid #cbd5e1',
+            background: '#ffffff',
+            color: '#475569',
+            fontWeight: 600,
+            fontSize: '0.92rem',
+            textDecoration: 'none',
+            textAlign: 'center'
+          }}
+        >
+          <ArrowLeft size={16}/> Batal
+        </Link>
+        <button
+          className="primary-button"
+          type="submit"
+          disabled={busy}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            padding: '0.85rem 1.5rem',
+            borderRadius: '12px',
+            border: 'none',
+            background: '#0052cc',
+            color: '#ffffff',
+            fontWeight: 700,
+            fontSize: '0.95rem',
+            cursor: busy ? 'not-allowed' : 'pointer',
+            boxShadow: '0 4px 14px rgba(0, 82, 204, 0.28)'
+          }}
+        >
+          <CheckCircle2 size={18}/>
+          <span>{busy ? 'Menyimpan…' : 'Simpan Formulir'}</span>
         </button>
-        <Link className="secondary-button" to="/formulir"><ArrowLeft size={16}/> Kembali</Link>
       </div>
     </form>
   </div></Page>;

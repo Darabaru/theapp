@@ -102,6 +102,10 @@ export function PosyanduManager({
   const [formBumil, setFormBumil] = useState(12);
   const [formLansia, setFormLansia] = useState(40);
 
+  // Submissions & Form Templates
+  const [submissions, setSubmissions] = useState<any[]>([]);
+  const [templates, setTemplates] = useState<any[]>([]);
+
   // Kader Add/Edit Modal
   const [showKaderModal, setShowKaderModal] = useState(false);
   const [editKaderId, setEditKaderId] = useState<string | null>(null);
@@ -140,6 +144,19 @@ export function PosyanduManager({
           setFormLansia(data.unit.target_sasaran.lansia ?? 40);
         }
       }
+
+      // Fetch filled form submissions for SPJ activity archive
+      const { data: subData } = await client
+        .from('kader_form_submissions')
+        .select('*')
+        .order('submitted_at', { ascending: false });
+      if (subData) setSubmissions(subData);
+
+      // Fetch templates for titles & agencies
+      const { data: tmplData } = await client
+        .from('kader_form_templates')
+        .select('id, title, agency, category');
+      if (tmplData) setTemplates(tmplData);
     } catch (err: any) {
       console.error('Error loading posyandu unit:', err);
       setMessage({ type: 'error', text: err.message || 'Gagal memuat data Posyandu' });
@@ -693,55 +710,246 @@ export function PosyanduManager({
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '1rem' }}>
-            <button
-              type="button"
-              onClick={handlePrintSpj}
-              style={{
-                flex: 1,
-                minWidth: '200px',
-                background: '#0052cc',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '12px',
-                padding: '0.85rem 1.25rem',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(0, 82, 204, 0.25)'
-              }}
-            >
-              <Printer size={18} /> Cetak SPJ Resmi (PDF)
-            </button>
-            <button
-              type="button"
-              onClick={handleSendToDrive}
-              disabled={driveSending}
-              style={{
-                flex: 1,
-                minWidth: '200px',
-                background: '#059669',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '12px',
-                padding: '0.85rem 1.25rem',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)'
-              }}
-            >
-              <Send size={18} />
-              {driveSending ? 'Mengirim ke Drive...' : 'Kirim ke Arsip Google Drive'}
-            </button>
+          {/* SECTION: DAFTAR FORMULIR & BERKAS TERISI (SPJ ARCHIVE) */}
+          <div style={{ marginTop: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+                  Berkas Formulir Terisi ({submissions.length})
+                </h3>
+                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+                  Daftar laporan lapangan kader yang sudah disimpan & siap disertakan ke SPJ
+                </p>
+              </div>
+              <Link
+                to="/formulir"
+                style={{
+                  background: '#eff6ff',
+                  color: '#0052cc',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '10px',
+                  padding: '5px 12px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <Plus size={14}/> Tambah Berkas
+              </Link>
+            </div>
+
+            {submissions.length === 0 ? (
+              <div style={{
+                background: '#ffffff',
+                border: '1.5px dashed #cbd5e1',
+                borderRadius: '16px',
+                padding: '2rem 1.5rem',
+                textAlign: 'center',
+                color: '#64748b'
+              }}>
+                <FileText size={32} style={{ color: '#94a3b8', margin: '0 auto 8px', display: 'block' }}/>
+                <strong style={{ display: 'block', fontSize: '0.92rem', color: '#1e293b', marginBottom: '4px' }}>
+                  Belum Ada Formulir Terisi Bulan Ini
+                </strong>
+                <p style={{ fontSize: '0.8rem', margin: '0 0 1rem' }}>
+                  Isi formulir kunjungan ILP, STBM, atau SPM untuk mengumpulkan berkas SPJ.
+                </p>
+                <Link
+                  to="/formulir"
+                  className="primary-button"
+                  style={{ display: 'inline-flex', padding: '0.6rem 1.2rem', fontSize: '0.82rem' }}
+                >
+                  Buka Katalog Formulir
+                </Link>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {submissions.map((sub, idx) => {
+                  const tmpl = templates.find(t => t.id === sub.template_id);
+                  const dateStr = sub.submitted_at
+                    ? new Date(sub.submitted_at).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })
+                    : 'Baru saja';
+
+                  return (
+                    <div
+                      key={sub.id || idx}
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '14px',
+                        padding: '1rem',
+                        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                        <div>
+                          <span style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 600,
+                            color: '#0b4ec8',
+                            background: '#eff6ff',
+                            padding: '2px 8px',
+                            borderRadius: '6px',
+                            display: 'inline-block',
+                            marginBottom: '4px'
+                          }}>
+                            {tmpl?.agency || 'DaraBaru Lapangan'}
+                          </span>
+                          <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>
+                            {tmpl?.title || sub.template_id || 'Formulir Layanan'}
+                          </h4>
+                        </div>
+                        <span style={{ fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                          {dateStr}
+                        </span>
+                      </div>
+
+                      <p style={{
+                        margin: 0,
+                        fontSize: '0.82rem',
+                        color: '#334155',
+                        lineHeight: 1.45,
+                        background: '#f8fafc',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        borderLeft: '3px solid #0052cc'
+                      }}>
+                        {sub.summary_text}
+                      </p>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', paddingTop: '2px' }}>
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '0.7rem',
+                          fontWeight: 600,
+                          color: '#16a34a',
+                          background: '#dcfce7',
+                          padding: '2px 8px',
+                          borderRadius: '999px'
+                        }}>
+                          <CheckCircle2 size={12}/> Siap Cetak SPJ
+                        </span>
+
+                        {sub.latitude && sub.longitude ? (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '0.7rem',
+                            fontWeight: 500,
+                            color: '#0369a1',
+                            background: '#e0f2fe',
+                            padding: '2px 8px',
+                            borderRadius: '999px'
+                          }}>
+                            <MapPin size={12}/> Geotag GPS Valid
+                          </span>
+                        ) : null}
+
+                        {sub.followup_needed ? (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '0.7rem',
+                            fontWeight: 600,
+                            color: '#b45309',
+                            background: '#fef3c7',
+                            padding: '2px 8px',
+                            borderRadius: '999px'
+                          }}>
+                            <AlertCircle size={12}/> Rujukan Puskesmas
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* TINDAKAN CETAK & REQUEST PRINT SPJ */}
+          <div style={{
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '16px',
+            padding: '1.25rem',
+            marginTop: '1.25rem'
+          }}>
+            <div style={{ marginBottom: '1rem' }}>
+              <strong style={{ fontSize: '0.92rem', color: '#0f172a', display: 'block' }}>
+                Pengajuan & Cetak Laporan SPJ
+              </strong>
+              <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                Seluruh {submissions.length} berkas formulir di atas akan digabungkan secara otomatis ke dalam dokumen cetak SPJ bulanan.
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={handlePrintSpj}
+                style={{
+                  flex: 1,
+                  minWidth: '180px',
+                  background: '#0052cc',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '12px',
+                  padding: '0.85rem 1.25rem',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(0, 82, 204, 0.25)'
+                }}
+              >
+                <Printer size={18} /> Cetak SPJ Resmi (PDF)
+              </button>
+              <button
+                type="button"
+                onClick={handleSendToDrive}
+                disabled={driveSending}
+                style={{
+                  flex: 1,
+                  minWidth: '180px',
+                  background: '#059669',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '12px',
+                  padding: '0.85rem 1.25rem',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)'
+                }}
+              >
+                <Send size={18} />
+                {driveSending ? 'Mengirim ke Drive...' : 'Kirim ke Arsip Google Drive'}
+              </button>
+            </div>
           </div>
         </div>
       )}
