@@ -2532,9 +2532,9 @@ function App(){
             <Route path="/kader/posyandu" element={
               session ? (
                 isKader ? (
-                  <Page eyebrow="Tata Kelola Posyandu" title="Kelola Posyandu & SPJ">
+                  <div className="posyandu-page-shell" style={{maxWidth: '680px', margin: '0 auto', paddingBottom: '90px'}}>
                     <PosyanduManager session={session} client={client} refresh={refresh}/>
-                  </Page>
+                  </div>
                 ) : <NotKaderNotice session={session}/>
               ) : <Navigate to="/masuk" replace/>
             }/>
