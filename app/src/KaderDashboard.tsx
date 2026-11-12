@@ -163,7 +163,7 @@ export function KaderDashboard({
 
         {/* Right: Isi Formulir Layanan */}
         <Link
-          to="/kader/formulir"
+          to="/formulir"
           className="kader-action-form-btn"
         >
           <div className="kader-action-icon-pill blue-soft">
@@ -190,12 +190,12 @@ export function KaderDashboard({
             <Calendar size={18} style={{ color: '#0b4ec8' }} />
             <span>Kunjungan Hari Ini</span>
           </h2>
-          <Link to="/kader/posyandu" className="kader-section-link">
+          <Link to="/posyandu" className="kader-section-link">
             Lihat Semua <ChevronRight size={14} />
           </Link>
         </div>
 
-        <Link to="/kader/posyandu" className="kader-agenda-card">
+        <Link to="/posyandu" className="kader-agenda-card">
           {/* Date Badge */}
           <div className="kader-agenda-date-badge">
             <span className="kader-agenda-date-day">{dayName}</span>
@@ -360,7 +360,7 @@ export function KaderDashboard({
         <div className="kader-quick-grid">
           {/* Button 1: Pengaduan Warga */}
           <Link
-            to="/kader/formulir/kader_posyandu_aduan_spm"
+            to="/formulir/kader_posyandu_aduan_spm"
             className="kader-quick-item"
           >
             <div className="kader-quick-icon-wrap">
@@ -372,7 +372,7 @@ export function KaderDashboard({
 
           {/* Button 2: Data Kesehatan */}
           <Link
-            to="/kader/formulir/kader_posyandu_ilp"
+            to="/formulir/kader_posyandu_ilp"
             className="kader-quick-item"
           >
             <div className="kader-quick-icon-wrap">
@@ -383,7 +383,7 @@ export function KaderDashboard({
 
           {/* Button 3: Program Bansos */}
           <Link
-            to="/kader/formulir/kader_bansos_dtks"
+            to="/formulir/kader_bansos_dtks"
             className="kader-quick-item"
           >
             <div className="kader-quick-icon-wrap">
@@ -394,7 +394,7 @@ export function KaderDashboard({
 
           {/* Button 4: Laporan Kegiatan */}
           <Link
-            to="/kader/posyandu?tab=spj"
+            to="/posyandu?tab=spj"
             className="kader-quick-item"
           >
             <div className="kader-quick-icon-wrap">
@@ -405,7 +405,7 @@ export function KaderDashboard({
 
           {/* Button 5: Forum Kader */}
           <Link
-            to="/kader/posyandu?tab=kaders"
+            to="/posyandu?tab=kaders"
             className="kader-quick-item"
           >
             <div className="kader-quick-icon-wrap">

@@ -45,7 +45,7 @@ export function getPortalMode(): PortalMode {
   if (host.startsWith('staff.') || host.startsWith('admin.') || host.includes('staff-')) return 'staff';
   if (host.startsWith('warga.') || host.includes('warga-')) return 'warga';
   const path = window.location.pathname.toLowerCase();
-  if (path.startsWith('/kader')) return 'kader';
+  if (path.startsWith('/kader') || path.startsWith('/formulir') || path.startsWith('/posyandu')) return 'kader';
   if (path.startsWith('/admin')) return 'staff';
   if (path.startsWith('/warga')) return 'warga';
   return 'hub';
@@ -226,15 +226,15 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
   const location=useLocation();
   useEffect(()=>{window.scrollTo(0,0);document.querySelector<HTMLElement>('h1')?.focus({preventScroll:true})},[location.pathname]);
 
-  const brandTo = portal === 'kader' ? '/kader' : portal === 'staff' ? '/admin' : '/warga';
+  const brandTo = portal === 'kader' ? '/' : portal === 'staff' ? '/admin' : '/warga';
   const topCaption = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : 'Layanan Warga';
 
   const links = (() => {
     if (portal === 'kader') {
       return [
-        {to:'/kader',label:'Beranda',icon:Home},
-        {to:'/kader/formulir',label:'Formulir',icon:ClipboardList},
-        {to:'/kader/posyandu',label:'Posyandu & SPJ',icon:Building2},
+        {to:'/',label:'Beranda',icon:Home},
+        {to:'/formulir',label:'Formulir',icon:ClipboardList},
+        {to:'/posyandu',label:'Posyandu & SPJ',icon:Building2},
         ...(session?[{to:'/akun',label:'Akun',icon:Settings}]:[]),
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
@@ -261,8 +261,8 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
       {to:'/warga/program',label:'Program',icon:Gift},
       ...(session?[{to:'/warga/status',label:'Status',icon:ShieldCheck}]:[]),
       ...(roles.includes('kader')?[
-        {to:'/kader',label:'Tugas',icon:ClipboardCheck},
-        {to:'/kader/formulir',label:'Formulir',icon:ClipboardList}
+        {to:'/',label:'Tugas',icon:ClipboardCheck},
+        {to:'/formulir',label:'Formulir',icon:ClipboardList}
       ]:[]),
       ...(roles.includes('admin')?[{to:'/admin',label:'Tim',icon:UsersRound}]:[]),
       ...(session?[{to:'/akun',label:'Keamanan',icon:KeyRound}]:[]),
@@ -274,7 +274,7 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
     <aside className="pilot-sidebar"><Link to={brandTo} className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
       <span className="side-caption">{topCaption}</span>
       <nav className="side-nav" aria-label="Menu utama">
-        {links.map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={19}/>{item.label}</NavLink>)}
+        {links.map(item=><NavLink key={item.to} to={item.to} end={item.to==='/'||item.to==='/warga'||item.to==='/admin'}><item.icon size={19}/>{item.label}</NavLink>)}
       </nav>
 
       <div className="portal-switcher">
@@ -378,7 +378,7 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
         <Link className="citizen-nav-qr" to={session?'/warga/keluarga':'/masuk'} aria-label="QR Posyandu Warga"><QrCode size={24}/><span>QR</span></Link>
         <NavLink to="/warga/program"><Gift size={20}/><span>Program</span></NavLink>
         <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Status</span></NavLink>
-      </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
+      </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/'||item.to==='/warga'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
     </nav>
   </div>;
 }
@@ -482,7 +482,7 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
   const [displayName,setDisplayName]=useState('');const [intent,setIntent]=useState<'warga'|'kader'>('warga');
   const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
 
-  const targetAfterLogin = portal === 'kader' ? '/kader' : portal === 'staff' ? '/admin' : '/warga';
+  const targetAfterLogin = portal === 'kader' ? '/' : portal === 'staff' ? '/admin' : '/warga';
   if (session) return <Navigate to={targetAfterLogin} replace/>;
 
   const eyebrow = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : 'Akun Warga DaraBaru';
@@ -1062,7 +1062,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
             <div style={{display: 'flex', flexDirection: 'column', gap: '0.5rem'}}>
               <Link
                 className="primary-button"
-                to={`/kader/formulir/kader_posyandu_ilp?task=${successResult.taskId}`}
+                to={`/formulir/kader_posyandu_ilp?task=${successResult.taskId}`}
                 style={{justifyContent: 'space-between', padding: '0.65rem 1rem'}}
               >
                 <span>📋 Lanjut Isi Formulir Kunjungan ILP (Siklus Hidup)</span>
@@ -1070,7 +1070,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
               </Link>
               <Link
                 className="secondary-button"
-                to={`/kader/formulir/kader_stbm_rumah_sehat?task=${successResult.taskId}`}
+                to={`/formulir/kader_stbm_rumah_sehat?task=${successResult.taskId}`}
                 style={{justifyContent: 'space-between', padding: '0.65rem 1rem'}}
               >
                 <span>🏠 Lanjut Isi Pemantauan STBM 5 Pilar</span>
@@ -1078,7 +1078,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
               </Link>
               <Link
                 className="secondary-button"
-                to={`/kader/formulir?task=${successResult.taskId}`}
+                to={`/formulir?task=${successResult.taskId}`}
                 style={{justifyContent: 'center', padding: '0.55rem 1rem', fontSize: '0.82rem'}}
               >
                 Katalog Formulir Lainnya
@@ -1379,7 +1379,7 @@ function TaskCard({task}:{task:Task}) {
   return <div className="surface form-panel"><div className="live-row"><div><span className="eyebrow">{task.area_code} · {task.due_on}</span><h2>{task.full_name ?? 'Tugas kunjungan'}</h2></div><span className={`badge ${task.status==='completed'?'green':'blue'}`}>{task.status==='completed'?'Selesai':'Ditugaskan'}</span></div>
     {task.status==='assigned'?<p className="live-note">Minta warga menunjukkan QR verifikasi, lalu pindai dengan bagian di atas saat bertemu langsung.</p>:<div className="live-note"><strong>Identitas dikonfirmasi</strong><p>{task.followup}</p></div>}
     <div className="live-actions" style={{marginTop:'0.75rem'}}>
-      <Link className="secondary-button" to={`/kader/formulir?task=${task.id}`}>
+      <Link className="secondary-button" to={`/formulir?task=${task.id}`}>
         <ClipboardList size={16}/> Isi Formulir untuk Warga Ini
       </Link>
     </div>
@@ -1451,7 +1451,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
       </div>
       <div style={{display:'flex', gap:'8px', flexWrap:'wrap'}}>
         <Link
-          to="/kader/posyandu?tab=spj"
+          to="/posyandu?tab=spj"
           style={{
             background: '#ffffff',
             color: '#0052cc',
@@ -1469,7 +1469,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
           <Printer size={16}/> Request Print / SPJ
         </Link>
         <Link
-          to="/kader/posyandu?tab=settings"
+          to="/posyandu?tab=settings"
           style={{
             background: 'rgba(255,255,255,0.15)',
             color: '#ffffff',
@@ -1617,7 +1617,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
       <div className="kader-form-compact-list">
         {filteredTemplates.map(t => {
           const { icon: FormIcon, pillClass } = getFormVisualMeta(t.id);
-          const targetUrl = `/kader/formulir/${t.id}${taskId ? `?task=${taskId}` : ''}`;
+          const targetUrl = `/formulir/${t.id}${taskId ? `?task=${taskId}` : ''}`;
           return (
             <Link to={targetUrl} key={t.id} className="kader-form-item-card">
               <div className={`kader-form-icon-pill ${pillClass}`}>
@@ -1909,7 +1909,7 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
     requestGps();
   }, [requestGps]);
 
-  if(!template)return <Page eyebrow="Formulir Kader" title="Formulir Tidak Ditemukan"><p>Pilih dari <Link to="/kader/formulir">katalog formulir</Link>.</p></Page>;
+  if(!template)return <Page eyebrow="Formulir Kader" title="Formulir Tidak Ditemukan"><p>Pilih dari <Link to="/formulir">katalog formulir</Link>.</p></Page>;
 
   const selectedTask=tasks.find(t=>t.id===selectedTaskId);
 
@@ -1972,7 +1972,7 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
 
       await refresh();
       setMessage(`Formulir kader berhasil disimpan untuk ${citizenLabel}!`);
-      setTimeout(()=>navigate('/kader/formulir'),1500);
+      setTimeout(()=>navigate('/formulir'),1500);
     } catch(cause){setMessage(friendly(cause));}
     finally{setBusy(false);}
   }
@@ -2153,7 +2153,7 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
         <button type="button" className="secondary-button" disabled={driveSending} onClick={()=>void sendToGoogleDrivePosko()}>
           <Printer size={16}/> {driveSending ? 'Mengirim ke Drive…' : 'Kirim Cetak ke Drive Posko'}
         </button>
-        <Link className="secondary-button" to="/kader/formulir"><ArrowLeft size={16}/> Kembali</Link>
+        <Link className="secondary-button" to="/formulir"><ArrowLeft size={16}/> Kembali</Link>
       </div>
     </form>
   </div></Page>;
@@ -2459,7 +2459,8 @@ function App(){
       if (path.startsWith('/warga')) {
         window.location.replace(`https://warga.darabaru.online${path}${window.location.search}${window.location.hash}`);
       } else if (path.startsWith('/kader')) {
-        window.location.replace(`https://kader.darabaru.online${path}${window.location.search}${window.location.hash}`);
+        const targetPath = path === '/kader' ? '/' : path.replace('/kader/', '/');
+        window.location.replace(`https://kader.darabaru.online${targetPath}${window.location.search}${window.location.hash}`);
       } else if (path.startsWith('/admin')) {
         window.location.replace(`https://staff.darabaru.online${path}${window.location.search}${window.location.hash}`);
       }
@@ -2475,7 +2476,7 @@ function App(){
 
   // Default redirect root based on subdomain
   const defaultRoot = portal === 'kader'
-    ? (session ? (isKader ? '/kader' : '/akses-ditolak') : '/masuk')
+    ? (session ? (isKader ? '/' : '/akses-ditolak') : '/masuk')
     : portal === 'staff'
     ? (session ? (isAdmin ? '/admin' : '/akses-ditolak') : '/masuk')
     : (portal === 'hub' ? '/' : '/warga');
@@ -2487,9 +2488,46 @@ function App(){
         {error?<Alert>{error}</Alert>:null}
         {loading && data.areas.length === 0 ? <p className="live-loading">Memuat data…</p> : (
           <Routes>
-            {/* Root route */}
+            {/* Root route: on kader portal, '/' renders KaderPage directly */}
             <Route path="/" element={
-              portal === 'hub' ? <PortalHub/> : <Navigate to={defaultRoot} replace/>
+              portal === 'kader' ? (
+                session ? (
+                  isKader ? (
+                    <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
+                  ) : <NotKaderNotice session={session}/>
+                ) : <Navigate to="/masuk" replace/>
+              ) : portal === 'hub' ? <PortalHub/> : <Navigate to={defaultRoot} replace/>
+            }/>
+
+            {/* Backwards-compatible /kader redirects */}
+            <Route path="/kader" element={<Navigate to="/" replace/>}/>
+            <Route path="/kader/formulir" element={<Navigate to="/formulir" replace/>}/>
+            <Route path="/kader/formulir/:id" element={<KaderFormRedirect/>}/>
+            <Route path="/kader/posyandu" element={<Navigate to="/posyandu" replace/>}/>
+
+            {/* 4 Core Kader Menu routes (clean direct URLs) */}
+            <Route path="/formulir" element={
+              session ? (
+                isKader ? (
+                  <KaderFormulirPage templates={data.templates} submissions={data.submissions}/>
+                ) : <NotKaderNotice session={session}/>
+              ) : <Navigate to="/masuk" replace/>
+            }/>
+            <Route path="/formulir/:id" element={
+              session ? (
+                isKader ? (
+                  <KaderFormFillPage templates={data.templates} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>
+                ) : <NotKaderNotice session={session}/>
+              ) : <Navigate to="/masuk" replace/>
+            }/>
+            <Route path="/posyandu" element={
+              session ? (
+                isKader ? (
+                  <div className="posyandu-page-shell" style={{maxWidth: '680px', margin: '0 auto', paddingBottom: '90px'}}>
+                    <PosyanduManager session={session} client={client} refresh={refresh}/>
+                  </div>
+                ) : <NotKaderNotice session={session}/>
+              ) : <Navigate to="/masuk" replace/>
             }/>
 
             {/* Auth page */}
@@ -2506,38 +2544,6 @@ function App(){
             <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
-
-            {/* Kader routes */}
-            <Route path="/kader" element={
-              session ? (
-                isKader ? (
-                  <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
-                ) : <NotKaderNotice session={session}/>
-              ) : <Navigate to="/masuk" replace/>
-            }/>
-            <Route path="/kader/formulir" element={
-              session ? (
-                isKader ? (
-                  <KaderFormulirPage templates={data.templates} submissions={data.submissions}/>
-                ) : <NotKaderNotice session={session}/>
-              ) : <Navigate to="/masuk" replace/>
-            }/>
-            <Route path="/kader/formulir/:id" element={
-              session ? (
-                isKader ? (
-                  <KaderFormFillPage templates={data.templates} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>
-                ) : <NotKaderNotice session={session}/>
-              ) : <Navigate to="/masuk" replace/>
-            }/>
-            <Route path="/kader/posyandu" element={
-              session ? (
-                isKader ? (
-                  <div className="posyandu-page-shell" style={{maxWidth: '680px', margin: '0 auto', paddingBottom: '90px'}}>
-                    <PosyanduManager session={session} client={client} refresh={refresh}/>
-                  </div>
-                ) : <NotKaderNotice session={session}/>
-              ) : <Navigate to="/masuk" replace/>
-            }/>
 
             {/* Admin / Staff routes */}
             <Route path="/admin" element={
@@ -2559,6 +2565,13 @@ function App(){
       </Shell>
     </BrowserRouter>
   );
+}
+
+function KaderFormRedirect() {
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const search = params.toString() ? `?${params.toString()}` : '';
+  return <Navigate to={`/formulir/${id || ''}${search}`} replace />;
 }
 
 createRoot(document.getElementById('root')!).render(<App/>);

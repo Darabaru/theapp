@@ -20,6 +20,7 @@ interface GoogleMapViewProps {
   className?: string;
   interactive?: boolean;
   showDirectionsBtn?: boolean;
+  mini?: boolean;
   markers?: MarkerItem[];
   style?: React.CSSProperties;
 }
@@ -34,6 +35,7 @@ export function GoogleMapView({
   className = '',
   interactive = true,
   showDirectionsBtn = true,
+  mini = false,
   markers = [],
   style = {}
 }: GoogleMapViewProps) {
@@ -117,6 +119,59 @@ export function GoogleMapView({
 
   // Fallback / Standalone embed URL (Guaranteed to work 100% on any browser without API key restriction)
   const embedUrl = `https://maps.google.com/maps?q=${lat},${lng}+(${encodeURIComponent(title)})&t=${mapType === 'satellite' ? 'k' : 'm'}&z=${currentZoom}&ie=UTF8&iwloc=&output=embed`;
+
+  if (mini) {
+    return (
+      <div
+        className={`google-map-mini-thumb ${className}`}
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+          borderRadius: '12px',
+          overflow: 'hidden',
+          background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+          ...style
+        }}
+      >
+        {/* Crisp vector street & park layout matching Google Maps iOS thumbnail */}
+        <svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          style={{ position: 'absolute', top: 0, left: 0, opacity: 0.7 }}
+        >
+          <rect width="100" height="100" fill="#f8fafc" />
+          <path d="M 0 35 Q 40 42 100 25" stroke="#cbd5e1" strokeWidth="8" fill="none" />
+          <path d="M 0 35 Q 40 42 100 25" stroke="#ffffff" strokeWidth="6" fill="none" />
+          <path d="M 46 0 L 54 100" stroke="#cbd5e1" strokeWidth="9" fill="none" />
+          <path d="M 46 0 L 54 100" stroke="#ffffff" strokeWidth="7" fill="none" />
+          <circle cx="75" cy="40" r="18" fill="#dcfce7" opacity="0.8" />
+          <path d="M 0 75 L 100 70" stroke="#cbd5e1" strokeWidth="6" fill="none" />
+          <path d="M 0 75 L 100 70" stroke="#ffffff" strokeWidth="4.5" fill="none" />
+        </svg>
+
+        {/* Crisp centered Google Maps teardrop pin */}
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            filter: 'drop-shadow(0 3px 5px rgba(220, 38, 38, 0.45))',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
+          <MapPin size={22} fill="#ea4335" color="#ffffff" strokeWidth={1.5} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

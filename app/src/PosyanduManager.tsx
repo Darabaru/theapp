@@ -309,7 +309,7 @@ export function PosyanduManager({
     <div className="place-profile-wrap">
       {/* 1. TOP BAR (Google Maps style) */}
       <div className="place-top-bar">
-        <Link to="/kader" className="place-back-btn" title="Kembali ke Beranda">
+        <Link to="/" className="place-back-btn" title="Kembali ke Beranda">
           <ArrowLeft size={20} />
         </Link>
 
@@ -565,17 +565,25 @@ export function PosyanduManager({
               </div>
             </div>
             {/* Small Interactive Google Map Thumbnail */}
-            <div className="place-detail-map-thumb" style={{ overflow: 'hidden', padding: 0, position: 'relative' }}>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${posyandu?.latitude || -6.185265},${posyandu?.longitude || 106.678120}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="place-detail-map-thumb"
+              title="Buka Rute Google Maps"
+              style={{ overflow: 'hidden', padding: 0, position: 'relative', display: 'block', textDecoration: 'none' }}
+            >
               <GoogleMapView
-                lat={-6.185265}
-                lng={106.678120}
+                lat={posyandu?.latitude || -6.185265}
+                lng={posyandu?.longitude || 106.678120}
                 zoom={15}
                 title={posyandu?.name || 'Posyandu Kasih Ibu RW 07'}
                 interactive={false}
                 showDirectionsBtn={false}
+                mini={true}
                 height="100%"
               />
-            </div>
+            </a>
           </div>
 
           {/* Row 2: Jadwal Operasional */}
