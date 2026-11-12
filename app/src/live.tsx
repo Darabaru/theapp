@@ -2129,35 +2129,6 @@ function KaderFormulirPage({templates = [], submissions = []}:{templates?: Kader
         })}
       </div>
     )}
-
-    {sList.length>0?<><div className="section-heading" style={{marginTop:'2rem'}}><h2>Riwayat Laporan Kader Terkini</h2></div><div className="case-list">{sList.map(sub=><div className="surface status-card" key={sub.id}>
-      <div className="kader-sub-row">
-        {sub.photo_base64 ? (
-          <img
-            src={`data:${sub.photo_mime_type||'image/jpeg'};base64,${sub.photo_base64}`}
-            alt="Bukti foto"
-            className="kader-sub-thumb"
-            title="Klik untuk melihat foto bukti lapangan"
-            onClick={()=>{
-              const w = window.open('');
-              if (w) {
-                w.document.write(`<title>Bukti Lapangan - ${sub.template_id}</title><body style="margin:0;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="data:${sub.photo_mime_type||'image/jpeg'};base64,${sub.photo_base64}" style="max-width:95vw;max-height:95vh;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.5)"/></body>`);
-              }
-            }}
-          />
-        ) : null}
-        <div style={{flex:1}}>
-          <span className="eyebrow">{sub.template_id}</span>
-          <p style={{margin:'4px 0'}}>{sub.summary_text}</p>
-          {sub.latitude && sub.longitude ? (
-            <span style={{fontSize:'0.75rem',color:'#0284c7',display:'inline-flex',alignItems:'center',gap:'4px'}}>
-              <MapPin size={12}/> Geotag: {sub.latitude}, {sub.longitude} {sub.gps_accuracy ? `(±${sub.gps_accuracy}m)` : ''}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <span className="badge green">{new Date(sub.submitted_at).toLocaleDateString('id-ID')}</span>
-    </div>)}</div></>:null}
       </>
     )}
   </Page>;
@@ -3102,7 +3073,7 @@ function App(){
             <Route path="/posyandu" element={
               session ? (
                 isKader ? (
-                  <div className="posyandu-page-shell" style={{maxWidth: '680px', margin: '0 auto', paddingBottom: '90px'}}>
+                  <div className="posyandu-page-shell" style={{maxWidth: '680px', margin: '0 auto', paddingBottom: '120px'}}>
                     <PosyanduManager session={session} client={client} refresh={refresh}/>
                   </div>
                 ) : <NotKaderNotice session={session}/>

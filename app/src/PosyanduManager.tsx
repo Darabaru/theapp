@@ -434,6 +434,7 @@ export function PosyanduManager({
         <button
           type="button"
           className={`place-tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+          style={activeTab === 'overview' ? { color: '#ffffff', backgroundColor: '#0052cc', borderColor: '#0052cc', fontWeight: 700 } : { color: '#475569', backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
           onClick={() => switchTab('overview')}
         >
           Ringkasan (Overview)
@@ -441,6 +442,7 @@ export function PosyanduManager({
         <button
           type="button"
           className={`place-tab-btn ${activeTab === 'spj' ? 'active' : ''}`}
+          style={activeTab === 'spj' ? { color: '#ffffff', backgroundColor: '#0052cc', borderColor: '#0052cc', fontWeight: 700 } : { color: '#475569', backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
           onClick={() => switchTab('spj')}
         >
           Layanan & SPJ
@@ -448,6 +450,7 @@ export function PosyanduManager({
         <button
           type="button"
           className={`place-tab-btn ${activeTab === 'kaders' ? 'active' : ''}`}
+          style={activeTab === 'kaders' ? { color: '#ffffff', backgroundColor: '#0052cc', borderColor: '#0052cc', fontWeight: 700 } : { color: '#475569', backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
           onClick={() => switchTab('kaders')}
         >
           Kader ({kaders.length})
@@ -455,6 +458,7 @@ export function PosyanduManager({
         <button
           type="button"
           className={`place-tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
+          style={activeTab === 'settings' ? { color: '#ffffff', backgroundColor: '#0052cc', borderColor: '#0052cc', fontWeight: 700 } : { color: '#475569', backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
           onClick={() => switchTab('settings')}
         >
           Pengaturan (Edit)
@@ -464,7 +468,7 @@ export function PosyanduManager({
       {/* 5. CIRCULAR QUICK ACTION BUTTONS (CALL, WHATSAPP, PRINT SPJ, ARSIP DRIVE) */}
       <div className="place-actions-row">
         <a href={`tel:${leaderPhoneClean}`} className="place-action-circle-wrap">
-          <div className="place-action-circle">
+          <div className="place-action-circle" style={{ color: '#0052cc', borderColor: '#bfdbfe', background: '#eff6ff' }}>
             <Phone size={20} />
           </div>
           <span className="place-action-circle-label">Telepon</span>
@@ -479,7 +483,7 @@ export function PosyanduManager({
           <div className="place-action-circle" style={{ color: '#16a34a', borderColor: '#86efac', background: '#f0fdf4' }}>
             <MessageCircle size={20} />
           </div>
-          <span className="place-action-circle-label" style={{ color: '#16a34a' }}>WhatsApp</span>
+          <span className="place-action-circle-label">WhatsApp</span>
         </a>
 
         <button
@@ -487,7 +491,7 @@ export function PosyanduManager({
           onClick={handlePrintSpj}
           className="place-action-circle-wrap"
         >
-          <div className="place-action-circle">
+          <div className="place-action-circle" style={{ color: '#0052cc', borderColor: '#bfdbfe', background: '#eff6ff' }}>
             <Printer size={20} />
           </div>
           <span className="place-action-circle-label">Cetak SPJ</span>
@@ -499,10 +503,10 @@ export function PosyanduManager({
           disabled={driveSending}
           className="place-action-circle-wrap"
         >
-          <div className="place-action-circle" style={{ color: '#059669', borderColor: '#6ee7b7', background: '#ecfdf5' }}>
+          <div className="place-action-circle" style={{ color: '#0d9488', borderColor: '#99f6e4', background: '#f0fdfa' }}>
             <Send size={20} />
           </div>
-          <span className="place-action-circle-label" style={{ color: '#059669' }}>
+          <span className="place-action-circle-label">
             {driveSending ? 'Kirim...' : 'Arsip Drive'}
           </span>
         </button>

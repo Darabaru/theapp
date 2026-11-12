@@ -613,10 +613,17 @@ a.secondary-button {
 
 .kader-pwa-shell .pilot-page,
 .kader-pwa-shell .home-wrap {
-  padding: 16px 16px 96px !important;
+  padding: 16px 16px 120px !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 !important;
+}
+
+.place-tab-btn.active {
+  background: #0052cc !important;
+  color: #ffffff !important;
+  border-color: #0052cc !important;
+  font-weight: 700 !important;
 }
 
 .kader-pwa-shell .pilot-footer {
