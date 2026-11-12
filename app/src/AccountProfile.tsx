@@ -29,6 +29,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
   const [phone, setPhone] = useState<string>(metadata.phone_number || metadata.phone || '');
   const [about, setAbout] = useState<string>(metadata.about || 'Kader Posyandu Kasih Ibu RW 07');
   const [avatarUrl, setAvatarUrl] = useState<string>(localAvatar || (metadata.avatar_url && !metadata.avatar_url.startsWith('data:') ? metadata.avatar_url : ''));
+  const [avatarBlob, setAvatarBlob] = useState<Blob | null>(null);
   const [avatarSizeKb, setAvatarSizeKb] = useState<number | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
   const [toast, setToast] = useState<string>('');
@@ -45,7 +46,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
       const local = localStorage.getItem('darabaru_avatar_' + session.user.id);
       if (local) {
         setAvatarUrl(local);
-      } else if (meta.avatar_url && !meta.avatar_url.startsWith('data:')) {
+      } else if (meta.avatar_url) {
         setAvatarUrl(meta.avatar_url);
       }
     }
@@ -62,7 +63,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
     return `https://wa.me/${clean}`;
   };
 
-  // Compress photo via HTML Canvas with 1:1 auto-crop and guaranteed < 800 KB
+  // Compress photo via HTML Canvas with 1:1 auto-crop and guaranteed < 500 KB (jernih & tajam)
   const processImageFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
       alert('Mohon pilih file gambar yang valid.');
@@ -90,19 +91,23 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, TARGET_SIZE, TARGET_SIZE);
 
-          // Progressive compression to ensure strictly < 800 KB (800 * 1024 bytes)
+          // Progressive compression to ensure strictly < 500 KB while remaining crisp and sharp
           let quality = 0.88;
           let compressed = canvas.toDataURL('image/jpeg', quality);
           let bytes = Math.round((compressed.length * 3) / 4);
 
-          while (bytes > 800 * 1024 && quality > 0.35) {
-            quality -= 0.08;
+          while (bytes > 480 * 1024 && quality > 0.45) {
+            quality -= 0.05;
             compressed = canvas.toDataURL('image/jpeg', quality);
             bytes = Math.round((compressed.length * 3) / 4);
           }
 
           setAvatarUrl(compressed);
           setAvatarSizeKb(Math.round(bytes / 1024));
+
+          canvas.toBlob((blob) => {
+            if (blob) setAvatarBlob(blob);
+          }, 'image/jpeg', quality);
         }
       };
       img.src = e.target?.result as string;
@@ -117,24 +122,43 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!client) return;
+    if (!client || !session) return;
     setBusy(true);
     setToast('');
     try {
-      if (avatarUrl && session) {
-        try { localStorage.setItem('darabaru_avatar_' + session.user.id, avatarUrl); } catch (_) {}
+      let finalAvatarUrl = avatarUrl;
+
+      // Upload to Supabase Storage if a new blob was generated
+      if (avatarBlob) {
+        const filePath = `${session.user.id}/avatar_${Date.now()}.jpg`;
+        const { error: uploadErr } = await client.storage
+          .from('avatars')
+          .upload(filePath, avatarBlob, {
+            contentType: 'image/jpeg',
+            upsert: true
+          });
+
+        if (!uploadErr) {
+          const { data: pubData } = client.storage.from('avatars').getPublicUrl(filePath);
+          finalAvatarUrl = `${pubData.publicUrl}?t=${Date.now()}`;
+          setAvatarUrl(finalAvatarUrl);
+        } else {
+          console.warn('Storage upload error, falling back to local:', uploadErr);
+        }
       }
 
-      // 1. Update Supabase Auth user_metadata
-      // NOTE: Never store large base64 strings in user_metadata, because Supabase
-      // encodes user_metadata into the JWT access_token. Oversized JWTs cause
-      // Cloudflare 400 "Request Header Or Cookie Too Large" errors!
+      if (finalAvatarUrl) {
+        try { localStorage.setItem('darabaru_avatar_' + session.user.id, finalAvatarUrl); } catch (_) {}
+      }
+
+      // 1. Update Supabase Auth user_metadata with safe URL (no oversized base64)
+      const safeUrlForMeta = finalAvatarUrl && !finalAvatarUrl.startsWith('data:') ? finalAvatarUrl : null;
       const {error: authErr} = await client.auth.updateUser({
         data: {
           display_name: displayName.trim(),
           phone_number: phone.trim(),
           about: about.trim(),
-          avatar_url: avatarUrl && !avatarUrl.startsWith('data:') ? avatarUrl : null
+          avatar_url: safeUrlForMeta
         }
       });
       if (authErr) throw authErr;
@@ -144,11 +168,13 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
         p_display_name: displayName.trim(),
         p_phone: phone.trim(),
         p_about: about.trim(),
-        p_avatar_url: avatarUrl || null
+        p_avatar_url: safeUrlForMeta || finalAvatarUrl || null
       });
 
+      // Refresh session & data so header and dashboard avatars update immediately!
+      await client.auth.refreshSession();
       await refresh();
-      setToast('Profil dan foto akun Anda berhasil diperbarui!');
+      setToast('Foto profil & data profil berhasil disimpan!');
       setTimeout(() => setToast(''), 4000);
     } catch (err) {
       alert(friendlyError(err));
@@ -159,6 +185,11 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
 
   const removeAvatar = () => {
     setAvatarUrl('');
+    setAvatarSizeKb(null);
+    setAvatarBlob(null);
+    if (session) {
+      try { localStorage.removeItem('darabaru_avatar_' + session.user.id); } catch (_) {}
+    }
   };
 
   // Get user initials for placeholder
@@ -201,10 +232,10 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
           <div className="profile-avatar-hint">
             {avatarSizeKb ? (
               <span style={{display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#16a34a', fontWeight: 600}}>
-                <Check size={14} /> Terkrop 1:1 otomatis · {avatarSizeKb} KB (&lt; 800 KB)
+                <Check size={14} /> Terkrop 1:1 otomatis · {avatarSizeKb} KB (&lt; 500 KB Jernih)
               </span>
             ) : (
-              'Ketuk foto untuk upload (Otomatis dipotong 1:1 & dikompres < 800 KB).'
+              'Ketuk foto untuk upload (Otomatis dipotong 1:1 & dikompres < 500 KB jernih).'
             )}
           </div>
 

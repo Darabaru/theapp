@@ -44,8 +44,10 @@ export function KaderDashboard({
   const [activeSlide, setActiveSlide] = useState(0);
 
   // Dynamic Cadre Name & Wilayah
-  const displayName = session?.user?.user_metadata?.display_name || 'Siti Nurhayati, S.KM';
-  const avatarUrl = session?.user?.user_metadata?.avatar_url || '/assets/kader-portrait.png';
+  const displayName = session?.user?.user_metadata?.display_name || 'Russell';
+  const avatarUrl = session?.user?.user_metadata?.avatar_url ||
+    (typeof window !== 'undefined' && session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null) ||
+    '/assets/kader-portrait.png';
 
   // Date formatted
   const today = new Date();

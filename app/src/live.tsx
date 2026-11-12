@@ -355,7 +355,7 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
             portal === 'kader' ? (
               <Link to="/akun" style={{display:'flex', alignItems:'center', gap:'6px', textDecoration:'none'}} title="Profil Akun">
                 <img
-                  src={session.user.user_metadata?.avatar_url || '/assets/kader-portrait.png'}
+                  src={session.user.user_metadata?.avatar_url || (typeof window !== 'undefined' && session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null) || '/assets/kader-portrait.png'}
                   alt="Avatar"
                   style={{width:'36px', height:'36px', borderRadius:'50%', objectFit:'cover', border:'2px solid rgba(255,255,255,0.85)', boxShadow:'0 2px 6px rgba(0,0,0,0.15)'}}
                   onError={(e) => { e.currentTarget.src = '/assets/kader-portrait.png'; }}
