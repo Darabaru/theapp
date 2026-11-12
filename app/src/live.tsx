@@ -16,6 +16,7 @@ import './live.css';
 import {CitizenHome} from './CitizenHome';
 import {CitizenAuth} from './CitizenAuth';
 import {CitizenFamily} from './CitizenFamily';
+import {AccountProfile} from './AccountProfile';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -285,7 +286,19 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
     <div className="pilot-workspace">
       <header className="pilot-topbar">
         <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
-        <div className="top-title"><span>{topCaption}</span><strong>{session?.user.email??'DaraBaru'}</strong></div>
+        <div className="top-title" style={{display:'flex',alignItems:'center',gap:'9px'}}>
+          {session?.user.user_metadata?.avatar_url ? (
+            <img
+              src={session.user.user_metadata.avatar_url}
+              alt="Avatar"
+              style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover',border:'2px solid rgba(255,255,255,0.85)',boxShadow:'0 1px 4px rgba(0,0,0,0.15)'}}
+            />
+          ) : null}
+          <div>
+            <span>{topCaption}</span>
+            <strong>{session?.user.user_metadata?.display_name || session?.user.email || 'DaraBaru'}</strong>
+          </div>
+        </div>
         {session?<button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>:<Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>}
       </header>
       <main id="content">{children}</main>
@@ -475,7 +488,7 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
   </Page>;
 }
 
-function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
+function AccountPage({session,refresh}:{session:Session|null;refresh:()=>Promise<void>}) {
   const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
   const [factorId,setFactorId]=useState('');const [qr,setQr]=useState('');const [code,setCode]=useState('');
   const [verifiedFactor,setVerifiedFactor]=useState('');const [aal,setAal]=useState('');
@@ -485,12 +498,29 @@ function AccountPage({refresh}:{refresh:()=>Promise<void>}) {
   async function changePassword(event:FormEvent){event.preventDefault();if(!client)return;setBusy(true);setMessage('');try{const {error}=await client.auth.updateUser({password});if(error)throw error;setPassword('');setMessage('Kata sandi berhasil diganti.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function enroll(){if(!client)return;setBusy(true);setMessage('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'DaraBaru'});if(error)throw error;setFactorId(data.id);setQr(data.totp.qr_code)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
-  return <Page eyebrow="Profil Akun" title="Akun saya"><AccountIntro/><div><SettingsSection title="Kata sandi" description="Perbarui kata sandi akun"><div className="surface form-panel"><form onSubmit={changePassword}><label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button></form></div></SettingsSection>
-    <SettingsSection title="Verifikasi dua langkah" description={aal==='aal2'?'Aktif untuk sesi ini':'Lindungi akses dengan autentikator'}><div className="surface form-panel"><p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
-      {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
-      {qr?<><p>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda (Google Authenticator / Authy).</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
-      {(factorId||verifiedFactor)&&aal!=='aal2'?<div><label>Kode enam digit<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/></label><button className="primary-button" disabled={busy||code.length!==6} onClick={()=>void verify()}>Verifikasi kode</button></div>:null}
-    </div></SettingsSection></div>{message?<Alert>{message}</Alert>:null}</Page>;
+  return <Page eyebrow="Profil Akun" title="Akun saya">
+    <AccountProfile session={session} client={client} refresh={refresh} friendlyError={friendly}/>
+    <AccountIntro/>
+    <div>
+      <SettingsSection title="Kata sandi" description="Perbarui kata sandi akun">
+        <div className="surface form-panel">
+          <form onSubmit={changePassword}>
+            <label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+            <button className="primary-button" disabled={busy} type="submit">Simpan kata sandi</button>
+          </form>
+        </div>
+      </SettingsSection>
+      <SettingsSection title="Verifikasi dua langkah" description={aal==='aal2'?'Aktif untuk sesi ini':'Lindungi akses dengan autentikator'}>
+        <div className="surface form-panel">
+          <p>Status sesi: {aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</p>
+          {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
+          {qr?<><p>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda (Google Authenticator / Authy).</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
+          {(factorId||verifiedFactor)&&aal!=='aal2'?<div><label>Kode enam digit<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/></label><button className="primary-button" disabled={busy||code.length!==6} onClick={()=>void verify()}>Verifikasi kode</button></div>:null}
+        </div>
+      </SettingsSection>
+    </div>
+    {message?<Alert>{message}</Alert>:null}
+  </Page>;
 }
 
 function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {return <Page eyebrow="Layanan Warga" title="Bersama untuk warga"><div className="surface live-hero"><h2>Pendaftaran dan verifikasi warga Cipondoh Indah</h2><p>Daftar dengan akun pribadi, pantau status, dan tindak lanjuti pemeriksaan dari tim DaraBaru.</p>
@@ -2355,7 +2385,7 @@ function App(){
             }/>
 
             {/* Common routes */}
-            <Route path="/akun" element={session?<AccountPage refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/akun" element={session?<AccountPage session={session} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/privasi" element={<PrivacyPage notice={data.notice}/>}/>
 
             {/* Catch-all */}
