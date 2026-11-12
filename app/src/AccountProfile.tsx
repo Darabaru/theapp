@@ -28,6 +28,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
   const [phone, setPhone] = useState<string>(metadata.phone_number || metadata.phone || '');
   const [about, setAbout] = useState<string>(metadata.about || '🩺 Kader Posyandu Kasih Ibu RW 07');
   const [avatarUrl, setAvatarUrl] = useState<string>(metadata.avatar_url || '');
+  const [avatarSizeKb, setAvatarSizeKb] = useState<number | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
   const [toast, setToast] = useState<string>('');
 
@@ -55,7 +56,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
     return `https://wa.me/${clean}`;
   };
 
-  // Compress photo via HTML Canvas to lightweight base64 (< 60KB)
+  // Compress photo via HTML Canvas with 1:1 auto-crop and guaranteed < 800 KB
   const processImageFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
       alert('Mohon pilih file gambar yang valid.');
@@ -66,29 +67,36 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const MAX_DIM = 360;
-        let width = img.width;
-        let height = img.height;
 
-        if (width > height) {
-          if (width > MAX_DIM) {
-            height *= MAX_DIM / width;
-            width = MAX_DIM;
-          }
-        } else {
-          if (height > MAX_DIM) {
-            width *= MAX_DIM / height;
-            height = MAX_DIM;
-          }
-        }
+        // 1:1 Square Auto-Crop (Center Crop)
+        const cropSize = Math.min(img.width, img.height);
+        const sx = (img.width - cropSize) / 2;
+        const sy = (img.height - cropSize) / 2;
 
-        canvas.width = width;
-        canvas.height = height;
+        // Target 720x720 square resolution (crisp on high-DPI screens)
+        const TARGET_SIZE = 720;
+        canvas.width = TARGET_SIZE;
+        canvas.height = TARGET_SIZE;
+
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressed = canvas.toDataURL('image/jpeg', 0.82);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, TARGET_SIZE, TARGET_SIZE);
+
+          // Progressive compression to ensure strictly < 800 KB (800 * 1024 bytes)
+          let quality = 0.88;
+          let compressed = canvas.toDataURL('image/jpeg', quality);
+          let bytes = Math.round((compressed.length * 3) / 4);
+
+          while (bytes > 800 * 1024 && quality > 0.35) {
+            quality -= 0.08;
+            compressed = canvas.toDataURL('image/jpeg', quality);
+            bytes = Math.round((compressed.length * 3) / 4);
+          }
+
           setAvatarUrl(compressed);
+          setAvatarSizeKb(Math.round(bytes / 1024));
         }
       };
       img.src = e.target?.result as string;
@@ -178,7 +186,13 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
           </div>
 
           <div className="profile-avatar-hint">
-            Ketuk foto untuk memperbarui foto profil Anda.
+            {avatarSizeKb ? (
+              <span style={{display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#16a34a', fontWeight: 600}}>
+                <Check size={14} /> Terkrop 1:1 otomatis · {avatarSizeKb} KB (&lt; 800 KB)
+              </span>
+            ) : (
+              'Ketuk foto untuk upload (Otomatis dipotong 1:1 & dikompres < 800 KB).'
+            )}
           </div>
 
           <div className="profile-avatar-actions">
