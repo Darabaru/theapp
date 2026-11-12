@@ -39,13 +39,13 @@
   --shadow-glow: 0 4px 14px rgba(0, 82, 204, 0.28);
 }
 
-/* Apple SF Pro Typography & Smoothing */
+/* Typography matching min.arifinmotor99.com (Plus Jakarta Sans) */
 body {
   background-color: var(--bg-canvas) !important;
 }
 
 body, button, input, select, textarea {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", "Helvetica Neue", "Inter", sans-serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   color: var(--text-primary) !important;
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;
@@ -53,9 +53,9 @@ body, button, input, select, textarea {
   line-height: 1.5;
 }
 
-/* Headings (Apple SF Pro Display) */
+/* Headings (Plus Jakarta Sans) */
 h1, h2, h3, h4, strong {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", "Helvetica Neue", sans-serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   color: var(--text-primary);
 }
 
