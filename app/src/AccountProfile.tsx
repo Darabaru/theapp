@@ -24,10 +24,11 @@ const STATUS_PRESETS = [
 
 export function AccountProfile({session, client, refresh, friendlyError}: Props) {
   const metadata = session?.user.user_metadata || {};
+  const localAvatar = session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null;
   const [displayName, setDisplayName] = useState<string>(metadata.display_name || '');
   const [phone, setPhone] = useState<string>(metadata.phone_number || metadata.phone || '');
   const [about, setAbout] = useState<string>(metadata.about || 'Kader Posyandu Kasih Ibu RW 07');
-  const [avatarUrl, setAvatarUrl] = useState<string>(metadata.avatar_url || '');
+  const [avatarUrl, setAvatarUrl] = useState<string>(localAvatar || (metadata.avatar_url && !metadata.avatar_url.startsWith('data:') ? metadata.avatar_url : ''));
   const [avatarSizeKb, setAvatarSizeKb] = useState<number | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
   const [toast, setToast] = useState<string>('');
@@ -41,7 +42,12 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
       if (meta.display_name) setDisplayName(meta.display_name);
       if (meta.phone_number || meta.phone) setPhone(meta.phone_number || meta.phone);
       if (meta.about) setAbout(meta.about);
-      if (meta.avatar_url) setAvatarUrl(meta.avatar_url);
+      const local = localStorage.getItem('darabaru_avatar_' + session.user.id);
+      if (local) {
+        setAvatarUrl(local);
+      } else if (meta.avatar_url && !meta.avatar_url.startsWith('data:')) {
+        setAvatarUrl(meta.avatar_url);
+      }
     }
   }, [session]);
 
@@ -115,13 +121,20 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
     setBusy(true);
     setToast('');
     try {
+      if (avatarUrl && session) {
+        try { localStorage.setItem('darabaru_avatar_' + session.user.id, avatarUrl); } catch (_) {}
+      }
+
       // 1. Update Supabase Auth user_metadata
+      // NOTE: Never store large base64 strings in user_metadata, because Supabase
+      // encodes user_metadata into the JWT access_token. Oversized JWTs cause
+      // Cloudflare 400 "Request Header Or Cookie Too Large" errors!
       const {error: authErr} = await client.auth.updateUser({
         data: {
           display_name: displayName.trim(),
           phone_number: phone.trim(),
           about: about.trim(),
-          avatar_url: avatarUrl || null
+          avatar_url: avatarUrl && !avatarUrl.startsWith('data:') ? avatarUrl : null
         }
       });
       if (authErr) throw authErr;
