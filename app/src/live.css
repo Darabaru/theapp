@@ -40,9 +40,12 @@
 }
 
 /* Apple SF Pro Typography & Smoothing */
+body {
+  background-color: var(--bg-canvas) !important;
+}
+
 body, button, input, select, textarea {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", "Helvetica Neue", "Inter", sans-serif !important;
-  background-color: var(--bg-canvas) !important;
   color: var(--text-primary) !important;
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;

@@ -1558,6 +1558,9 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
   const [draftRestored,setDraftRestored]=useState(false);
   const navigate=useNavigate();
 
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
   const draftKey = `darabaru_kader_draft_${template?.id}_${selectedTaskId || 'general'}`;
 
   // Pulihkan draft tersimpan dari perangkat (offline auto-restore)
@@ -1721,7 +1724,26 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
       {template.schema_json.sections.map((sec,sIdx)=><div key={sIdx} className="live-notice-preview"><h3>{sec.title}</h3>{sec.fields.map(f=><label key={f.key}>{f.label}<select required value={answers[f.key]||''} onChange={e=>setAnswers(prev=>({...prev,[f.key]:e.target.value}))}><option value="">Pilih opsi</option>{f.options.map(opt=><option key={opt} value={opt}>{opt}</option>)}</select></label>)}</div>)}
 
       <div className="apple-evidence-card">
-        <h4><Camera size={18}/> Foto Bukti Lapangan</h4>
+        <div className="apple-evidence-header">
+          <h4><Camera size={18} strokeWidth={2.2}/> Foto Bukti Lapangan</h4>
+          {gpsStatus === 'ready' && gpsCoords ? (
+            <span className="apple-gps-pill ready" title={`Koordinat: ${gpsCoords.lat}, ${gpsCoords.lng} (Akurasi: ±${gpsCoords.accuracy}m)`}>
+              <MapPin size={13} strokeWidth={2.4}/> Geotag Aktif
+            </span>
+          ) : gpsStatus === 'locating' ? (
+            <span className="apple-gps-pill locating">
+              <MapPin size={13}/> Mencari GPS…
+            </span>
+          ) : gpsStatus === 'denied' ? (
+            <button type="button" className="apple-gps-pill action" onClick={requestGps} title="Izin GPS nonaktif. Klik untuk mencoba lagi.">
+              <MapPin size={13}/> GPS Nonaktif
+            </button>
+          ) : (
+            <button type="button" className="apple-gps-pill action" onClick={requestGps} title="Kunci koordinat GPS">
+              <MapPin size={13}/> Kunci GPS
+            </button>
+          )}
+        </div>
         <p className="apple-evidence-guideline">{getFormEvidenceGuideline(template.id)}</p>
 
         {/* Squircle Photo Thumbnail Strip (Identik Gambar 2) */}
@@ -1734,6 +1756,7 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
                 className="apple-thumb-delete-btn"
                 onClick={() => { setPhotoBase64(''); setPhotoSizeKb(0); }}
                 title="Hapus foto"
+                aria-label="Hapus foto"
               >
                 <X size={12} strokeWidth={2.5}/>
               </button>
@@ -1742,50 +1765,57 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
           </div>
         ) : null}
 
-        {/* Floating Upload Toolbar (Identik Gambar 2) */}
-        <div className="apple-upload-toolbar">
-          <label className="apple-tool-btn" title="Pilih foto dari perangkat">
-            <Plus size={18} strokeWidth={2.2}/>
-            <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handlePhotoFile} disabled={compressing}/>
-          </label>
+        {/* Floating Action Capsule Bar (Identik Gambar 2) */}
+        <div className="apple-toolbar-dock">
+          <button
+            type="button"
+            className="apple-dock-btn apple-dock-btn-icon"
+            onClick={() => galleryInputRef.current?.click()}
+            title="Pilih foto"
+            disabled={compressing}
+          >
+            <Plus size={18} strokeWidth={2.4}/>
+          </button>
 
-          <label className="apple-tool-chip">
-            <ImageIcon size={16} strokeWidth={2}/>
+          <button
+            type="button"
+            className="apple-dock-btn"
+            onClick={() => galleryInputRef.current?.click()}
+            disabled={compressing}
+          >
+            <ImageIcon size={17} strokeWidth={2}/>
             <span>{photoBase64 ? 'Ganti Foto' : 'Unggah Foto'}</span>
-            <input type="file" accept="image/*" style={{display:'none'}} onChange={handlePhotoFile} disabled={compressing}/>
-          </label>
+          </button>
 
-          <label className="apple-tool-chip">
-            <Camera size={16} strokeWidth={2}/>
+          <button
+            type="button"
+            className="apple-dock-btn"
+            onClick={() => cameraInputRef.current?.click()}
+            disabled={compressing}
+          >
+            <Camera size={17} strokeWidth={2}/>
             <span>Kamera</span>
-            <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handlePhotoFile} disabled={compressing}/>
-          </label>
-
-          {gpsStatus === 'ready' && gpsCoords ? (
-            <div className="apple-tool-chip gps ready" title={`Koordinat: ${gpsCoords.lat}, ${gpsCoords.lng} (Akurasi: ±${gpsCoords.accuracy}m)`}>
-              <MapPin size={14} strokeWidth={2.2}/>
-              <span>Geotag Aktif</span>
-            </div>
-          ) : gpsStatus === 'locating' ? (
-            <div className="apple-tool-chip gps locating">
-              <MapPin size={14}/>
-              <span>Kunci GPS…</span>
-            </div>
-          ) : gpsStatus === 'denied' ? (
-            <div className="apple-tool-chip gps denied" onClick={requestGps} style={{cursor:'pointer'}} title="Izin GPS belum aktif. Klik untuk mencoba lagi.">
-              <MapPin size={14}/>
-              <span>GPS Nonaktif</span>
-            </div>
-          ) : (
-            <div className="apple-tool-chip gps" onClick={requestGps} style={{cursor:'pointer'}}>
-              <MapPin size={14}/>
-              <span>Kunci GPS</span>
-            </div>
-          )}
+          </button>
 
           {compressing ? (
-            <span style={{fontSize:'0.8rem', color:'#64748b', padding:'0 6px', fontWeight:500}}>Mengompres foto…</span>
+            <span className="apple-dock-status">Mengompres foto…</span>
           ) : null}
+
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
+            style={{display: 'none'}}
+            onChange={handlePhotoFile}
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            style={{display: 'none'}}
+            onChange={handlePhotoFile}
+          />
         </div>
       </div>
 

@@ -2,28 +2,238 @@
 
 
 /* Bukti Foto & Geotag GPS Form Kader (Apple Studio / HIG Spec - Gambar 2 Reference) */
-.apple-evidence-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;padding:18px 20px;margin:1.25rem 0;box-shadow:0 2px 10px rgba(15,23,42,0.03)}
-.apple-evidence-card h4{margin:0 0 4px;font-size:.98rem;font-weight:600;color:#0f172a;display:flex;align-items:center;gap:8px;letter-spacing:-.015em}
-.apple-evidence-guideline{font-size:.82rem;color:#64748b;margin:0 0 16px;line-height:1.45}
+.apple-evidence-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 20px !important;
+  padding: 20px 22px !important;
+  margin: 1.5rem 0 !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04) !important;
+}
+
+.apple-evidence-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin-bottom: 6px !important;
+}
+
+.apple-evidence-header h4 {
+  margin: 0 !important;
+  font-size: 0.98rem !important;
+  font-weight: 600 !important;
+  color: #0f172a !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  letter-spacing: -0.015em !important;
+}
+
+.apple-evidence-guideline {
+  font-size: 0.82rem !important;
+  color: #64748b !important;
+  margin: 0 0 16px !important;
+  line-height: 1.45 !important;
+}
 
 /* Squircle Gallery Strip (Identik Gambar 2) */
-.apple-photo-strip{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-.apple-squircle-thumb{position:relative;width:82px;height:82px;border-radius:18px;overflow:visible;box-shadow:0 4px 14px rgba(0,0,0,0.08);background:#f1f5f9}
-.apple-squircle-thumb img{width:82px;height:82px;border-radius:18px;object-fit:cover;display:block;border:1px solid rgba(0,0,0,0.08)}
-.apple-thumb-delete-btn{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#0f172a;color:#ffffff;border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.25);transition:transform .15s ease,background .15s ease;z-index:2}
-.apple-thumb-delete-btn:hover{background:#ef4444;transform:scale(1.1)}
-.apple-thumb-badge{position:absolute;bottom:4px;left:4px;right:4px;text-align:center;font-size:.62rem;font-weight:600;color:#ffffff;background:rgba(15,23,42,0.7);backdrop-filter:blur(4px);border-radius:6px;padding:1px 4px;pointer-events:none}
+.apple-photo-strip {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin-bottom: 14px !important;
+  flex-wrap: wrap !important;
+}
 
-/* Floating Action Capsule Bar (Identik Gambar 2) */
-.apple-upload-toolbar{display:flex;align-items:center;gap:8px;background:#f1f5f9;padding:6px;border-radius:18px;width:fit-content;max-width:100%;flex-wrap:wrap;border:1px solid #e2e8f0}
-.apple-tool-btn{width:38px;height:38px;border-radius:12px;background:#ffffff;color:#0f172a;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,0.08);border:1px solid #e2e8f0;transition:all .15s ease}
-.apple-tool-btn:hover{background:#f8fafc;border-color:#cbd5e1;transform:translateY(-1px)}
-.apple-tool-chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:12px;background:#ffffff;color:#0f172a;font-size:.84rem;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,0.08);border:1px solid #e2e8f0;transition:all .15s ease;white-space:nowrap}
-.apple-tool-chip:hover{background:#f8fafc;border-color:#cbd5e1;transform:translateY(-1px)}
-.apple-tool-chip.gps{background:#f8fafc;color:#64748b;border-color:#e2e8f0;box-shadow:none}
-.apple-tool-chip.gps.ready{background:#ecfdf5;color:#059669;border-color:#a7f3d0}
-.apple-tool-chip.gps.locating{background:#eff6ff;color:#2563eb;border-color:#bfdbfe}
-.apple-tool-chip.gps.denied{background:#fef2f2;color:#dc2626;border-color:#fecaca}
+.apple-squircle-thumb {
+  position: relative !important;
+  width: 84px !important;
+  height: 84px !important;
+  border-radius: 18px !important;
+  overflow: visible !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+  background: #f1f5f9 !important;
+  flex-shrink: 0 !important;
+}
+
+.apple-squircle-thumb img {
+  width: 84px !important;
+  height: 84px !important;
+  border-radius: 18px !important;
+  object-fit: cover !important;
+  display: block !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+.apple-thumb-delete-btn {
+  position: absolute !important;
+  top: -6px !important;
+  right: -6px !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50% !important;
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  transition: transform 0.15s ease, background 0.15s ease !important;
+  z-index: 5 !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+}
+
+.apple-thumb-delete-btn:hover {
+  background: #ef4444 !important;
+  transform: scale(1.1) !important;
+}
+
+.apple-thumb-badge {
+  position: absolute !important;
+  bottom: 4px !important;
+  left: 4px !important;
+  right: 4px !important;
+  text-align: center !important;
+  font-size: 0.62rem !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+  background: rgba(15, 23, 42, 0.75) !important;
+  backdrop-filter: blur(4px) !important;
+  border-radius: 6px !important;
+  padding: 1px 4px !important;
+  pointer-events: none !important;
+}
+
+/* Floating Action Capsule Bar (Identik Gambar 2 Toolbar Dock) */
+.apple-toolbar-dock {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: #f1f5f9 !important;
+  padding: 6px 8px !important;
+  border-radius: 9999px !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  border: 1px solid #e2e8f0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Apple Dock Buttons — Reset all button / label defaults */
+.apple-toolbar-dock button.apple-dock-btn,
+.apple-toolbar-dock label.apple-dock-btn {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: 38px !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  border-radius: 9999px !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: all 0.15s ease !important;
+  outline: none !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+}
+
+.apple-toolbar-dock button.apple-dock-btn:hover,
+.apple-toolbar-dock label.apple-dock-btn:hover {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+}
+
+.apple-toolbar-dock button.apple-dock-btn:active,
+.apple-toolbar-dock label.apple-dock-btn:active {
+  transform: translateY(0) !important;
+  background: #f1f5f9 !important;
+}
+
+.apple-toolbar-dock button.apple-dock-btn-icon,
+.apple-toolbar-dock label.apple-dock-btn-icon {
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  flex-shrink: 0 !important;
+}
+
+/* Ensure SVG icon inside dock is crisp and properly sized */
+.apple-toolbar-dock svg {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  max-width: 18px !important;
+  max-height: 18px !important;
+  flex-shrink: 0 !important;
+  display: inline-block !important;
+  vertical-align: middle !important;
+  margin: 0 !important;
+}
+
+.apple-dock-status {
+  font-size: 0.8rem !important;
+  color: #64748b !important;
+  padding: 0 8px !important;
+  font-weight: 500 !important;
+}
+
+/* GPS Pill Badges */
+.apple-gps-pill {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+  padding: 4px 10px !important;
+  border-radius: 9999px !important;
+  white-space: nowrap !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+  color: #64748b !important;
+}
+
+.apple-gps-pill.ready {
+  background: #ecfdf5 !important;
+  color: #059669 !important;
+  border-color: #a7f3d0 !important;
+}
+
+.apple-gps-pill.locating {
+  background: #eff6ff !important;
+  color: #2563eb !important;
+  border-color: #bfdbfe !important;
+}
+
+button.apple-gps-pill.action {
+  background: #ffffff !important;
+  color: #0284c7 !important;
+  border-color: #bae6fd !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+
+button.apple-gps-pill.action:hover {
+  background: #f0f9ff !important;
+  border-color: #7dd3fc !important;
+  transform: translateY(-1px) !important;
+}
+
 .kader-sub-thumb{width:48px;height:48px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;cursor:pointer;flex-shrink:0}
 .kader-sub-row{display:flex;align-items:flex-start;gap:12px}
 
