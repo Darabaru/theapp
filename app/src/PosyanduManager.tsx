@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
   ArrowLeft, Search, Share2, MoreVertical, CheckCircle2, ShieldCheck,
   Star, Phone, Navigation, Bookmark, Globe, MapPin, Clock, CreditCard,
   Printer, Send, Users, Edit3, Trash2, Plus, MessageCircle, AlertCircle,
-  Building2, Save, FileText, Check
+  Building2, Save, FileText, Check, Camera, Upload
 } from 'lucide-react';
 import { GoogleMapView } from './components/GoogleMapView';
 import './PosyanduManager.css';
@@ -33,6 +33,8 @@ interface PosyanduUnit {
   latitude?: number | null;
   longitude?: number | null;
   google_maps_url?: string | null;
+  photo_url?: string | null;
+  photo_base64?: string | null;
   target_sasaran?: {
     balita?: number;
     bumil?: number;
@@ -84,6 +86,76 @@ export function PosyanduManager({
   const [stats, setStats] = useState<any>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Posyandu Photo Upload state (Kader can replace photo with Google Maps / Balai Warga picture)
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const handlePhotoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !client || !posyandu) return;
+    setUploadingPhoto(true);
+    setMessage(null);
+    try {
+      // Progressive compression to ensure strictly < 500 KB while remaining crisp and sharp
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 1200;
+            const scale = img.width > MAX_WIDTH ? MAX_WIDTH / img.width : 1;
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('Gagal memproses kanvas gambar'));
+              return;
+            }
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            let quality = 0.88;
+            let dataUrl = canvas.toDataURL('image/jpeg', quality);
+            let bytes = Math.round((dataUrl.length * 3) / 4);
+
+            while (bytes > 480 * 1024 && quality > 0.4) {
+              quality -= 0.05;
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+              bytes = Math.round((dataUrl.length * 3) / 4);
+            }
+
+            const pureBase64 = dataUrl.replace(/^data:image\/[a-z]+;base64,/, '');
+            resolve(pureBase64);
+          };
+          img.onerror = () => reject(new Error('Format gambar tidak dapat dimuat'));
+          img.src = ev.target?.result as string;
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca berkas gambar'));
+        reader.readAsDataURL(file);
+      });
+
+      const { error: rpcError } = await client.rpc('update_posyandu_photo', {
+        p_unit_id: posyandu.id,
+        p_photo_base64: base64,
+        p_photo_url: null
+      });
+
+      if (rpcError) throw rpcError;
+
+      setPosyandu(prev => prev ? { ...prev, photo_base64: base64 } : prev);
+      setMessage({ type: 'success', text: 'Foto Posyandu berhasil diperbarui oleh kader!' });
+    } catch (err: any) {
+      console.error('Photo upload error:', err);
+      setMessage({ type: 'error', text: 'Gagal mengunggah foto Posyandu: ' + (err.message || 'Error') });
+    } finally {
+      setUploadingPhoto(false);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  };
 
   // Google Drive Webhook state
   const [driveSending, setDriveSending] = useState(false);
@@ -413,16 +485,34 @@ export function PosyanduManager({
 
       {/* 2. SPLIT MEDIA HEADER (Foto Posyandu di kiri, Peta Lokasi di kanan) */}
       <div className="place-media-header">
-        {/* Left: Foto Balai Warga Posyandu */}
+        {/* Left: Foto Balai Warga Posyandu (Dapat diganti oleh Kader / Member) */}
         <div className="place-photo-card">
           <img
-            src="/assets/community-clean.png"
-            alt="Balai Posyandu"
+            src={posyandu?.photo_base64 ? `data:image/jpeg;base64,${posyandu.photo_base64}` : (posyandu?.photo_url || '/assets/community-clean.png')}
+            alt={posyandu?.name || 'Balai Posyandu'}
             className="place-photo-img"
           />
           <div className="place-photo-badge">
-            Balai Warga RW 07
+            RW {posyandu?.rw || '07'} Cipondoh Indah
           </div>
+          {/* Tombol Ganti Foto oleh Kader */}
+          <button
+            type="button"
+            className="place-photo-edit-btn"
+            onClick={() => photoInputRef.current?.click()}
+            disabled={uploadingPhoto}
+            title="Ganti Foto Posyandu (Foto Balai / Google Maps)"
+          >
+            <Camera size={13} />
+            <span>{uploadingPhoto ? 'Menyimpan…' : 'Ganti Foto'}</span>
+          </button>
+          <input
+            type="file"
+            ref={photoInputRef}
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={handlePhotoFileChange}
+          />
         </div>
 
         {/* Right: Peta Lokasi Google Maps Interaktif */}
@@ -435,6 +525,9 @@ export function PosyanduManager({
             subtitle={posyandu?.address || 'Balai Warga RW 07 Cipondoh Indah'}
             interactive={true}
             showDirectionsBtn={true}
+            photoUrl={posyandu?.photo_base64 ? `data:image/jpeg;base64,${posyandu.photo_base64}` : (posyandu?.photo_url || '/assets/community-clean.png')}
+            canChangePhoto={true}
+            onPhotoChangeRequest={() => photoInputRef.current?.click()}
             height="100%"
           />
         </div>

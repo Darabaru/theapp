@@ -1,8 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Loader } from '@googlemaps/js-api-loader';
-import { MapPin, Navigation, ExternalLink, Layers, ZoomIn, ZoomOut } from 'lucide-react';
+import React, { useState } from 'react';
+import { MapPin, Navigation, ExternalLink, Image as ImageIcon, Map as MapIcon, Layers, Camera } from 'lucide-react';
 
-interface MarkerItem {
+export interface MarkerItem {
   lat: number;
   lng: number;
   title: string;
@@ -10,7 +9,7 @@ interface MarkerItem {
   description?: string;
 }
 
-interface GoogleMapViewProps {
+export interface GoogleMapViewProps {
   lat?: number;
   lng?: number;
   zoom?: number;
@@ -22,6 +21,9 @@ interface GoogleMapViewProps {
   showDirectionsBtn?: boolean;
   mini?: boolean;
   markers?: MarkerItem[];
+  photoUrl?: string;
+  canChangePhoto?: boolean;
+  onPhotoChangeRequest?: () => void;
   style?: React.CSSProperties;
 }
 
@@ -30,121 +32,58 @@ export function GoogleMapView({
   lng = 106.678120,
   zoom = 16,
   title = 'Posyandu Kasih Ibu RW 07',
-  subtitle = 'Balai Warga Komplek Poris Indah, Kel. Cipondoh Indah',
+  subtitle = 'Balai Warga RW 07 Cipondoh Indah',
   height = '100%',
   className = '',
   interactive = true,
   showDirectionsBtn = true,
   mini = false,
   markers = [],
+  photoUrl = '/assets/community-clean.png',
+  canChangePhoto = false,
+  onPhotoChangeRequest,
   style = {}
 }: GoogleMapViewProps) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const [useJsApi, setUseJsApi] = useState<boolean>(false);
-  const [mapType, setMapType] = useState<'roadmap' | 'satellite'>('roadmap');
-  const [currentZoom, setCurrentZoom] = useState<number>(zoom);
+  const [viewMode, setViewMode] = useState<'map' | 'photo'>('map');
 
-  const apiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
-
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&destination_place_id=Posyandu+Kasih+Ibu+RW+07`;
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
   const fullMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
-  useEffect(() => {
-    if (!apiKey || !mapRef.current) {
-      setUseJsApi(false);
-      return;
-    }
-
-    let isMounted = true;
-    const loader = new Loader({
-      apiKey,
-      version: 'weekly',
-      libraries: ['places']
-    });
-
-    loader.load().then((google) => {
-      if (!isMounted || !mapRef.current) return;
-      setUseJsApi(true);
-
-      const map = new google.maps.Map(mapRef.current, {
-        center: { lat, lng },
-        zoom,
-        mapTypeId: mapType,
-        disableDefaultUI: !interactive,
-        zoomControl: interactive,
-        streetViewControl: false,
-        mapTypeControl: false,
-        fullscreenControl: false,
-        gestureHandling: interactive ? 'cooperative' : 'none'
-      });
-
-      // Main pin marker
-      new google.maps.Marker({
-        position: { lat, lng },
-        map,
-        title,
-        animation: google.maps.Animation.DROP,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: '#ef4444',
-          fillOpacity: 1,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-        }
-      });
-
-      // Extra markers (e.g. cadre route stops)
-      markers.forEach((m) => {
-        new google.maps.Marker({
-          position: { lat: m.lat, lng: m.lng },
-          map,
-          title: m.title,
-          label: {
-            text: m.title.substring(0, 1),
-            color: '#ffffff',
-            fontSize: '11px',
-            fontWeight: '700'
-          }
-        });
-      });
-    }).catch(() => {
-      if (isMounted) setUseJsApi(false);
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [apiKey, lat, lng, zoom, mapType, interactive]);
-
-  // Fallback / Standalone embed URL (Guaranteed to work 100% on any browser without API key restriction)
-  const embedUrl = `https://maps.google.com/maps?q=${lat},${lng}+(${encodeURIComponent(title)})&t=${mapType === 'satellite' ? 'k' : 'm'}&z=${currentZoom}&ie=UTF8&iwloc=&output=embed`;
+  // OpenStreetMap embed URL with precise bounding box (100% reliable, zero API key required, zero iframe errors)
+  const deltaLng = 0.0055;
+  const deltaLat = 0.0035;
+  const osmEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${(lng - deltaLng).toFixed(6)}%2C${(lat - deltaLat).toFixed(6)}%2C${(lng + deltaLng).toFixed(6)}%2C${(lat + deltaLat).toFixed(6)}&layer=mapnik&marker=${lat.toFixed(6)}%2C${lng.toFixed(6)}`;
 
   if (mini) {
     return (
-      <div
+      <a
+        href={directionsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
         className={`google-map-mini-thumb ${className}`}
+        title={`Buka rute ke ${title} di Google Maps`}
         style={{
           position: 'relative',
           width: '100%',
           height: '100%',
           borderRadius: '12px',
           overflow: 'hidden',
-          background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
+          background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+          textDecoration: 'none',
           ...style
         }}
       >
-        {/* Crisp vector street & park layout matching Google Maps iOS thumbnail */}
+        {/* Crisp vector street & park layout matching Google Maps thumbnail */}
         <svg
           width="100%"
           height="100%"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          style={{ position: 'absolute', top: 0, left: 0, opacity: 0.7 }}
+          style={{ position: 'absolute', top: 0, left: 0, opacity: 0.75 }}
         >
           <rect width="100" height="100" fill="#f8fafc" />
           <path d="M 0 35 Q 40 42 100 25" stroke="#cbd5e1" strokeWidth="8" fill="none" />
@@ -156,20 +95,32 @@ export function GoogleMapView({
           <path d="M 0 75 L 100 70" stroke="#ffffff" strokeWidth="4.5" fill="none" />
         </svg>
 
-        {/* Crisp centered Google Maps teardrop pin */}
+        {/* Centered Google Maps teardrop pin */}
         <div
           style={{
             position: 'relative',
             zIndex: 2,
-            filter: 'drop-shadow(0 3px 5px rgba(220, 38, 38, 0.45))',
+            filter: 'drop-shadow(0 3px 6px rgba(220, 38, 38, 0.45))',
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: 'center'
+            gap: '2px'
           }}
         >
-          <MapPin size={22} fill="#ea4335" color="#ffffff" strokeWidth={1.5} />
+          <MapPin size={24} fill="#ea4335" color="#ffffff" strokeWidth={1.5} />
+          <span style={{
+            fontSize: '0.62rem',
+            fontWeight: 800,
+            color: '#1e3a8a',
+            background: 'rgba(255,255,255,0.92)',
+            padding: '1px 6px',
+            borderRadius: '10px',
+            whiteSpace: 'nowrap'
+          }}>
+            Google Maps
+          </span>
         </div>
-      </div>
+      </a>
     );
   }
 
@@ -182,16 +133,14 @@ export function GoogleMapView({
         height: typeof height === 'number' ? `${height}px` : height,
         borderRadius: '16px',
         overflow: 'hidden',
-        backgroundColor: '#e2e8f0',
+        backgroundColor: '#f1f5f9',
         ...style
       }}
     >
-      {useJsApi ? (
-        <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
-      ) : (
+      {viewMode === 'map' ? (
         <iframe
           title={title}
-          src={embedUrl}
+          src={osmEmbedUrl}
           style={{
             width: '100%',
             height: '100%',
@@ -201,6 +150,58 @@ export function GoogleMapView({
           loading="lazy"
           allowFullScreen
         />
+      ) : (
+        <div style={{ position: 'relative', width: '100%', height: '100%', background: '#0f172a' }}>
+          <img
+            src={photoUrl}
+            alt={title}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block'
+            }}
+          />
+          <div style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            padding: '24px 12px 10px',
+            background: 'linear-gradient(to top, rgba(15, 23, 42, 0.85) 0%, transparent 100%)',
+            color: '#ffffff',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end'
+          }}>
+            <div>
+              <strong style={{ fontSize: '0.85rem', display: 'block' }}>{title}</strong>
+              <span style={{ fontSize: '0.72rem', color: '#cbd5e1' }}>{subtitle}</span>
+            </div>
+            {canChangePhoto && onPhotoChangeRequest ? (
+              <button
+                type="button"
+                onClick={onPhotoChangeRequest}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.25)',
+                  border: '1px solid rgba(255, 255, 255, 0.4)',
+                  color: '#ffffff',
+                  borderRadius: '16px',
+                  padding: '4px 10px',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  backdropFilter: 'blur(4px)'
+                }}
+              >
+                <Camera size={12}/> Ganti Foto
+              </button>
+            ) : null}
+          </div>
+        </div>
       )}
 
       {/* Floating Google Maps Brand & Quick Link Bar */}
@@ -214,59 +215,95 @@ export function GoogleMapView({
           justifyContent: 'space-between',
           alignItems: 'center',
           pointerEvents: 'none',
-          zIndex: 10
+          zIndex: 10,
+          gap: '6px'
         }}
       >
         <div
           style={{
-            background: 'rgba(255, 255, 255, 0.94)',
+            background: 'rgba(255, 255, 255, 0.95)',
             backdropFilter: 'blur(8px)',
             padding: '4px 10px',
             borderRadius: '20px',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
             fontSize: '0.72rem',
             fontWeight: 800,
             color: '#0f172a',
-            pointerEvents: 'auto'
+            pointerEvents: 'auto',
+            maxWidth: '65%'
           }}
         >
           <MapPin size={13} style={{ color: '#ea4335', flexShrink: 0 }} />
-          <span style={{ maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }}>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700 }}>
             {title}
           </span>
         </div>
 
-        {showDirectionsBtn && (
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Petunjuk Arah Rute Google Maps"
+        <div style={{ display: 'flex', gap: '5px', pointerEvents: 'auto' }}>
+          {/* Mode Switcher: Peta / Foto */}
+          <button
+            type="button"
+            onClick={() => setViewMode(viewMode === 'map' ? 'photo' : 'map')}
+            title={viewMode === 'map' ? 'Lihat Foto Posyandu' : 'Lihat Peta Interaktif'}
             style={{
-              background: '#1a73e8',
-              color: '#ffffff',
-              padding: '5px 10px',
+              background: 'rgba(255, 255, 255, 0.95)',
+              border: '1px solid rgba(0, 0, 0, 0.1)',
               borderRadius: '20px',
-              fontSize: '0.72rem',
+              padding: '4px 9px',
+              fontSize: '0.7rem',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '4px',
-              boxShadow: '0 2px 8px rgba(26, 115, 232, 0.35)',
-              textDecoration: 'none',
-              pointerEvents: 'auto'
+              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.12)',
+              cursor: 'pointer',
+              color: '#1e293b'
             }}
           >
-            <Navigation size={12} />
-            <span>Rute</span>
-          </a>
-        )}
+            {viewMode === 'map' ? (
+              <>
+                <ImageIcon size={12} style={{ color: '#0052cc' }} />
+                <span>Foto</span>
+              </>
+            ) : (
+              <>
+                <MapIcon size={12} style={{ color: '#16a34a' }} />
+                <span>Peta</span>
+              </>
+            )}
+          </button>
+
+          {showDirectionsBtn && (
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Petunjuk Arah Rute Google Maps"
+              style={{
+                background: '#1a73e8',
+                color: '#ffffff',
+                padding: '4px 10px',
+                borderRadius: '20px',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                boxShadow: '0 2px 8px rgba(26, 115, 232, 0.35)',
+                textDecoration: 'none'
+              }}
+            >
+              <Navigation size={12} />
+              <span>Rute</span>
+            </a>
+          )}
+        </div>
       </div>
 
-      {/* Floating Bottom Quick Controls */}
+      {/* Floating Bottom Quick Link to Real Google Maps */}
       <div
         style={{
           position: 'absolute',
@@ -277,45 +314,28 @@ export function GoogleMapView({
           zIndex: 10
         }}
       >
-        <button
-          type="button"
-          onClick={() => setMapType(mapType === 'roadmap' ? 'satellite' : 'roadmap')}
-          title={mapType === 'roadmap' ? 'Tampilan Satelit' : 'Tampilan Peta Jalan'}
-          style={{
-            background: 'rgba(255, 255, 255, 0.95)',
-            border: '1px solid rgba(0, 0, 0, 0.1)',
-            borderRadius: '8px',
-            width: '28px',
-            height: '28px',
-            display: 'grid',
-            placeItems: 'center',
-            cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-            color: '#334155'
-          }}
-        >
-          <Layers size={14} />
-        </button>
-
         <a
           href={fullMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          title="Buka Peta Penuh Google Maps"
+          title="Buka Peta Penuh di Google Maps"
           style={{
             background: 'rgba(255, 255, 255, 0.95)',
             border: '1px solid rgba(0, 0, 0, 0.1)',
-            borderRadius: '8px',
-            width: '28px',
-            height: '28px',
-            display: 'grid',
-            placeItems: 'center',
-            cursor: 'pointer',
+            borderRadius: '20px',
+            padding: '4px 9px',
+            fontSize: '0.68rem',
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
             boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-            color: '#1a73e8'
+            color: '#1a73e8',
+            textDecoration: 'none'
           }}
         >
-          <ExternalLink size={14} />
+          <span>Google Maps</span>
+          <ExternalLink size={11} />
         </a>
       </div>
     </div>

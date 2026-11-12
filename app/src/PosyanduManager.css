@@ -93,6 +93,32 @@
   backdrop-filter: blur(4px);
 }
 
+.place-photo-edit-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  backdrop-filter: blur(6px);
+  transition: all 0.15s ease;
+  z-index: 5;
+}
+
+.place-photo-edit-btn:hover {
+  background: rgba(0, 82, 204, 0.95);
+  border-color: #ffffff;
+  transform: translateY(-1px);
+}
+
 .place-map-card {
   position: relative;
   height: 155px;

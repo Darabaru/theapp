@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { GoogleMapView } from './components/GoogleMapView';
 import { RoleModeSwitcher } from './components/RoleModeSwitcher';
+import { client } from './live';
 import './KaderDashboard.css';
 
 interface Task {
@@ -46,6 +47,29 @@ export function KaderDashboard({
 }: KaderDashboardProps) {
   const [profile, setProfile] = useState<any>(null);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [posyanduPhoto, setPosyanduPhoto] = useState<string>('/assets/community-clean.png');
+
+  useEffect(() => {
+    const loadPhoto = async () => {
+      try {
+        if (client) {
+          const { data } = await client
+            .from('posyandu_units')
+            .select('photo_base64, photo_url')
+            .limit(1)
+            .maybeSingle();
+          if (data) {
+            if (data.photo_base64) {
+              setPosyanduPhoto(`data:image/jpeg;base64,${data.photo_base64}`);
+            } else if (data.photo_url) {
+              setPosyanduPhoto(data.photo_url);
+            }
+          }
+        }
+      } catch (_) {}
+    };
+    void loadPhoto();
+  }, []);
 
   // Dynamic Cadre Name & Wilayah
   const displayName = session?.user?.user_metadata?.display_name || 'Russell';
@@ -289,6 +313,7 @@ export function KaderDashboard({
             subtitle="Wilayah Tugas Kader RW 07 Cipondoh Indah"
             interactive={true}
             showDirectionsBtn={true}
+            photoUrl={posyanduPhoto}
             markers={[
               { lat: -6.1856, lng: 106.6784, title: 'RT 08 - Balita Ahmad', category: 'balita' },
               { lat: -6.1848, lng: 106.6775, title: 'RT 05 - Ibu Siti (Bumil)', category: 'bumil' },
