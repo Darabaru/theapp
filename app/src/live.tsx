@@ -163,34 +163,34 @@ function useData(session:Session|null) {
     if (!background && !initialLoadedRef.current) setLoading(true);
     setError('');
     try {
-      const [areas, notices, programsRes, templatesRes] = await Promise.all([
+      const [areas, notices, programsRes, templatesRes, subsRes] = await Promise.all([
         rpc<Area[]>('active_service_areas'),
         rpc<Notice[]>('active_privacy_notice'),
         client ? client.from('programs').select('*').order('created_at', {ascending: false}) : Promise.resolve({data: []}),
-        client ? client.from('kader_form_templates').select('*').order('title') : Promise.resolve({data: []})
+        client ? client.from('kader_form_templates').select('*').order('title') : Promise.resolve({data: []}),
+        client ? client.from('kader_form_submissions').select('*').order('submitted_at', {ascending: false}).limit(40) : Promise.resolve({data: []})
       ]);
       const programs = (programsRes.data || []) as Program[];
       const templates = (templatesRes.data || []) as KaderFormTemplate[];
+      const submissions = (subsRes.data || []) as KaderFormSubmission[];
 
       if (!session) {
-        setData({...empty, areas, notice: notices[0] ?? null, programs, templates});
+        setData({...empty, areas, notice: notices[0] ?? null, programs, templates, submissions});
         initialLoadedRef.current = true;
         return;
       }
 
-      const [roleRows, registrations, tasks, level, claimsRes, subsRes] = await Promise.all([
+      const [roleRows, registrations, tasks, level, claimsRes] = await Promise.all([
         rpc<{role_code:Role}[]>('my_roles'),
         rpc<Registration[]>('list_registrations'),
         rpc<Task[]>('list_kader_tasks'),
         client!.auth.mfa.getAuthenticatorAssuranceLevel(),
-        client!.from('claims').select('*').order('created_at', {ascending: false}),
-        client!.from('kader_form_submissions').select('*').order('submitted_at', {ascending: false}).limit(20)
+        client!.from('claims').select('*').order('created_at', {ascending: false})
       ]);
 
       const roles = roleRows.map(row => row.role_code);
       const staffVerified = level.data?.currentLevel === 'aal2';
       const claims = (claimsRes.data || []) as Claim[];
-      const submissions = (subsRes.data || []) as KaderFormSubmission[];
 
       const [kaders, candidates] = roles.includes('admin') && staffVerified
         ? await Promise.all([rpc<Kader[]>('list_kader_directory'), rpc<Candidate[]>('list_account_candidates')])
@@ -1571,8 +1571,10 @@ function getFormVisualMeta(templateId: string) {
 }
 
 function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[];submissions:KaderFormSubmission[]}) {
-  const [params]=useSearchParams();
+  const [params, setParams]=useSearchParams();
   const taskId=params.get('task');
+  const viewParam = params.get('view') as 'catalog' | 'submissions' | null;
+  const [activeView, setActiveView] = useState<'catalog' | 'submissions'>(viewParam || 'catalog');
   const [searchQuery, setSearchQuery]=useState('');
 
   const filteredTemplates = templates.filter(t => {
@@ -1593,7 +1595,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
       color: '#ffffff',
       padding: '1.25rem 1.5rem',
       borderRadius: '18px',
-      marginBottom: '1.25rem',
+      marginBottom: '1rem',
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -1609,7 +1611,9 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
           Posyandu Kasih Ibu RW 07
         </h3>
         <p style={{margin:0, fontSize:'0.82rem', color:'rgba(255,255,255,0.85)', fontWeight:400, lineHeight:1.4}}>
-          Cetak SPJ bulanan siap print / kirim ke arsip Google Drive, atau kelola rekening BJB & anggota kader.
+          {submissions.length > 0
+            ? `${submissions.length} berkas formulir telah terkumpul untuk periode ini siap diekspor ke SPJ.`
+            : 'Cetak SPJ bulanan siap print / kirim ke arsip Google Drive, atau kelola rekening BJB.'}
         </p>
       </div>
       <div style={{display:'flex', gap:'8px', flexWrap:'wrap'}}>
@@ -1629,7 +1633,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
             boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
           }}
         >
-          <Printer size={16}/> Request Print / SPJ
+          <Printer size={16}/> Rekap SPJ ({submissions.length})
         </Link>
         <Link
           to="/posyandu?tab=settings"
@@ -1647,10 +1651,275 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
             gap: '6px'
           }}
         >
-          <Building2 size={16}/> Kelola Posyandu (Ketua)
+          <Building2 size={16}/> Kelola Posyandu
         </Link>
       </div>
     </div>
+
+    {/* Segmented Tab: Katalog Formulir vs Berkas Terisi */}
+    <div style={{
+      display: 'flex',
+      background: '#f1f5f9',
+      padding: '4px',
+      borderRadius: '14px',
+      marginBottom: '1rem',
+      gap: '6px'
+    }}>
+      <button
+        type="button"
+        onClick={() => {
+          setActiveView('catalog');
+          setParams(p => { p.delete('view'); return p; });
+        }}
+        style={{
+          flex: 1,
+          padding: '9px 14px',
+          borderRadius: '10px',
+          border: 'none',
+          background: activeView === 'catalog' ? '#0052cc' : 'transparent',
+          color: activeView === 'catalog' ? '#ffffff' : '#475569',
+          fontWeight: activeView === 'catalog' ? 700 : 500,
+          fontSize: '0.86rem',
+          cursor: 'pointer',
+          boxShadow: activeView === 'catalog' ? '0 2px 6px rgba(0, 82, 204, 0.25)' : 'none',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '6px',
+          transition: 'all 0.15s ease'
+        }}
+      >
+        <ClipboardList size={16}/> Katalog Formulir ({templates.length})
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          setActiveView('submissions');
+          setParams(p => { p.set('view', 'submissions'); return p; });
+        }}
+        style={{
+          flex: 1,
+          padding: '9px 14px',
+          borderRadius: '10px',
+          border: 'none',
+          background: activeView === 'submissions' ? '#0052cc' : 'transparent',
+          color: activeView === 'submissions' ? '#ffffff' : '#475569',
+          fontWeight: activeView === 'submissions' ? 700 : 500,
+          fontSize: '0.86rem',
+          cursor: 'pointer',
+          boxShadow: activeView === 'submissions' ? '0 2px 6px rgba(0, 82, 204, 0.25)' : 'none',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '6px',
+          transition: 'all 0.15s ease'
+        }}
+      >
+        <FileText size={16}/> Berkas Terisi ({submissions.length})
+      </button>
+    </div>
+
+    {activeView === 'submissions' ? (
+      <div>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '12px',
+          flexWrap: 'wrap',
+          gap: '8px'
+        }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
+              Daftar Formulir yang Telah Diisi ({submissions.length})
+            </h3>
+            <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+              Semua formulir yang disimpan otomatis terkumpul di sini dan di menu Posyandu & SPJ
+            </p>
+          </div>
+          <Link
+            to="/posyandu?tab=spj"
+            style={{
+              background: '#0052cc',
+              color: '#ffffff',
+              padding: '6px 14px',
+              borderRadius: '10px',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            <Printer size={15}/> Buka di Rekap SPJ →
+          </Link>
+        </div>
+
+        {submissions.length === 0 ? (
+          <div className="surface information-card" style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
+            <FileText size={36} style={{ color: '#94a3b8', margin: '0 auto 10px', display: 'block' }}/>
+            <strong style={{ display: 'block', fontSize: '0.95rem', color: '#1e293b', marginBottom: '4px' }}>
+              Belum Ada Formulir Terisi
+            </strong>
+            <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0 0 1rem' }}>
+              Pilih formulir dari tab "Katalog Formulir" untuk mulai mencatat kunjungan ILP, STBM, atau SPM.
+            </p>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => setActiveView('catalog')}
+              style={{ fontSize: '0.82rem' }}
+            >
+              Buka Katalog Formulir
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {submissions.map((sub, idx) => {
+              const tmpl = templates.find(t => t.id === sub.template_id);
+              const dateStr = sub.submitted_at
+                ? new Date(sub.submitted_at).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })
+                : 'Baru saja';
+
+              return (
+                <div
+                  key={sub.id || idx}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '14px',
+                    padding: '1rem',
+                    boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                    <div>
+                      <span style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                        color: '#0b4ec8',
+                        background: '#eff6ff',
+                        padding: '2px 8px',
+                        borderRadius: '6px',
+                        display: 'inline-block',
+                        marginBottom: '4px'
+                      }}>
+                        {tmpl?.agency || 'DaraBaru Lapangan'}
+                      </span>
+                      <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>
+                        {tmpl?.title || sub.template_id}
+                      </h4>
+                    </div>
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                      {dateStr}
+                    </span>
+                  </div>
+
+                  <p style={{
+                    margin: 0,
+                    fontSize: '0.82rem',
+                    color: '#334155',
+                    lineHeight: 1.45,
+                    background: '#f8fafc',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
+                    borderLeft: '3px solid #0052cc'
+                  }}>
+                    {sub.summary_text}
+                  </p>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', paddingTop: '2px' }}>
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      fontSize: '0.7rem',
+                      fontWeight: 600,
+                      color: '#16a34a',
+                      background: '#dcfce7',
+                      padding: '2px 8px',
+                      borderRadius: '999px'
+                    }}>
+                      <CheckCircle2 size={12}/> Siap Cetak SPJ
+                    </span>
+
+                    {sub.latitude && sub.longitude ? (
+                      <span style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.7rem',
+                        fontWeight: 500,
+                        color: '#0369a1',
+                        background: '#e0f2fe',
+                        padding: '2px 8px',
+                        borderRadius: '999px'
+                      }}>
+                        <MapPin size={12}/> Geotag GPS Valid
+                      </span>
+                    ) : null}
+
+                    {sub.followup_needed ? (
+                      <span style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                        color: '#b45309',
+                        background: '#fef3c7',
+                        padding: '2px 8px',
+                        borderRadius: '999px'
+                      }}>
+                        Perlu Rujukan Puskesmas
+                      </span>
+                    ) : null}
+
+                    {sub.photo_base64 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const w = window.open('');
+                          if (w) {
+                            w.document.write(`<title>Foto Bukti - ${tmpl?.title || 'Formulir'}</title><body style="margin:0;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="data:${sub.photo_mime_type || 'image/jpeg'};base64,${sub.photo_base64}" style="max-width:95vw;max-height:95vh;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.5)"/></body>`);
+                          }
+                        }}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#0052cc',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          padding: '2px 6px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '3px'
+                        }}
+                      >
+                        <ImageIcon size={12}/> Lihat Foto Bukti
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    ) : (
+      <>
 
     {/* Bar Pencarian Cepat Pengganti Header Statis */}
     <div style={{display:'flex', flexDirection:'column', gap:'10px', marginBottom:'16px'}}>
@@ -1829,6 +2098,8 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
       </div>
       <span className="badge green">{new Date(sub.submitted_at).toLocaleDateString('id-ID')}</span>
     </div>)}</div></>:null}
+      </>
+    )}
   </Page>;
 }
 

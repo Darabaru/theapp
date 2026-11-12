@@ -251,7 +251,14 @@ export function PosyanduManager({
   };
 
   const handlePrintSpj = () => {
-    window.print();
+    if (activeTab !== 'spj') {
+      switchTab('spj');
+      setTimeout(() => {
+        window.print();
+      }, 350);
+    } else {
+      window.print();
+    }
   };
 
   const handleSendToDrive = async () => {
@@ -655,6 +662,34 @@ export function PosyanduManager({
               </p>
               <div className="place-detail-sub">
                 Total Binaan: {formBalita + formBumil + formLansia} Jiwa di Lingkungan RW {posyandu?.rw || '07'}
+              </div>
+            </div>
+          </div>
+
+          {/* Row 6: Kumpulan Berkas Formulir Masuk (SPJ Hub) */}
+          <div
+            className="place-detail-row"
+            style={{ cursor: 'pointer', background: '#f8fbff', borderLeft: '4px solid #0052cc', transition: 'background 0.2s' }}
+            onClick={() => switchTab('spj')}
+            title="Klik untuk membuka tab Layanan & SPJ"
+          >
+            <FileText size={20} className="place-detail-icon" style={{ color: '#0052cc' }} />
+            <div className="place-detail-content">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="place-detail-title" style={{ color: '#0052cc', fontWeight: 700 }}>
+                  Koleksi Berkas Formulir Terisi ({submissions.length} Berkas)
+                </div>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0052cc', background: '#e0edff', padding: '3px 10px', borderRadius: '999px' }}>
+                  Buka SPJ →
+                </span>
+              </div>
+              <p className="place-detail-value" style={{ fontSize: '0.86rem', marginTop: '2px', color: '#1e293b' }}>
+                {submissions.length > 0
+                  ? `${submissions.length} formulir telah terkumpul dan siap digabungkan untuk cetak SPJ & arsip Google Drive.`
+                  : 'Belum ada berkas formulir terisi. Isi formulir lapangan untuk mengumpulkan berkas SPJ.'}
+              </p>
+              <div className="place-detail-sub" style={{ color: '#64748b' }}>
+                ILP Balita/Lansia, STBM Sanitasi, SPM Pendidikan, TPK Stunting, DTKS Bansos
               </div>
             </div>
           </div>
