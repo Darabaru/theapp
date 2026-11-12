@@ -239,7 +239,7 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
         {to:'/',label:'Beranda',icon:Home},
         {to:'/formulir',label:'Formulir',icon:ClipboardList},
         {to:'/posyandu',label:'Posyandu & SPJ',icon:Building2},
-        ...(session?[{to:'/akun',label:'Akun',icon:Settings}]:[]),
+        {to:session?'/akun':'/masuk',label:'Akun',icon:Settings},
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
     }
@@ -274,22 +274,24 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
     ];
   })();
 
-  return <div className={`pilot-shell live-shell${portal==='warga'?' citizen-shell':''}`}><a className="skip" href="#content">Lewati ke konten</a>
-    <aside className="pilot-sidebar"><Link to={brandTo} className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
-      <span className="side-caption">{topCaption}</span>
-      <nav className="side-nav" aria-label="Menu utama">
-        {links.map(item=><NavLink key={item.to} to={item.to} end={item.to==='/'||item.to==='/warga'||item.to==='/admin'}><item.icon size={19}/>{item.label}</NavLink>)}
-      </nav>
+  return <div className={`pilot-shell live-shell${portal==='warga'?' citizen-shell':''}${portal==='kader'?' kader-shell kader-pwa-shell':''}`}><a className="skip" href="#content">Lewati ke konten</a>
+    {portal !== 'kader' ? (
+      <aside className="pilot-sidebar"><Link to={brandTo} className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
+        <span className="side-caption">{topCaption}</span>
+        <nav className="side-nav" aria-label="Menu utama">
+          {links.map(item=><NavLink key={item.to} to={item.to} end={item.to==='/'||item.to==='/warga'||item.to==='/admin'}><item.icon size={19}/>{item.label}</NavLink>)}
+        </nav>
 
-      <div className="portal-switcher">
-        <span>Ganti Portal</span>
-        {portal !== 'warga' ? <a href="https://warga.darabaru.online"><ExternalLink size={13}/> Portal Warga</a> : null}
-        {portal !== 'kader' ? <a href="https://kader.darabaru.online"><ExternalLink size={13}/> Portal Kader</a> : null}
-        {portal !== 'staff' ? <a href="https://staff.darabaru.online"><ExternalLink size={13}/> Portal Staff & Admin</a> : null}
-      </div>
+        <div className="portal-switcher">
+          <span>Ganti Portal</span>
+          {portal !== 'warga' ? <a href="https://warga.darabaru.online"><ExternalLink size={13}/> Portal Warga</a> : null}
+          {portal !== 'kader' ? <a href="https://kader.darabaru.online"><ExternalLink size={13}/> Portal Kader</a> : null}
+          {portal !== 'staff' ? <a href="https://staff.darabaru.online"><ExternalLink size={13}/> Portal Staff & Admin</a> : null}
+        </div>
 
-      <div className="side-bottom"><p>Data pendaftaran hanya dapat dibuka oleh pemilik akun dan petugas yang berwenang.</p></div>
-    </aside>
+        <div className="side-bottom"><p>Data pendaftaran hanya dapat dibuka oleh pemilik akun dan petugas yang berwenang.</p></div>
+      </aside>
+    ) : null}
     <div className="pilot-workspace">
       <header className="pilot-topbar">
         <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
@@ -646,6 +648,12 @@ function AccountPage({session,refresh}:{session:Session|null;refresh:()=>Promise
           </div>
         </SettingsSection>
       </div>
+    </div>
+
+    <div style={{marginTop: '1.5rem', textAlign: 'center'}}>
+      <Link to="/privasi" style={{fontSize: '0.82rem', color: '#64748b', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600}}>
+        <Info size={15}/> Pemberitahuan & Kebijakan Privasi Data
+      </Link>
     </div>
 
     {message?<Alert>{message}</Alert>:null}

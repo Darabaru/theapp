@@ -558,3 +558,119 @@ a.secondary-button {
   border-radius: 999px !important;
 }
 
+/* ==========================================================================
+   KADER PWA MOBILE-FIRST WEB APP (LEAN & RESPONSIVE ON ALL SCREENS)
+   ========================================================================== */
+.kader-pwa-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  min-height: 100vh !important;
+  width: 100% !important;
+  background-color: #f1f5f9 !important; /* Elegant subtle desktop background */
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.kader-pwa-shell .pilot-sidebar {
+  display: none !important;
+}
+
+.kader-pwa-shell .pilot-workspace {
+  width: 100% !important;
+  max-width: 520px !important;
+  min-height: 100vh !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 36px rgba(15, 23, 42, 0.08) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  position: relative !important;
+  margin: 0 auto !important;
+}
+
+.kader-pwa-shell .pilot-topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  height: 60px !important;
+  padding: 0 16px !important;
+  background: #0052cc !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.kader-pwa-shell .top-logo {
+  display: flex !important;
+  align-items: center !important;
+}
+
+.kader-pwa-shell .top-logo img {
+  height: 32px !important;
+  width: auto !important;
+}
+
+.kader-pwa-shell .pilot-page,
+.kader-pwa-shell .home-wrap {
+  padding: 16px 16px 96px !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+.kader-pwa-shell .pilot-footer {
+  display: none !important;
+}
+
+.kader-pwa-shell .pilot-bottom {
+  display: flex !important;
+  position: fixed !important;
+  z-index: 50 !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  background: #ffffff !important;
+  border-top: 1px solid #e2e8f0 !important;
+  box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08) !important;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+  justify-content: space-around !important;
+}
+
+/* Ensure mobile single-column layouts inside the PWA container regardless of viewport width */
+.kader-pwa-shell .two-column,
+.kader-pwa-shell .catalog-grid,
+.kader-pwa-shell .template-grid,
+.kader-pwa-shell .action-grid,
+.kader-pwa-shell .info-column {
+  grid-template-columns: 1fr !important;
+}
+
+.kader-pwa-shell .action-card {
+  min-height: 90px !important;
+  display: grid !important;
+  grid-template-columns: 42px 1fr 18px !important;
+  column-gap: 13px !important;
+  align-items: center !important;
+  padding: 15px !important;
+}
+
+/* Full width on mobile phones */
+@media (max-width: 520px) {
+  .kader-pwa-shell {
+    background-color: #ffffff !important;
+  }
+  .kader-pwa-shell .pilot-workspace {
+    box-shadow: none !important;
+    max-width: 100% !important;
+  }
+  .kader-pwa-shell .pilot-bottom {
+    left: 0 !important;
+    transform: none !important;
+    max-width: 100% !important;
+  }
+}
+
+
