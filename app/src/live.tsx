@@ -3073,7 +3073,7 @@ function App(){
             <Route path="/posyandu" element={
               session ? (
                 isKader ? (
-                  <div className="posyandu-page-shell" style={{maxWidth: '680px', margin: '0 auto', paddingBottom: '120px'}}>
+                  <div className="posyandu-page-shell" style={{width: '100%', margin: '0 auto', paddingBottom: '120px'}}>
                     <PosyanduManager session={session} client={client} refresh={refresh}/>
                   </div>
                 ) : <NotKaderNotice session={session}/>

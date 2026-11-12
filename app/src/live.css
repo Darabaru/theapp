@@ -578,10 +578,12 @@ a.secondary-button {
 
 .kader-pwa-shell .pilot-workspace {
   width: 100% !important;
-  max-width: 520px !important;
+  max-width: 600px !important;
   min-height: 100vh !important;
   background: #ffffff !important;
-  box-shadow: 0 0 36px rgba(15, 23, 42, 0.08) !important;
+  border-left: 1px solid #e2e8f0 !important;
+  border-right: 1px solid #e2e8f0 !important;
+  box-shadow: 0 0 40px rgba(15, 23, 42, 0.06) !important;
   display: flex !important;
   flex-direction: column !important;
   position: relative !important;
@@ -593,7 +595,7 @@ a.secondary-button {
   top: 0 !important;
   z-index: 40 !important;
   height: 60px !important;
-  padding: 0 16px !important;
+  padding: 0 clamp(16px, 3.5vw, 24px) !important;
   background: #0052cc !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
   display: flex !important;
@@ -613,10 +615,11 @@ a.secondary-button {
 
 .kader-pwa-shell .pilot-page,
 .kader-pwa-shell .home-wrap {
-  padding: 16px 16px 120px !important;
+  padding: 20px clamp(16px, 3.5vw, 24px) 120px !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 !important;
+  box-sizing: border-box !important;
 }
 
 .place-tab-btn.active {
@@ -638,11 +641,13 @@ a.secondary-button {
   left: 50% !important;
   transform: translateX(-50%) !important;
   width: 100% !important;
-  max-width: 520px !important;
+  max-width: 600px !important;
   background: #ffffff !important;
   border-top: 1px solid #e2e8f0 !important;
+  border-left: 1px solid #e2e8f0 !important;
+  border-right: 1px solid #e2e8f0 !important;
   box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08) !important;
-  padding: 6px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+  padding: 6px 12px calc(8px + env(safe-area-inset-bottom)) !important;
   justify-content: space-around !important;
 }
 
@@ -664,19 +669,23 @@ a.secondary-button {
   padding: 15px !important;
 }
 
-/* Full width on mobile phones */
-@media (max-width: 520px) {
+/* Full width on mobile phones (< 600px) */
+@media (max-width: 600px) {
   .kader-pwa-shell {
     background-color: #ffffff !important;
   }
   .kader-pwa-shell .pilot-workspace {
     box-shadow: none !important;
+    border-left: none !important;
+    border-right: none !important;
     max-width: 100% !important;
   }
   .kader-pwa-shell .pilot-bottom {
     left: 0 !important;
     transform: none !important;
     max-width: 100% !important;
+    border-left: none !important;
+    border-right: none !important;
   }
 }
 
