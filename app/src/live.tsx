@@ -845,6 +845,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
   const [ktpChecked,setKtpChecked]=useState(true);
   const [busy,setBusy]=useState(false);
   const [scanning,setScanning]=useState(false);
+  const [showManual,setShowManual]=useState(false);
   const [message,setMessage]=useState('');
   const [successResult,setSuccessResult]=useState<{citizenName:string;taskId:string;caseId:string}|null>(null);
   const scanner=useRef<Html5Qrcode|null>(null);
@@ -879,6 +880,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
     }
   }, [params, preview]);
 
+  // Bersihkan scanner saat unmount
   useEffect(() => () => {
     if (scanner.current?.isScanning) void scanner.current.stop().catch(() => {});
   }, []);
@@ -905,12 +907,18 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
     setMessage('');
     try {
       const {Html5Qrcode} = await import('html5-qrcode');
+      const el = document.getElementById('live-scanner');
+      if (!el) {
+        setTimeout(() => void startScan(), 80);
+        return;
+      }
+      if (scanner.current?.isScanning) return;
       const instance = new Html5Qrcode('live-scanner');
       scanner.current = instance;
       setScanning(true);
       await instance.start(
         {facingMode: 'environment'},
-        {fps: 10, qrbox: 240},
+        {fps: 15, qrbox: { width: 230, height: 230 }},
         async (val) => {
           try { await instance.stop(); } catch (_) {}
           setScanning(false);
@@ -920,9 +928,19 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
       );
     } catch {
       setScanning(false);
-      setMessage('Kamera belum dapat dibuka. Anda dapat menempel tautan atau kode QR secara manual di bawah.');
+      setMessage('Kamera belum dapat dibuka. Pastikan browser memiliki izin kamera, atau masukkan kode secara manual.');
     }
   }
+
+  // Auto-start scanner langsung ketika komponen dibuka tanpa perlu klik tombol lagi
+  useEffect(() => {
+    if (!qrCase && !successResult) {
+      const timer = setTimeout(() => {
+        void startScan();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [qrCase, successResult]);
 
   async function confirm(event: FormEvent) {
     event.preventDefault();
@@ -984,44 +1002,200 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
   }
 
   return (
-    <div className="surface form-panel live-scanner-panel" style={{borderRadius: '20px', border: '1px solid #bfdbfe', background: '#ffffff'}}>
-      <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'0.75rem'}}>
-        <div>
-          <span className="eyebrow">Verifikasi Fisik Tatap Muka</span>
-          <h2 style={{margin: '2px 0'}}>Pindai QR Akun Warga</h2>
-        </div>
-        <span className="badge blue">Kamera Langsung</span>
+    <div className="surface form-panel live-scanner-panel" style={{borderRadius: '24px', border: '1px solid #bfdbfe', background: '#ffffff', padding: '1.25rem'}}>
+      {/* Header Bar dengan Tombol Kembali Langsung */}
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1rem'}}>
+        <button
+          type="button"
+          onClick={() => {
+            if (scanner.current?.isScanning) void scanner.current.stop().catch(() => {});
+            if (onDone) onDone();
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            background: '#f1f5f9',
+            border: '1px solid #cbd5e1',
+            borderRadius: '10px',
+            padding: '6px 14px',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            color: '#334155',
+            cursor: 'pointer'
+          }}
+        >
+          <ArrowLeft size={16}/> Kembali ke Beranda
+        </button>
+
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '5px',
+          background: scanning ? '#dcfce7' : '#f1f5f9',
+          color: scanning ? '#166534' : '#64748b',
+          padding: '4px 12px',
+          borderRadius: '999px',
+          fontSize: '0.74rem',
+          fontWeight: 600
+        }}>
+          <span style={{
+            width: '7px',
+            height: '7px',
+            borderRadius: '50%',
+            background: scanning ? '#22c55e' : '#94a3b8'
+          }}/>
+          {scanning ? 'Kamera Pemindai Aktif' : 'Pemindai QR'}
+        </span>
       </div>
-      <p style={{fontSize:'0.88rem', color:'#475569', marginBottom:'1rem'}}>
-        Temui warga atau wali, periksa KTP secara langsung, lalu pindai kode QR yang muncul pada akun warga. NIK dan foto KTP tidak disimpan demi privasi.
-      </p>
 
-      {/* Kamera Scanner */}
-      <div id="live-scanner" className="live-scanner" style={{borderRadius:'16px', overflow:'hidden', minHeight: scanning ? '260px' : '0'}} aria-label="Pemindai QR"/>
+      {message ? <Alert>{message}</Alert> : null}
 
-      {!scanning ? (
-        <button type="button" className="primary-button" onClick={() => void startScan()} style={{width: '100%', justifyContent: 'center', marginBottom: '0.75rem'}}>
-          <Camera size={18}/> Buka Kamera Pemindai QR
-        </button>
-      ) : (
-        <button type="button" className="secondary-button" onClick={() => void scanner.current?.stop().then(() => setScanning(false))} style={{width: '100%', justifyContent: 'center', marginBottom: '0.75rem'}}>
-          Hentikan Kamera
-        </button>
-      )}
+      {/* Tampilan Kamera Pemindai Langsung (Auto-Active Viewfinder) */}
+      {!qrCase && !successResult ? (
+        <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+          <div style={{
+            position: 'relative',
+            width: '100%',
+            borderRadius: '20px',
+            overflow: 'hidden',
+            background: '#091e42',
+            boxShadow: '0 8px 28px rgba(0, 42, 114, 0.2)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: '340px'
+          }}>
+            {/* Target element kamera html5-qrcode */}
+            <div
+              id="live-scanner"
+              style={{
+                width: '100%',
+                minHeight: '340px',
+                position: 'relative',
+                borderRadius: '20px',
+                overflow: 'hidden'
+              }}
+            />
 
-      {/* Manual Input Dropdown */}
-      <details className="settings-section" style={{marginTop:'0.5rem'}}>
-        <summary style={{cursor:'pointer', fontSize:'0.85rem', color:'#0052cc', fontWeight:600}}>Masukkan kode QR secara manual</summary>
-        <div style={{marginTop:'0.75rem'}}>
-          <label>
-            Tautan atau Kode QR Warga
-            <input value={token} onChange={e => setToken(e.target.value)} placeholder="Contoh: paste tautan QR atau UUID token"/>
-          </label>
-          <button type="button" className="secondary-button" disabled={!token || busy} onClick={() => void preview()} style={{marginTop:'0.5rem'}}>
-            Buka Data Warga
-          </button>
+            {/* Overlay Viewfinder Kotak Sasaran QR */}
+            {scanning ? (
+              <div style={{
+                position: 'absolute',
+                inset: 0,
+                pointerEvents: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <div style={{
+                  width: '230px',
+                  height: '230px',
+                  position: 'relative',
+                  boxShadow: '0 0 0 4000px rgba(0, 0, 0, 0.42)',
+                  borderRadius: '16px'
+                }}>
+                  <span style={{ position: 'absolute', top: 0, left: 0, width: '28px', height: '28px', borderTop: '4px solid #38bdf8', borderLeft: '4px solid #38bdf8', borderTopLeftRadius: '14px' }}/>
+                  <span style={{ position: 'absolute', top: 0, right: 0, width: '28px', height: '28px', borderTop: '4px solid #38bdf8', borderRight: '4px solid #38bdf8', borderTopRightRadius: '14px' }}/>
+                  <span style={{ position: 'absolute', bottom: 0, left: 0, width: '28px', height: '28px', borderBottom: '4px solid #38bdf8', borderLeft: '4px solid #38bdf8', borderBottomLeftRadius: '14px' }}/>
+                  <span style={{ position: 'absolute', bottom: 0, right: 0, width: '28px', height: '28px', borderBottom: '4px solid #38bdf8', borderRight: '4px solid #38bdf8', borderBottomRightRadius: '14px' }}/>
+                </div>
+
+                <span style={{
+                  position: 'absolute',
+                  bottom: '16px',
+                  background: 'rgba(15, 23, 42, 0.8)',
+                  backdropFilter: 'blur(6px)',
+                  color: '#ffffff',
+                  padding: '5px 14px',
+                  borderRadius: '999px',
+                  fontSize: '0.78rem',
+                  fontWeight: 500
+                }}>
+                  Arahkan ke kode QR di layar HP warga
+                </span>
+              </div>
+            ) : (
+              <div style={{ padding: '2.5rem 1.5rem', textAlign: 'center', color: '#ffffff' }}>
+                <Camera size={44} style={{ color: '#93c5fd', margin: '0 auto 10px', display: 'block' }}/>
+                <strong style={{ display: 'block', fontSize: '0.98rem', marginBottom: '6px' }}>
+                  Kamera Belum Aktif
+                </strong>
+                <p style={{ fontSize: '0.82rem', color: '#cbd5e1', maxWidth: '300px', margin: '0 auto 1.25rem' }}>
+                  Pastikan browser diizinkan mengakses kamera handphone Anda.
+                </p>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => void startScan()}
+                  style={{ padding: '0.7rem 1.5rem', fontSize: '0.88rem' }}
+                >
+                  <Camera size={16}/> Buka Kamera Ulang
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Opsi Input Kode Manual (Kompak & Rapi) */}
+          <div style={{ textAlign: 'center', marginTop: '0.25rem' }}>
+            {!showManual ? (
+              <button
+                type="button"
+                onClick={() => setShowManual(true)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#0052cc',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: '6px 12px'
+                }}
+              >
+                ⌨️ Masukkan kode QR secara manual
+              </button>
+            ) : (
+              <div style={{
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '16px',
+                padding: '1rem',
+                textAlign: 'left'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0f172a', margin: 0 }}>
+                    Tautan atau Kode UUID Warga
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowManual(false)}
+                    style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '0.75rem', cursor: 'pointer' }}
+                  >
+                    Tutup
+                  </button>
+                </div>
+                <input
+                  value={token}
+                  onChange={e => setToken(e.target.value)}
+                  placeholder="Tempel tautan atau kode token QR warga"
+                  style={{ marginBottom: '8px' }}
+                />
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={!token || busy}
+                  onClick={() => void preview()}
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
+                  {busy ? 'Mencari Data…' : 'Buka Data Warga'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </details>
+      ) : null}
 
       {/* Kartu Sukses Verifikasi */}
       {successResult ? (
@@ -1349,18 +1523,7 @@ function KaderPage({session,tasks,refresh}:{session:Session|null;tasks:Task[];re
   return (
     <div>
       {scannerOpen ? (
-        <div style={{maxWidth:'580px', margin:'0 auto', padding:'1rem 0.5rem'}}>
-          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1rem'}}>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setScannerOpen(false)}
-              style={{display:'inline-flex', alignItems:'center', gap:'6px', padding:'0.6rem 1rem', borderRadius:'12px', fontWeight:700}}
-            >
-              <ArrowLeft size={16}/> Kembali ke Beranda
-            </button>
-            <span className="badge blue">Pemindai QR Warga</span>
-          </div>
+        <div style={{maxWidth:'580px', margin:'0 auto', padding:'0.75rem 0.5rem 6.5rem'}}>
           <IdentityScanner refresh={refresh} onDone={() => setScannerOpen(false)}/>
         </div>
       ) : (
