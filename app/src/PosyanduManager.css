@@ -549,3 +549,28 @@
     height: 60px;
   }
 }
+
+/* Tablet Portrait & Landscape Responsive Enhancements */
+@media (min-width: 768px) {
+  .place-photo-card, .place-map-card {
+    height: 195px !important;
+  }
+  .place-actions-row {
+    padding: 1.25rem var(--place-gutter);
+    gap: 16px;
+  }
+  .place-action-circle {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .place-photo-card, .place-map-card {
+    height: 240px !important;
+  }
+  .place-actions-row {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+}

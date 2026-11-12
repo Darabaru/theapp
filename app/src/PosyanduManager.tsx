@@ -805,7 +805,7 @@ export function PosyanduManager({
                 </Link>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="place-submissions-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {submissions.map((sub, idx) => {
                   const tmpl = templates.find(t => t.id === sub.template_id);
                   const dateStr = sub.submitted_at
@@ -1037,7 +1037,7 @@ export function PosyanduManager({
             </button>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div className="place-kader-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {kaders.map((k) => {
               const initials = k.full_name
                 .split(' ')
@@ -1142,7 +1142,7 @@ export function PosyanduManager({
             {/* Profil Posyandu */}
             <div className="place-info-card">
               <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 800 }}>Profil & Wilayah</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div className="place-kader-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>NAMA POSYANDU</label>
                   <input
@@ -1200,7 +1200,7 @@ export function PosyanduManager({
             {/* Rekening BJB */}
             <div className="place-info-card">
               <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 800 }}>Rekening Bank BJB Operasional</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div className="place-kader-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>NOMOR REKENING BJB</label>
                   <input
@@ -1261,7 +1261,7 @@ export function PosyanduManager({
             {/* Kontak Ketua */}
             <div className="place-info-card">
               <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 800 }}>Ketua Posyandu</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div className="place-kader-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>NAMA KETUA</label>
                   <input

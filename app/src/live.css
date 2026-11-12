@@ -579,14 +579,15 @@ a.secondary-button {
   display: none !important;
 }
 
+/* Default Mobile (< 768px): Fluid 100% Full-Width */
 .kader-pwa-shell .pilot-workspace {
   width: 100% !important;
-  max-width: 600px !important;
+  max-width: 100% !important;
   min-height: 100% !important;
   background: #ffffff !important;
-  border-left: 1px solid #e2e8f0 !important;
-  border-right: 1px solid #e2e8f0 !important;
-  box-shadow: 0 0 40px rgba(15, 23, 42, 0.06) !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none !important;
   display: flex !important;
   flex-direction: column !important;
   position: relative !important;
@@ -625,7 +626,7 @@ a.secondary-button {
 
 .kader-pwa-shell .pilot-page,
 .kader-pwa-shell .home-wrap {
-  padding: 20px clamp(16px, 3.5vw, 24px) 130px !important;
+  padding: 16px 16px 130px !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 !important;
@@ -646,56 +647,118 @@ a.secondary-button {
 .kader-pwa-shell .pilot-bottom {
   display: flex !important;
   position: fixed !important;
-  z-index: 9999 !important; /* Always pinned on top of any cards/maps/content */
+  z-index: 9999 !important;
   bottom: 0 !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
+  left: 0 !important;
+  transform: none !important;
   width: 100% !important;
-  max-width: 600px !important;
+  max-width: 100% !important;
   background: #ffffff !important;
   border-top: 1px solid #e2e8f0 !important;
-  border-left: 1px solid #e2e8f0 !important;
-  border-right: 1px solid #e2e8f0 !important;
   box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08) !important;
   padding: 6px 12px calc(8px + env(safe-area-inset-bottom)) !important;
   justify-content: space-around !important;
 }
 
-/* Ensure mobile single-column layouts inside the PWA container regardless of viewport width */
-.kader-pwa-shell .two-column,
-.kader-pwa-shell .catalog-grid,
-.kader-pwa-shell .template-grid,
-.kader-pwa-shell .action-grid,
-.kader-pwa-shell .info-column {
-  grid-template-columns: 1fr !important;
-}
-
-.kader-pwa-shell .action-card {
-  min-height: 90px !important;
-  display: grid !important;
-  grid-template-columns: 42px 1fr 18px !important;
-  column-gap: 13px !important;
-  align-items: center !important;
-  padding: 15px !important;
-}
-
-/* Full width on mobile phones (< 600px) */
-@media (max-width: 600px) {
-  .kader-pwa-shell {
-    background-color: #ffffff !important;
-  }
+/* 1. TABLET PORTRAIT (768px - 1023px, e.g. iPad 10.2", iPad Air, iPad Pro 11", Galaxy Tab Portrait) */
+@media (min-width: 768px) and (max-width: 1023px) {
   .kader-pwa-shell .pilot-workspace {
-    box-shadow: none !important;
-    border-left: none !important;
-    border-right: none !important;
-    max-width: 100% !important;
+    max-width: 760px !important;
+    border-left: 1px solid #e2e8f0 !important;
+    border-right: 1px solid #e2e8f0 !important;
+    box-shadow: 0 0 45px rgba(15, 23, 42, 0.06) !important;
+  }
+  .kader-pwa-shell .pilot-topbar {
+    padding: 0 24px !important;
+  }
+  .kader-pwa-shell .pilot-page,
+  .kader-pwa-shell .home-wrap {
+    padding: 24px 24px 130px !important;
   }
   .kader-pwa-shell .pilot-bottom {
-    left: 0 !important;
-    transform: none !important;
-    max-width: 100% !important;
-    border-left: none !important;
-    border-right: none !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: 760px !important;
+    border-left: 1px solid #e2e8f0 !important;
+    border-right: 1px solid #e2e8f0 !important;
+    padding: 8px 24px calc(10px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* 2. TABLET LANDSCAPE (1024px - 1365px, e.g. iPad Pro 11" & 12.9" Landscape, Standard Tablet Landscape) */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .kader-pwa-shell .pilot-workspace {
+    max-width: 980px !important;
+    border-left: 1px solid #e2e8f0 !important;
+    border-right: 1px solid #e2e8f0 !important;
+    box-shadow: 0 0 50px rgba(15, 23, 42, 0.07) !important;
+  }
+  .kader-pwa-shell .pilot-topbar {
+    padding: 0 32px !important;
+  }
+  .kader-pwa-shell .pilot-page,
+  .kader-pwa-shell .home-wrap {
+    padding: 28px 32px 130px !important;
+  }
+  .kader-pwa-shell .pilot-bottom {
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: 980px !important;
+    border-left: 1px solid #e2e8f0 !important;
+    border-right: 1px solid #e2e8f0 !important;
+    padding: 8px 36px calc(10px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* 3. ULTRA-WIDE TABLET LANDSCAPE & DESKTOP (>= 1366px up to 1848px+, e.g. iPad Pro 13" Landscape, Galaxy Tab S9/S10 Ultra 14.6" Landscape 1848px) */
+@media (min-width: 1366px) {
+  .kader-pwa-shell .pilot-workspace {
+    max-width: 1140px !important;
+    border-left: 1px solid #e2e8f0 !important;
+    border-right: 1px solid #e2e8f0 !important;
+    box-shadow: 0 0 60px rgba(15, 23, 42, 0.08) !important;
+  }
+  .kader-pwa-shell .pilot-topbar {
+    padding: 0 40px !important;
+  }
+  .kader-pwa-shell .pilot-page,
+  .kader-pwa-shell .home-wrap {
+    padding: 32px 40px 130px !important;
+  }
+  .kader-pwa-shell .pilot-bottom {
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: 1140px !important;
+    border-left: 1px solid #e2e8f0 !important;
+    border-right: 1px solid #e2e8f0 !important;
+    padding: 10px 48px calc(10px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Tablet & Landscape Grid Responsiveness */
+@media (min-width: 768px) {
+  .kader-pwa-shell .kader-form-compact-list,
+  .kader-pwa-shell .place-submissions-list,
+  .kader-pwa-shell .place-kader-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  .kader-pwa-shell .two-column,
+  .kader-pwa-shell .catalog-grid,
+  .kader-pwa-shell .template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .kader-pwa-shell .action-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  .kader-pwa-shell .kader-form-compact-list,
+  .kader-pwa-shell .place-kader-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
   }
 }
 
