@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, Bell, BookOpen, Building2, Camera, Check, CheckCircle2,
-  ChevronDown, ClipboardCheck, ClipboardList, Copy, ExternalLink, Gift, Home, Image as ImageIcon, Info, KeyRound,
+  ChevronDown, ClipboardCheck, ClipboardList, Copy, ExternalLink, FileText, Gift, Home, Image as ImageIcon, Info, KeyRound,
   LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Settings, Share2, ShieldCheck, Sparkles, Trash2,
   UserRound, UsersRound, X
 } from 'lucide-react';
@@ -1618,21 +1618,25 @@ function getFormVisualMeta(templateId: string) {
   }
 }
 
-function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[];submissions:KaderFormSubmission[]}) {
+function KaderFormulirPage({templates = [], submissions = []}:{templates?: KaderFormTemplate[]; submissions?: KaderFormSubmission[]}) {
   const [params, setParams]=useSearchParams();
   const taskId=params.get('task');
   const viewParam = params.get('view') as 'catalog' | 'submissions' | null;
   const [activeView, setActiveView] = useState<'catalog' | 'submissions'>(viewParam || 'catalog');
   const [searchQuery, setSearchQuery]=useState('');
 
-  const filteredTemplates = templates.filter(t => {
+  const tList = templates || [];
+  const sList = submissions || [];
+
+  const filteredTemplates = tList.filter(t => {
+    if (!t) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
     return (
-      t.title.toLowerCase().includes(q) ||
-      t.agency.toLowerCase().includes(q) ||
-      t.description.toLowerCase().includes(q) ||
-      t.id.toLowerCase().includes(q)
+      (t.title && t.title.toLowerCase().includes(q)) ||
+      (t.agency && t.agency.toLowerCase().includes(q)) ||
+      (t.description && t.description.toLowerCase().includes(q)) ||
+      (t.id && t.id.toLowerCase().includes(q))
     );
   });
 
@@ -1659,8 +1663,8 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
           Posyandu Kasih Ibu RW 07
         </h3>
         <p style={{margin:0, fontSize:'0.82rem', color:'rgba(255,255,255,0.85)', fontWeight:400, lineHeight:1.4}}>
-          {submissions.length > 0
-            ? `${submissions.length} berkas formulir telah terkumpul untuk periode ini siap diekspor ke SPJ.`
+          {sList.length > 0
+            ? `${sList.length} berkas formulir telah terkumpul untuk periode ini siap diekspor ke SPJ.`
             : 'Cetak SPJ bulanan siap print / kirim ke arsip Google Drive, atau kelola rekening BJB.'}
         </p>
       </div>
@@ -1681,7 +1685,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
             boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
           }}
         >
-          <Printer size={16}/> Rekap SPJ ({submissions.length})
+          <Printer size={16}/> Rekap SPJ ({sList.length})
         </Link>
         <Link
           to="/posyandu?tab=settings"
@@ -1737,7 +1741,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
           transition: 'all 0.15s ease'
         }}
       >
-        <ClipboardList size={16}/> Katalog Formulir ({templates.length})
+        <ClipboardList size={16}/> Katalog Formulir ({tList.length})
       </button>
 
       <button
@@ -1764,7 +1768,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
           transition: 'all 0.15s ease'
         }}
       >
-        <FileText size={16}/> Berkas Terisi ({submissions.length})
+        <FileText size={16}/> Berkas Terisi ({sList.length})
       </button>
     </div>
 
@@ -1780,7 +1784,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
         }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
-              Daftar Formulir yang Telah Diisi ({submissions.length})
+              Daftar Formulir yang Telah Diisi ({sList.length})
             </h3>
             <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
               Semua formulir yang disimpan otomatis terkumpul di sini dan di menu Posyandu & SPJ
@@ -1805,7 +1809,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
           </Link>
         </div>
 
-        {submissions.length === 0 ? (
+        {sList.length === 0 ? (
           <div className="surface information-card" style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
             <FileText size={36} style={{ color: '#94a3b8', margin: '0 auto 10px', display: 'block' }}/>
             <strong style={{ display: 'block', fontSize: '0.95rem', color: '#1e293b', marginBottom: '4px' }}>
@@ -1825,8 +1829,8 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {submissions.map((sub, idx) => {
-              const tmpl = templates.find(t => t.id === sub.template_id);
+            {sList.map((sub, idx) => {
+              const tmpl = tList.find(t => t.id === sub.template_id);
               const dateStr = sub.submitted_at
                 ? new Date(sub.submitted_at).toLocaleDateString('id-ID', {
                     day: 'numeric',
@@ -2118,7 +2122,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
       </div>
     )}
 
-    {submissions.length>0?<><div className="section-heading" style={{marginTop:'2rem'}}><h2>Riwayat Laporan Kader Terkini</h2></div><div className="case-list">{submissions.map(sub=><div className="surface status-card" key={sub.id}>
+    {sList.length>0?<><div className="section-heading" style={{marginTop:'2rem'}}><h2>Riwayat Laporan Kader Terkini</h2></div><div className="case-list">{sList.map(sub=><div className="surface status-card" key={sub.id}>
       <div className="kader-sub-row">
         {sub.photo_base64 ? (
           <img
