@@ -1267,6 +1267,8 @@ function TaskCard({task}:{task:Task}) {
 
 function getFormVisualMeta(templateId: string) {
   switch (templateId) {
+    case 'kader_posyandu_aduan_spm':
+      return { icon: AlertCircle, pillClass: 'kader-form-icon-rose' };
     case 'kader_posyandu_ilp':
       return { icon: Activity, pillClass: 'kader-form-icon-blue' };
     case 'kader_stbm_rumah_sehat':
@@ -1378,6 +1380,7 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
       <div style={{display:'flex', gap:'8px', overflowX:'auto', paddingBottom:'2px', scrollbarWidth:'none'}}>
         {[
           {label: 'Semua', query: ''},
+          {label: 'Aduan SPM & Warga', query: 'spm'},
           {label: 'ILP / Posyandu', query: 'ilp'},
           {label: 'STBM Sanitasi', query: 'stbm'},
           {label: 'Stunting TPK', query: 'stunting'},
@@ -1481,6 +1484,8 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
 
 function getFormEvidenceGuideline(templateId: string): string {
   switch (templateId) {
+    case 'kader_posyandu_aduan_spm':
+      return 'Ketentuan Bukti: Ambil foto faktual objek aduan warga (misal: saluran got mampet penuh sampah, warga butuh kursi roda/alat bantu, atau berkas notulen).';
     case 'kader_posyandu_ilp':
       return 'Ketentuan Bukti: Ambil foto dokumentasi pemeriksaan ILP di posyandu atau saat kunjungan rumah bersama warga / buku KIA.';
     case 'kader_stbm_rumah_sehat':
