@@ -178,8 +178,8 @@ export function GoogleMapView({
             pointerEvents: 'auto'
           }}
         >
-          <span style={{ color: '#ea4335', fontSize: '0.9rem', lineHeight: 1 }}>📍</span>
-          <span style={{ maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <MapPin size={13} style={{ color: '#ea4335', flexShrink: 0 }} />
+          <span style={{ maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }}>
             {title}
           </span>
         </div>

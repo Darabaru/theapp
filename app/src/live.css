@@ -59,6 +59,15 @@ h1, h2, h3, h4, strong {
   color: var(--text-primary);
 }
 
+/* Preserve bright white text in dark hero / colored cards */
+.kader-hero-banner h1, .kader-hero-banner h2, .kader-hero-banner h3, .kader-hero-banner strong,
+.kader-action-scan-btn h1, .kader-action-scan-btn h2, .kader-action-scan-btn h3, .kader-action-scan-btn strong, .kader-action-scan-btn .kader-action-title,
+.kader-spj-banner h1, .kader-spj-banner h2, .kader-spj-banner h3, .kader-spj-banner strong,
+.place-info-card h1, .place-info-card h2, .place-info-card h3, .place-info-card strong,
+.kader-program-banner h1, .kader-program-banner h2, .kader-program-banner h3, .kader-program-banner strong {
+  color: #ffffff !important;
+}
+
 h1 {
   font-size: clamp(1.5rem, 2.7vw, 2.2rem) !important;
   font-weight: 700 !important;

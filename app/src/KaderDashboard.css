@@ -20,7 +20,7 @@
   max-width: 580px;
   margin: 0 auto;
   padding: 0.75rem 0.5rem 6.5rem;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--kader-text-dark);
   -webkit-font-smoothing: antialiased;
 }
@@ -36,19 +36,20 @@
   box-shadow: 0 10px 28px rgba(11, 78, 200, 0.22);
   display: flex;
   align-items: center;
-  min-height: 155px;
+  min-height: 145px;
 }
 
 .kader-hero-monas-bg {
   position: absolute;
-  right: -10px;
-  bottom: -15px;
-  width: 170px;
-  height: 170px;
-  object-fit: contain;
-  opacity: 0.28;
+  right: -5px;
+  bottom: -10px;
+  width: 160px;
+  height: 140px;
+  object-fit: cover;
+  opacity: 0.2;
   pointer-events: none;
-  filter: contrast(1.2) brightness(1.2);
+  mask-image: linear-gradient(to left, rgba(0,0,0,1) 30%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,1) 30%, transparent 100%);
 }
 
 .kader-hero-content {
@@ -66,11 +67,12 @@
 }
 
 .kader-hero-portrait-img {
-  width: 96px;
-  height: 110px;
+  width: 82px;
+  height: 82px;
+  aspect-ratio: 1/1;
   object-fit: cover;
-  border-radius: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
   background: #1e3a8a;
   display: block;
@@ -90,7 +92,7 @@
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 600;
   margin-bottom: 6px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
@@ -101,7 +103,7 @@
 
 .kader-hero-name {
   font-size: 1.18rem;
-  font-weight: 800;
+  font-weight: 700;
   color: #ffffff;
   margin: 0 0 4px;
   letter-spacing: -0.02em;
@@ -118,7 +120,7 @@
   font-size: 0.78rem;
   color: rgba(255, 255, 255, 0.9);
   margin: 0 0 6px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .kader-hero-motto {
@@ -168,18 +170,18 @@
 
 .kader-metric-number {
   font-size: 1.35rem;
-  font-weight: 900;
+  font-weight: 700;
   color: #0f172a;
   line-height: 1.15;
   letter-spacing: -0.03em;
 }
 
 .kader-metric-label {
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 400;
   color: #64748b;
   margin: 2px 0 5px;
-  line-height: 1.2;
+  line-height: 1.3;
 }
 
 .kader-metric-trend {
@@ -268,13 +270,33 @@
 
 .kader-action-title {
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 600;
   margin: 0 0 2px;
-  line-height: 1.2;
+  line-height: 1.25;
+}
+
+.kader-action-scan-btn .kader-action-title {
+  color: #ffffff !important;
+}
+
+.kader-action-scan-btn .kader-action-sub {
+  color: #dbeafe !important;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+.kader-action-form-btn .kader-action-title {
+  color: #0f172a !important;
+}
+
+.kader-action-form-btn .kader-action-sub {
+  color: #64748b !important;
+  font-size: 0.74rem;
+  font-weight: 400;
 }
 
 .kader-action-sub {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   margin: 0;
   line-height: 1.2;
   white-space: nowrap;
@@ -471,25 +493,29 @@
   width: 100%;
 }
 
-/* 6. Program Unggulan Carousel Banner */
+/* 6. Program Unggulan Modern Bento Card */
 .kader-program-banner {
-  background: linear-gradient(135deg, #0947bd 0%, #1557d9 55%, #1f6df5 100%);
-  border-radius: 22px;
-  padding: 1.1rem 1.25rem;
-  color: #ffffff;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1rem 1.15rem;
+  color: #0f172a;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  box-shadow: 0 8px 24px rgba(11, 78, 200, 0.2);
+  gap: 1.15rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
   position: relative;
   overflow: hidden;
 }
 
 .kader-program-img-wrap {
-  width: 100px;
-  height: 85px;
+  width: 84px;
+  height: 84px;
   flex-shrink: 0;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -498,8 +524,7 @@
 .kader-program-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+  object-fit: cover;
 }
 
 .kader-program-content {
@@ -508,39 +533,42 @@
 }
 
 .kader-program-title {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 0 0 3px;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #0f172a !important;
+  margin: 0 0 4px;
   letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 .kader-program-period {
-  font-size: 0.76rem;
-  color: #bfdbfe;
-  margin: 0 0 8px;
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 400;
+  margin: 0 0 10px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .kader-program-cta {
-  background: #ffffff;
-  color: #0b4ec8;
+  background: #0b4ec8;
+  color: #ffffff;
   border-radius: 999px;
-  padding: 5px 14px;
-  font-size: 0.76rem;
-  font-weight: 800;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 500;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  transition: transform 0.15s ease;
+  box-shadow: 0 2px 8px rgba(11, 78, 200, 0.2);
+  transition: all 0.15s ease;
 }
 
 .kader-program-cta:hover {
   transform: translateX(2px);
+  background: #0947bd;
 }
 
 .kader-dots-row {
@@ -548,7 +576,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  margin-top: 0.4rem;
+  margin-top: 0.5rem;
 }
 
 .kader-dot {
@@ -564,18 +592,36 @@
   background: #0b4ec8;
 }
 
-/* 7. Layanan Cepat (5 Capsule Grid) */
+/* 7. Layanan Cepat (Clean Capsule Grid) */
 .kader-quick-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 0.5rem;
 }
 
+@media (max-width: 480px) {
+  .kader-quick-grid {
+    display: flex;
+    gap: 0.65rem;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .kader-quick-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .kader-quick-item {
+    flex: 0 0 92px;
+    min-width: 92px;
+  }
+}
+
 .kader-quick-item {
   background: #ffffff;
   border: 1px solid #e8eef5;
   border-radius: 16px;
-  padding: 0.75rem 0.35rem 0.6rem;
+  padding: 0.85rem 0.5rem 0.75rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -594,8 +640,8 @@
 }
 
 .kader-quick-icon-wrap {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
   background: #f0f7ff;
   color: #0b4ec8;
@@ -613,7 +659,7 @@
   background: #ef4444;
   color: #ffffff;
   font-size: 0.65rem;
-  font-weight: 800;
+  font-weight: 700;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -624,8 +670,8 @@
 }
 
 .kader-quick-label {
-  font-size: 0.65rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 500;
   color: #334155;
-  line-height: 1.15;
+  line-height: 1.25;
 }

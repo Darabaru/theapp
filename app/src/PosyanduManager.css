@@ -219,7 +219,7 @@
   padding: 6px 14px;
   border-radius: 999px;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
   border: 1px solid #e2e8f0;
   background: #ffffff;
@@ -232,6 +232,7 @@
   background: #0b4ec8;
   color: #ffffff;
   border-color: #0b4ec8;
+  font-weight: 600;
   box-shadow: 0 2px 8px rgba(11, 78, 200, 0.25);
 }
 
@@ -278,11 +279,11 @@
 }
 
 .place-action-circle-label {
-  font-size: 0.68rem;
-  font-weight: 800;
-  color: #0b4ec8;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #334155;
+  text-transform: none;
+  letter-spacing: -0.01em;
 }
 
 /* 6. Official Verification Card */
@@ -311,21 +312,22 @@
 .place-verified-text h4 {
   margin: 0 0 2px;
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 600;
   color: #0f172a;
 }
 
 .place-verified-text p {
   margin: 0 0 8px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: #64748b;
-  line-height: 1.4;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 .place-verified-link-btn {
   color: #0b4ec8;
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: 0.8rem;
+  font-weight: 600;
   background: none;
   border: none;
   padding: 0;
@@ -364,19 +366,19 @@
 }
 
 .place-detail-title {
-  font-size: 0.74rem;
-  font-weight: 800;
+  font-size: 0.78rem;
+  font-weight: 500;
   color: #64748b;
-  text-transform: uppercase;
+  text-transform: none;
   margin-bottom: 2px;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
 }
 
 .place-detail-value {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: #0f172a;
-  line-height: 1.4;
+  line-height: 1.45;
   margin: 0;
 }
 

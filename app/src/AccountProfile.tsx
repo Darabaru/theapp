@@ -14,19 +14,19 @@ type Props = {
 };
 
 const STATUS_PRESETS = [
-  '🩺 Kader Posyandu Aktif',
-  '👶 Pendamping Balita & Ibu Hamil',
-  '🏡 Melayani Warga Cipondoh Indah',
-  '✨ Siap melayani warga di Posyandu',
-  '💬 Siap dihubungi untuk konsultasi',
-  'Ada'
+  'Kader Posyandu Aktif',
+  'Pendamping Balita & Ibu Hamil',
+  'Petugas Lapangan Cipondoh Indah',
+  'Siap Melayani Warga di Posyandu',
+  'Konsultasi Kesehatan & ILP',
+  'Aktif Bertugas'
 ];
 
 export function AccountProfile({session, client, refresh, friendlyError}: Props) {
   const metadata = session?.user.user_metadata || {};
   const [displayName, setDisplayName] = useState<string>(metadata.display_name || '');
   const [phone, setPhone] = useState<string>(metadata.phone_number || metadata.phone || '');
-  const [about, setAbout] = useState<string>(metadata.about || '🩺 Kader Posyandu Kasih Ibu RW 07');
+  const [about, setAbout] = useState<string>(metadata.about || 'Kader Posyandu Kasih Ibu RW 07');
   const [avatarUrl, setAvatarUrl] = useState<string>(metadata.avatar_url || '');
   const [avatarSizeKb, setAvatarSizeKb] = useState<number | null>(null);
   const [busy, setBusy] = useState<boolean>(false);

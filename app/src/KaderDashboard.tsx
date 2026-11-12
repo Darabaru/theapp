@@ -215,7 +215,8 @@ export function KaderDashboard({
                 <span className="kader-agenda-badge green">Terjadwal</span>
               </div>
               <div className="kader-agenda-meta">
-                👥 54 Sasaran Balita • 08.00 WIB
+                <Users size={13} style={{ display: 'inline', verticalAlign: '-1px', marginRight: '4px', color: '#64748b' }} />
+                54 Sasaran Balita • 08.00 WIB
               </div>
             </div>
 
@@ -231,7 +232,8 @@ export function KaderDashboard({
                 <span className="kader-agenda-badge blue">Dalam Proses</span>
               </div>
               <div className="kader-agenda-meta">
-                👥 23 Warga • 10.30 WIB
+                <Users size={13} style={{ display: 'inline', verticalAlign: '-1px', marginRight: '4px', color: '#64748b' }} />
+                23 Warga • 10.30 WIB
               </div>
             </div>
           </div>

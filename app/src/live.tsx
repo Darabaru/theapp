@@ -289,13 +289,13 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
     <div className="pilot-workspace">
       <header className="pilot-topbar">
         <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
-          <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda">
-            <img src="/assets/logo.png" alt="DaraBaru" style={{maxHeight:'32px', width:'auto'}}/>
+          <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda" style={{display:'flex', alignItems:'center'}}>
+            <img src="/assets/symbol.png" alt="DaraBaru" style={{height:'32px', width:'auto'}}/>
           </Link>
           {portal === 'kader' ? (
             <div style={{display:'flex', flexDirection:'column', lineHeight:1.2}}>
-              <strong style={{fontSize:'1.05rem', fontWeight:800, color:'#ffffff', letterSpacing:'-0.02em'}}>DaraBaru</strong>
-              <span style={{fontSize:'0.7rem', color:'#bfdbfe', fontWeight:600}}>Portal Kader Lapangan</span>
+              <strong style={{fontSize:'1.05rem', fontWeight:700, color:'#ffffff', letterSpacing:'-0.02em'}}>DaraBaru</strong>
+              <span style={{fontSize:'0.72rem', color:'#bfdbfe', fontWeight:400}}>Portal Kader Lapangan</span>
             </div>
           ) : (
             <div className="top-title" style={{display:'flex',alignItems:'center',gap:'9px'}}>
@@ -1439,13 +1439,13 @@ function KaderFormulirPage({templates,submissions}:{templates:KaderFormTemplate[
       boxShadow: '0 4px 16px rgba(15, 23, 42, 0.08)'
     }}>
       <div>
-        <div style={{display:'flex', alignItems:'center', gap:'8px', color:'#93c5fd', fontSize:'0.82rem', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.05em'}}>
+        <div style={{display:'flex', alignItems:'center', gap:'8px', color:'#bfdbfe', fontSize:'0.78rem', fontWeight:600, letterSpacing:'0.02em'}}>
           <Building2 size={16}/> Manajemen Posyandu & Laporan SPJ
         </div>
-        <h3 style={{margin:'4px 0 2px', fontSize:'1.15rem', fontWeight:800}}>
+        <h3 style={{margin:'4px 0 2px', fontSize:'1.2rem', fontWeight:700, color:'#ffffff'}}>
           Posyandu Kasih Ibu RW 07
         </h3>
-        <p style={{margin:0, fontSize:'0.85rem', color:'rgba(255,255,255,0.8)'}}>
+        <p style={{margin:0, fontSize:'0.82rem', color:'rgba(255,255,255,0.85)', fontWeight:400, lineHeight:1.4}}>
           Cetak SPJ bulanan siap print / kirim ke arsip Google Drive, atau kelola rekening BJB & anggota kader.
         </p>
       </div>
