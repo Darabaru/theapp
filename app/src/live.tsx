@@ -19,6 +19,8 @@ import {CitizenFamily} from './CitizenFamily';
 import {AccountProfile} from './AccountProfile';
 import {PosyanduManager} from './PosyanduManager';
 import {KaderDashboard} from './KaderDashboard';
+import {RoleModeSwitcher, buildCrossPortalUrl} from './components/RoleModeSwitcher';
+import {GoogleMapView} from './components/GoogleMapView';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -32,7 +34,7 @@ type Notice = {version:string; title:string; body:string};
 type Registration = {id:string; owner_user_id:string; full_name:string; person_type:'adult'|'child'; guardian_name:string|null; contact_phone:string; visit_address:string; area_code:string; status:'pending'|'assigned'|'needs_correction'|'verified'; decision_note:string|null; identity_confirmed_at:string|null; created_at:string};
 type Task = {id:string; registration_id:string; kader_user_id:string; kind:string; due_on:string; status:'assigned'|'completed'; full_name:string|null; person_type:string|null; guardian_name:string|null; contact_phone:string|null; visit_address:string|null; area_code:string; outcome:string|null; followup:string|null; note:string|null};
 type Kader = {user_id:string; display_name:string};
-type Candidate = {user_id:string;email:string;display_name:string;intent:'warga'|'kader';is_kader:boolean;created_at:string};
+type Candidate = {user_id:string;email:string;display_name:string;intent:'warga'|'kader';is_kader:boolean;is_identity_complete?:boolean;phone?:string;address?:string;created_at:string};
 type QrCase = {task_id:string;registration_id:string;full_name:string;person_type:'adult'|'child';guardian_name:string|null;contact_phone:string;visit_address:string;area_code:string;referral_code?:string};
 type KaderProfile = {user_id:string;email:string;referral_code:string;total_assigned_tasks:number;total_completed_tasks:number;total_referred_warga:number};
 type Role = 'citizen'|'kader'|'admin';
@@ -48,6 +50,10 @@ export function getPortalMode(): PortalMode {
   if (path.startsWith('/kader') || path.startsWith('/formulir') || path.startsWith('/posyandu')) return 'kader';
   if (path.startsWith('/admin')) return 'staff';
   if (path.startsWith('/warga')) return 'warga';
+  try {
+    const override = sessionStorage.getItem('darabaru_portal_override');
+    if (override === 'warga' || override === 'kader' || override === 'staff') return override;
+  } catch (_) {}
   return 'hub';
 }
 
@@ -226,7 +232,7 @@ function useData(session:Session|null) {
   return {data,loading,error,refresh};
 }
 
-function Shell({children,session,roles,portal}:{children:ReactNode;session:Session|null;roles:Role[];portal:PortalMode}) {
+function Shell({children,session,roles,portal,isKader,isAdmin}:{children:ReactNode;session:Session|null;roles:Role[];portal:PortalMode;isKader?:boolean;isAdmin?:boolean}) {
   const location=useLocation();
   useEffect(()=>{window.scrollTo(0,0);document.querySelector<HTMLElement>('h1')?.focus({preventScroll:true})},[location.pathname]);
 
@@ -283,10 +289,10 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
         </nav>
 
         <div className="portal-switcher">
-          <span>Ganti Portal</span>
-          {portal !== 'warga' ? <a href="https://warga.darabaru.online"><ExternalLink size={13}/> Portal Warga</a> : null}
-          {portal !== 'kader' ? <a href="https://kader.darabaru.online"><ExternalLink size={13}/> Portal Kader</a> : null}
-          {portal !== 'staff' ? <a href="https://staff.darabaru.online"><ExternalLink size={13}/> Portal Staff & Admin</a> : null}
+          <span>Mode &amp; Portal Akun</span>
+          {portal !== 'warga' ? <a href={buildCrossPortalUrl('warga', session)}><ExternalLink size={13}/> Akun Warga</a> : null}
+          {isKader ? <a href={buildCrossPortalUrl('kader', session)}><ExternalLink size={13}/> Akun Kader</a> : null}
+          {portal !== 'staff' && isAdmin ? <a href={buildCrossPortalUrl('staff', session)}><ExternalLink size={13}/> Portal Staff &amp; Admin</a> : null}
         </div>
 
         <div className="side-bottom"><p>Data pendaftaran hanya dapat dibuka oleh pemilik akun dan petugas yang berwenang.</p></div>
@@ -320,7 +326,16 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
           )}
         </div>
 
-        <div style={{display:'flex', alignItems:'center', gap:'12px', marginLeft:'auto'}}>
+        <div style={{display:'flex', alignItems:'center', gap:'10px', marginLeft:'auto'}}>
+          {session && isKader ? (
+            <RoleModeSwitcher
+              session={session}
+              currentPortal={portal === 'kader' ? 'kader' : portal === 'staff' ? 'staff' : 'warga'}
+              isKader={!!isKader}
+              isAdmin={!!isAdmin}
+              compact={true}
+            />
+          ) : null}
           {portal === 'kader' ? (
             <div style={{position:'relative', display:'flex', alignItems:'center', cursor:'pointer'}} title="3 Notifikasi Lapangan">
               <div style={{
@@ -458,7 +473,7 @@ function NotKaderNotice({session}:{session:Session}) {
   };
 
   return (
-    <Page eyebrow="Akses Kader Lapangan" title="Verifikasi Izin Akun">
+    <Page eyebrow="Aturan Rekrutmen Kader (Warga-First)" title="Lengkapi Identitas Warga Lebih Dahulu">
       <div className="surface form-panel live-narrow" style={{
         background: '#ffffff',
         borderRadius: '18px',
@@ -470,34 +485,43 @@ function NotKaderNotice({session}:{session:Session}) {
           display: 'flex',
           alignItems: 'center',
           gap: '10px',
-          background: '#eff6ff',
-          color: '#1d4ed8',
+          background: '#fffbeb',
+          color: '#b45309',
           padding: '10px 14px',
           borderRadius: '12px',
           fontSize: '0.88rem',
-          fontWeight: 600,
+          fontWeight: 700,
           marginBottom: '1rem',
-          border: '1px solid #bfdbfe'
+          border: '1px solid #fde68a'
         }}>
           <ShieldCheck size={20} style={{ flexShrink: 0 }} />
-          <span>Status Akun: Masuk sebagai {session.user.email}</span>
+          <span>Akun Warga: {session.user.email} (Belum Diangkat Kader)</span>
         </div>
-        <p style={{ fontSize: '0.92rem', color: '#334155', lineHeight: 1.5, margin: '0 0 1rem' }}>
-          Akun Anda saat ini terhubung dengan email <strong>{session.user.email}</strong>. Jika Anda baru saja diangkat atau diperbarui sebagai kader Posyandu RW 07 Cipondoh Indah, silakan sinkronkan sesi Anda.
+        <p style={{ fontSize: '0.92rem', color: '#334155', lineHeight: 1.55, margin: '0 0 0.85rem' }}>
+          Sesuai aturan resmi DaraBaru, setiap calon kader <strong>wajib terdaftar sebagai Warga terlebih dahulu</strong> sebelum diangkat menjadi Kader Posyandu:
         </p>
+        <ol style={{ margin: '0 0 1.2rem', paddingLeft: '1.25rem', fontSize: '0.86rem', color: '#334155', lineHeight: 1.65 }}>
+          <li>Buka <strong>warga.darabaru.online</strong> dan lengkapi <strong>Pendaftaran Identitas Warga &amp; Keluarga</strong> (Nama sesuai KTP, NIK, Nomor WA, Alamat RT/RW).</li>
+          <li>Berikan alamat email Anda (<strong>{session.user.email}</strong>) kepada <strong>Ketua/Kepala Posyandu</strong> atau Admin DaraBaru.</li>
+          <li>Setelah Ketua Posyandu mendaftarkan email Anda, akun Anda otomatis memiliki <strong>2-Switch (Akun Warga ⇄ Akun Kader)</strong>.</li>
+        </ol>
         <div className="live-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <a
+            className="primary-button"
+            href={buildCrossPortalUrl('warga', session)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            Buka Portal Warga &amp; Isi Identitas <ArrowRight size={16}/>
+          </a>
           <button
             type="button"
-            className="primary-button"
+            className="secondary-button"
             onClick={() => void handleSync()}
             disabled={syncing}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            {syncing ? 'Menyinkronkan…' : 'Sinkronkan Status Kader'} <CheckCircle2 size={16}/>
+            {syncing ? 'Menyinkronkan…' : 'Sudah Diangkat? Sinkronkan Status'} <CheckCircle2 size={16}/>
           </button>
-          <a className="secondary-button" href="https://warga.darabaru.online">
-            Buka Portal Warga
-          </a>
           <button type="button" className="secondary-button" onClick={()=>void client?.auth.signOut()}>
             Ganti Akun
           </button>
@@ -560,7 +584,7 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
           password,
           options:{
             emailRedirectTo:window.location.origin+'/masuk',
-            data:{display_name:displayName.trim(),registration_intent:intent}
+            data:{display_name:displayName.trim(),registration_intent:'warga'}
           }
         });
         if(error) throw error;
@@ -579,7 +603,9 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
       <form onSubmit={submit}>
         {mode==='signup'?<>
           <label>Nama panggilan atau nama lengkap<input required minLength={2} maxLength={120} autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label>
-          <label>Daftar sebagai<select value={intent} onChange={e=>setIntent(e.target.value as 'warga'|'kader')}><option value="warga">Warga</option><option value="kader">Calon kader</option></select></label>
+          <p className="live-muted" style={{margin:'0 0 0.75rem', fontSize:'0.82rem'}}>
+            Seluruh pengguna baru terdaftar sebagai <strong>Warga</strong> terlebih dahulu. Pengangkatan Kader Posyandu dilakukan oleh Ketua Posyandu atau Admin DaraBaru setelah identitas warga lengkap.
+          </p>
         </>:null}
         <label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
         <label>Kata sandi<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={10} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
@@ -603,7 +629,7 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
   </Page>;
 }
 
-function AccountPage({session,refresh}:{session:Session|null;refresh:()=>Promise<void>}) {
+function AccountPage({session,refresh,isKader,isAdmin,portal}:{session:Session|null;refresh:()=>Promise<void>;isKader?:boolean;isAdmin?:boolean;portal?:PortalMode}) {
   const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
   const [factorId,setFactorId]=useState('');const [qr,setQr]=useState('');const [code,setCode]=useState('');
   const [verifiedFactor,setVerifiedFactor]=useState('');const [aal,setAal]=useState('');
@@ -614,6 +640,14 @@ function AccountPage({session,refresh}:{session:Session|null;refresh:()=>Promise
   async function enroll(){if(!client)return;setBusy(true);setMessage('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'DaraBaru'});if(error)throw error;setFactorId(data.id);setQr(data.totp.qr_code)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   return <Page eyebrow="Profil Akun" title="Akun saya">
+    {isKader ? (
+      <RoleModeSwitcher
+        session={session}
+        currentPortal={portal === 'kader' ? 'kader' : portal === 'staff' ? 'staff' : 'warga'}
+        isKader={!!isKader}
+        isAdmin={!!isAdmin}
+      />
+    ) : null}
     <AccountProfile session={session} client={client} refresh={refresh} friendlyError={friendly}/>
 
     <div className="surface form-panel" style={{borderRadius: '24px', padding: '1.75rem', marginTop: '1.5rem'}}>
@@ -1573,7 +1607,7 @@ function KaderReferralCard({profile}:{profile:KaderProfile|null}) {
   );
 }
 
-function KaderPage({session,tasks,refresh}:{session:Session|null;tasks:Task[];refresh:(background?:boolean)=>Promise<void>}) {
+function KaderPage({session,tasks,refresh,isKader,isAdmin}:{session:Session|null;tasks:Task[];refresh:(background?:boolean)=>Promise<void>;isKader?:boolean;isAdmin?:boolean}) {
   const [scannerOpen,setScannerOpen]=useState(false);
 
   return (
@@ -1588,6 +1622,8 @@ function KaderPage({session,tasks,refresh}:{session:Session|null;tasks:Task[];re
           tasks={tasks}
           refresh={refresh}
           onOpenScanner={() => setScannerOpen(true)}
+          isKader={isKader}
+          isAdmin={isAdmin}
         />
       )}
     </div>
@@ -1782,6 +1818,35 @@ function KaderFormulirPage({templates = [], submissions = []}:{templates?: Kader
 
     {activeView === 'submissions' ? (
       <div>
+        {/* Master Statistik Berkas Lapangan */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+          gap: '10px',
+          marginBottom: '1rem'
+        }}>
+          <div style={{background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:'14px', padding:'12px', textAlign:'center', boxShadow:'0 2px 6px rgba(0,0,0,0.03)'}}>
+            <span style={{fontSize:'0.72rem', color:'#64748b', fontWeight:600, display:'block', marginBottom:'2px'}}>Total Disimpan</span>
+            <strong style={{fontSize:'1.35rem', color:'#0052cc', fontWeight:800}}>{sList.length}</strong>
+            <span style={{fontSize:'0.68rem', color:'#94a3b8', display:'block'}}>Berkas Terkumpul</span>
+          </div>
+          <div style={{background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:'14px', padding:'12px', textAlign:'center', boxShadow:'0 2px 6px rgba(0,0,0,0.03)'}}>
+            <span style={{fontSize:'0.72rem', color:'#64748b', fontWeight:600, display:'block', marginBottom:'2px'}}>Geotag GPS</span>
+            <strong style={{fontSize:'1.35rem', color:'#0d9488', fontWeight:800}}>{sList.filter(s=>s.latitude!=null).length}</strong>
+            <span style={{fontSize:'0.68rem', color:'#94a3b8', display:'block'}}>Titik Koordinat</span>
+          </div>
+          <div style={{background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:'14px', padding:'12px', textAlign:'center', boxShadow:'0 2px 6px rgba(0,0,0,0.03)'}}>
+            <span style={{fontSize:'0.72rem', color:'#64748b', fontWeight:600, display:'block', marginBottom:'2px'}}>Foto Bukti</span>
+            <strong style={{fontSize:'1.35rem', color:'#6366f1', fontWeight:800}}>{sList.filter(s=>Boolean(s.photo_base64)).length}</strong>
+            <span style={{fontSize:'0.68rem', color:'#94a3b8', display:'block'}}>Terdokumentasi</span>
+          </div>
+          <div style={{background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:'14px', padding:'12px', textAlign:'center', boxShadow:'0 2px 6px rgba(0,0,0,0.03)'}}>
+            <span style={{fontSize:'0.72rem', color:'#64748b', fontWeight:600, display:'block', marginBottom:'2px'}}>Tindak Lanjut</span>
+            <strong style={{fontSize:'1.35rem', color:'#e11d48', fontWeight:800}}>{sList.filter(s=>s.followup_needed).length}</strong>
+            <span style={{fontSize:'0.68rem', color:'#94a3b8', display:'block'}}>Perlu Rujukan</span>
+          </div>
+        </div>
+
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -1983,6 +2048,22 @@ function KaderFormulirPage({templates = [], submissions = []}:{templates?: Kader
 
     {/* Bar Pencarian Cepat Pengganti Header Statis */}
     <div style={{display:'flex', flexDirection:'column', gap:'10px', marginBottom:'16px'}}>
+      {sList.length > 0 ? (
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '8px',
+          background: '#f8fafc',
+          border: '1px solid #e2e8f0',
+          borderRadius: '10px',
+          padding: '6px 12px',
+          fontSize: '0.78rem',
+          color: '#475569'
+        }}>
+          <Activity size={14} style={{color: '#0052cc', flexShrink: 0}}/>
+          <span>Database Terhubung: <strong>{sList.length} formulir telah tersimpan</strong> &amp; terintegrasi ke Rekap SPJ</span>
+        </div>
+      ) : null}
       {taskId ? (
         <div style={{
           display: 'inline-flex',
@@ -2437,9 +2518,13 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
       try { localStorage.removeItem(draftKey); } catch (_) {}
 
       await refresh();
-      setMessage(`Formulir kader berhasil disimpan untuk ${citizenLabel}! Berkas dicatat ke daftar SPJ Posyandu.`);
-      setTimeout(()=>navigate('/posyandu?tab=spj'),1200);
-    } catch(cause){setMessage(friendly(cause));}
+      setMessage(`Formulir kader berhasil disimpan untuk ${citizenLabel}! Berkas dicatat ke database dan daftar arsip.`);
+      setTimeout(()=>navigate('/formulir?view=submissions'), 1000);
+    } catch(cause: any){
+      console.error('Form submission failed:', cause);
+      const detail = cause?.message || cause?.details || cause?.hint || friendly(cause);
+      setMessage(detail);
+    }
     finally{setBusy(false);}
   }
 
@@ -2674,6 +2759,9 @@ type PosyanduUnit = {
   leader_name: string;
   leader_phone: string;
   leader_email: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  google_maps_url?: string | null;
   status: 'pending' | 'verified' | 'rejected';
   kader_count: number;
   household_count: number;
@@ -2681,11 +2769,36 @@ type PosyanduUnit = {
   created_at: string;
 };
 
+function parseCoordinatesFromMapsUrl(inputUrl: string): { lat: number; lng: number } | null {
+  if (!inputUrl) return null;
+  // Pattern 1: @-6.185265,106.678120
+  const atMatch = inputUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (atMatch) {
+    return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+  }
+  // Pattern 2: ?q=-6.185265,106.678120 or &ll=-6.185265,106.678120 or !3d-6.185265!4d106.678120
+  const qMatch = inputUrl.match(/[?&](?:q|ll|query)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (qMatch) {
+    return { lat: parseFloat(qMatch[1]), lng: parseFloat(qMatch[2]) };
+  }
+  const dMatch = inputUrl.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (dMatch) {
+    return { lat: parseFloat(dMatch[1]), lng: parseFloat(dMatch[2]) };
+  }
+  // Pattern 3: raw "-6.185265, 106.678120"
+  const rawMatch = inputUrl.trim().match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);
+  if (rawMatch) {
+    return { lat: parseFloat(rawMatch[1]), lng: parseFloat(rawMatch[2]) };
+  }
+  return null;
+}
+
 function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
   const [units, setUnits] = useState<PosyanduUnit[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editUnitId, setEditUnitId] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [rw, setRw] = useState('');
@@ -2695,6 +2808,17 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
   const [leaderName, setLeaderName] = useState('');
   const [leaderPhone, setLeaderPhone] = useState('');
   const [leaderEmail, setLeaderEmail] = useState('');
+  const [googleMapsUrl, setGoogleMapsUrl] = useState('');
+  const [latitude, setLatitude] = useState<string>('-6.185265');
+  const [longitude, setLongitude] = useState<string>('106.678120');
+  const [leaderCheckBusy, setLeaderCheckBusy] = useState(false);
+  const [leaderCheckInfo, setLeaderCheckInfo] = useState<{
+    exists: boolean;
+    is_complete: boolean;
+    full_name?: string;
+    phone?: string;
+    missing_fields?: string[];
+  } | null>(null);
 
   const loadUnits = async () => {
     if (!client) return;
@@ -2708,6 +2832,72 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
   };
 
   useEffect(() => { void loadUnits(); }, []);
+
+  const handleMapsUrlChange = (val: string) => {
+    setGoogleMapsUrl(val);
+    const coords = parseCoordinatesFromMapsUrl(val);
+    if (coords) {
+      setLatitude(String(coords.lat));
+      setLongitude(String(coords.lng));
+    }
+  };
+
+  const handleCheckLeaderEmail = async () => {
+    if (!client || !leaderEmail.trim()) return;
+    setLeaderCheckBusy(true);
+    setLeaderCheckInfo(null);
+    try {
+      const { data, error } = await client.rpc('check_citizen_identity_completeness', {
+        p_email: leaderEmail.trim()
+      });
+      if (error) throw error;
+      setLeaderCheckInfo(data);
+      if (data?.exists) {
+        if (data.full_name) setLeaderName(data.full_name);
+        if (data.phone) setLeaderPhone(data.phone);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLeaderCheckBusy(false);
+    }
+  };
+
+  const openNewUnitModal = () => {
+    setEditUnitId(null);
+    setName('');
+    setRw('');
+    setRt('');
+    setAddress('');
+    setBjb('');
+    setLeaderName('');
+    setLeaderPhone('');
+    setLeaderEmail('');
+    setGoogleMapsUrl('https://www.google.com/maps?q=-6.185265,106.678120');
+    setLatitude('-6.185265');
+    setLongitude('106.678120');
+    setLeaderCheckInfo(null);
+    setShowAddModal(true);
+  };
+
+  const openEditUnitModal = (u: PosyanduUnit) => {
+    setEditUnitId(u.id);
+    setName(u.name || '');
+    setRw(u.rw || '');
+    setRt(u.rt || '');
+    setAddress(u.address || '');
+    setBjb(u.bank_account_number || '');
+    setLeaderName(u.leader_name || '');
+    setLeaderPhone(u.leader_phone || '');
+    setLeaderEmail(u.leader_email || '');
+    const lat = u.latitude ?? -6.185265;
+    const lng = u.longitude ?? 106.678120;
+    setLatitude(String(lat));
+    setLongitude(String(lng));
+    setGoogleMapsUrl(u.google_maps_url || `https://www.google.com/maps?q=${lat},${lng}`);
+    setLeaderCheckInfo(null);
+    setShowAddModal(true);
+  };
 
   const handleVerify = async (unitId: string, status: 'verified' | 'rejected') => {
     if (!client) return;
@@ -2736,25 +2926,25 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
     setBusy(true);
     setMessage('');
     try {
-      const cleanCode = 'POS-' + name.trim().toUpperCase().replace(/[^A-Z0-9]/g, '-');
-      const {error} = await client.from('posyandu_units').insert({
-        name: name.trim(),
-        code: cleanCode,
-        rw: rw.trim(),
-        rt: rt.trim(),
-        address: address.trim(),
-        bank_name: 'Bank BJB',
-        bank_account_number: bjb.trim(),
-        bank_account_holder: name.trim().toUpperCase(),
-        leader_name: leaderName.trim(),
-        leader_phone: leaderPhone.trim(),
-        leader_email: leaderEmail.trim() || null,
-        status: 'verified'
+      const latNum = parseFloat(latitude) || -6.185265;
+      const lngNum = parseFloat(longitude) || 106.678120;
+      const {error} = await client.rpc('save_posyandu_unit_admin', {
+        p_unit_id: editUnitId,
+        p_name: name.trim(),
+        p_rw: rw.trim(),
+        p_rt: rt.trim(),
+        p_address: address.trim(),
+        p_bank_account_number: bjb.trim(),
+        p_leader_name: leaderName.trim(),
+        p_leader_phone: leaderPhone.trim(),
+        p_leader_email: leaderEmail.trim() || null,
+        p_latitude: latNum,
+        p_longitude: lngNum,
+        p_google_maps_url: googleMapsUrl.trim() || `https://www.google.com/maps?q=${latNum},${lngNum}`
       });
       if (error) throw error;
       setShowAddModal(false);
-      setName(''); setRw(''); setRt(''); setAddress(''); setBjb(''); setLeaderName(''); setLeaderPhone(''); setLeaderEmail('');
-      setMessage('Posyandu baru berhasil didaftarkan dan langsung terverifikasi!');
+      setMessage(editUnitId ? 'Data Posyandu, titik Google Maps & Ketua berhasil diperbarui!' : 'Posyandu baru berhasil didaftarkan dari Google Maps & Ketua Posyandu otomatis diangkat sebagai Kader!');
       await loadUnits();
       await refresh();
     } catch (e) {
@@ -2768,14 +2958,14 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
     <div className="surface form-panel" style={{marginBottom: '1.5rem'}}>
       <div className="live-row" style={{alignItems: 'center'}}>
         <div>
-          <span className="eyebrow blue">VERIFIKASI &amp; MASTER POSYANDU</span>
-          <h2 style={{margin: '0.2rem 0 0.4rem'}}>Verifikasi Ketua &amp; Roster Posyandu</h2>
+          <span className="eyebrow blue">INPUT POSYANDU GOOGLE MAPS &amp; KETUA POSYANDU</span>
+          <h2 style={{margin: '0.2rem 0 0.4rem'}}>Master Lokasi Posyandu (Google Maps) &amp; Penetapan Ketua</h2>
           <p style={{margin: 0, color: '#64748b', fontSize: '0.88rem'}}>
-            Dewan DaraBaru memverifikasi ketua posyandu, rekening Bank BJB, dan jumlah kader binaan.
+            Admin DaraBaru menginput titik Posyandu dari Google Maps serta menetapkan Ketua Posyandu. Ketua Posyandu kemudian mempromosikan &amp; mendaftarkan email kader yang telah mengisi identitas Warga.
           </p>
         </div>
-        <button type="button" className="secondary-button" onClick={() => setShowAddModal(true)}>
-          <Plus size={16} /> Daftarkan Posyandu Baru
+        <button type="button" className="primary-button" onClick={openNewUnitModal}>
+          <Plus size={16} /> Input Posyandu dari Google Maps
         </button>
       </div>
 
@@ -2794,7 +2984,7 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
           }}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem'}}>
               <div>
-                <div style={{display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px'}}>
+                <div style={{display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap'}}>
                   <strong style={{fontSize: '1.15rem', color: '#0f172a'}}>{u.name}</strong>
                   <span style={{
                     fontSize: '0.72rem',
@@ -2806,34 +2996,65 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
                   }}>
                     {u.status === 'verified' ? 'Diverifikasi DaraBaru' : u.status === 'pending' ? 'Menunggu ACC Ketua' : 'Ditolak'}
                   </span>
+                  {u.latitude && u.longitude ? (
+                    <a
+                      href={u.google_maps_url || `https://www.google.com/maps?q=${u.latitude},${u.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '12px',
+                        background: '#eff6ff',
+                        color: '#0052cc',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <MapPin size={12}/> Titik Google Maps ({Number(u.latitude).toFixed(4)}, {Number(u.longitude).toFixed(4)})
+                    </a>
+                  ) : null}
                 </div>
                 <p style={{margin: 0, fontSize: '0.85rem', color: '#64748b'}}>
-                  {u.address} · Kel. {u.subdistrict}, Kec. {u.district}
+                  {u.address} · RW {u.rw}/RT {u.rt} · Kel. {u.subdistrict}, Kec. {u.district}
                 </p>
               </div>
 
-              {u.status === 'pending' ? (
-                <div style={{display: 'flex', gap: '0.5rem'}}>
-                  <button
-                    type="button"
-                    className="primary-button"
-                    style={{padding: '6px 14px', fontSize: '0.82rem'}}
-                    disabled={busy}
-                    onClick={() => void handleVerify(u.id, 'verified')}
-                  >
-                    <CheckCircle2 size={15}/> ACC Ketua Posyandu
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    style={{padding: '6px 12px', fontSize: '0.82rem'}}
-                    disabled={busy}
-                    onClick={() => void handleVerify(u.id, 'rejected')}
-                  >
-                    Tolak
-                  </button>
-                </div>
-              ) : null}
+              <div style={{display: 'flex', gap: '0.5rem', flexWrap: 'wrap'}}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  style={{padding: '6px 12px', fontSize: '0.8rem'}}
+                  onClick={() => openEditUnitModal(u)}
+                >
+                  <MapPin size={14}/> Edit Lokasi Maps &amp; Ketua
+                </button>
+                {u.status === 'pending' ? (
+                  <>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      style={{padding: '6px 14px', fontSize: '0.82rem'}}
+                      disabled={busy}
+                      onClick={() => void handleVerify(u.id, 'verified')}
+                    >
+                      <CheckCircle2 size={15}/> ACC Ketua Posyandu
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      style={{padding: '6px 12px', fontSize: '0.82rem'}}
+                      disabled={busy}
+                      onClick={() => void handleVerify(u.id, 'rejected')}
+                    >
+                      Tolak
+                    </button>
+                  </>
+                ) : null}
+              </div>
             </div>
 
             <div style={{
@@ -2846,9 +3067,10 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
               fontSize: '0.82rem'
             }}>
               <div>
-                <span style={{color: '#94a3b8', display: 'block'}}>Ketua Posyandu</span>
+                <span style={{color: '#94a3b8', display: 'block'}}>Ketua / Kepala Posyandu</span>
                 <strong>{u.leader_name}</strong>
                 <span style={{display: 'block', color: '#475569'}}>{u.leader_phone}</span>
+                {u.leader_email ? <span style={{display: 'block', color: '#0052cc', fontSize: '0.75rem'}}>{u.leader_email}</span> : null}
               </div>
               <div>
                 <span style={{color: '#94a3b8', display: 'block'}}>Rekening Bank BJB</span>
@@ -2872,33 +3094,103 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
 
       {showAddModal ? (
         <div className="family-modal-overlay" onClick={() => setShowAddModal(false)}>
-          <div className="family-modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="family-modal-content" onClick={(e) => e.stopPropagation()} style={{maxWidth: '580px'}}>
             <button type="button" className="modal-close" onClick={() => setShowAddModal(false)}>
               <X size={20} />
             </button>
             <div className="modal-head">
-              <h2>Daftarkan Unit Posyandu Baru</h2>
-              <p>Masukkan identitas posyandu, rekening Bank BJB, dan kontak ketua posyandu.</p>
+              <h2>{editUnitId ? 'Edit Lokasi Google Maps & Ketua Posyandu' : 'Input Unit Posyandu dari Google Maps'}</h2>
+              <p>Tempel link Google Maps lokasi Posyandu dan tetapkan Ketua Posyandu (otomatis diangkat sebagai Ketua &amp; Kader).</p>
             </div>
             <form onSubmit={handleCreate} className="family-form">
               <label>
                 Nama Posyandu (Contoh: Posyandu Kasih Ibu RW 07)
                 <input type="text" required value={name} onChange={e=>setName(e.target.value)}/>
               </label>
+
+              <div style={{background: '#f0f7ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '0.85rem', marginBottom: '0.5rem'}}>
+                <label style={{marginBottom: '0.5rem'}}>
+                  <strong>📍 Link Google Maps Lokasi Posyandu</strong>
+                  <input
+                    type="text"
+                    value={googleMapsUrl}
+                    onChange={e=>handleMapsUrlChange(e.target.value)}
+                    placeholder="Tempel link Google Maps (contoh: https://www.google.com/maps/@-6.185265,106.678120,17z)"
+                  />
+                </label>
+                <div className="form-two-col" style={{marginBottom: '0.6rem'}}>
+                  <label>Latitude (Garis Lintang)<input type="text" required value={latitude} onChange={e=>setLatitude(e.target.value)} placeholder="-6.185265"/></label>
+                  <label>Longitude (Garis Bujur)<input type="text" required value={longitude} onChange={e=>setLongitude(e.target.value)} placeholder="106.678120"/></label>
+                </div>
+                <div style={{height: '165px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1'}}>
+                  <GoogleMapView
+                    lat={parseFloat(latitude) || -6.185265}
+                    lng={parseFloat(longitude) || 106.678120}
+                    zoom={16}
+                    title={name || 'Lokasi Posyandu'}
+                    subtitle={address || 'Titik Koordinat Google Maps'}
+                    interactive={false}
+                    showDirectionsBtn={false}
+                    height="165px"
+                  />
+                </div>
+              </div>
+
               <div className="form-two-col">
                 <label>RW<input type="text" required maxLength={3} value={rw} onChange={e=>setRw(e.target.value)} placeholder="07"/></label>
                 <label>RT<input type="text" maxLength={3} value={rt} onChange={e=>setRt(e.target.value)} placeholder="08"/></label>
               </div>
-              <label>Alamat Lengkap<input type="text" required value={address} onChange={e=>setAddress(e.target.value)} placeholder="Jl. Durian Raya Poris Indah"/></label>
-              <label>Nomor Rekening Bank BJB (Untuk SPJ)<input type="text" required value={bjb} onChange={e=>setBjb(e.target.value)} placeholder="0113705468101"/></label>
-              <div className="form-two-col">
-                <label>Nama Ketua Posyandu<input type="text" required value={leaderName} onChange={e=>setLeaderName(e.target.value)} placeholder="Astree Susanti"/></label>
-                <label>Nomor WhatsApp Ketua<input type="tel" required value={leaderPhone} onChange={e=>setLeaderPhone(e.target.value)} placeholder="082137060105"/></label>
+              <label>Alamat Lengkap Balai Posyandu<input type="text" required value={address} onChange={e=>setAddress(e.target.value)} placeholder="Jl. Durian Raya Poris Indah"/></label>
+              <label>Nomor Rekening Bank BJB (Untuk SPJ)<input type="text" value={bjb} onChange={e=>setBjb(e.target.value)} placeholder="0113705468101"/></label>
+
+              <div style={{background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '0.85rem', marginBottom: '0.5rem'}}>
+                <label style={{marginBottom: '0.4rem'}}>
+                  <strong>👑 Email Akun Warga Ketua Posyandu</strong>
+                  <div style={{display: 'flex', gap: '6px', marginTop: '4px'}}>
+                    <input
+                      type="email"
+                      value={leaderEmail}
+                      onChange={e=>{setLeaderEmail(e.target.value); setLeaderCheckInfo(null);}}
+                      placeholder="contoh: astriessusanti@gmail.com"
+                      style={{flex: 1, marginBottom: 0}}
+                    />
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => void handleCheckLeaderEmail()}
+                      disabled={leaderCheckBusy || !leaderEmail.trim()}
+                      style={{whiteSpace: 'nowrap', padding: '0 12px', fontSize: '0.78rem'}}
+                    >
+                      {leaderCheckBusy ? 'Mengecek…' : '🔍 Cek Warga'}
+                    </button>
+                  </div>
+                </label>
+                {leaderCheckInfo ? (
+                  <div style={{
+                    fontSize: '0.78rem',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    marginBottom: '0.5rem',
+                    background: leaderCheckInfo.is_complete ? '#ecfdf5' : '#fffbeb',
+                    color: leaderCheckInfo.is_complete ? '#065f46' : '#92400e',
+                    border: `1px solid ${leaderCheckInfo.is_complete ? '#a7f3d0' : '#fde68a'}`
+                  }}>
+                    {leaderCheckInfo.is_complete
+                      ? `✅ Identitas Warga Lengkap (${leaderCheckInfo.full_name}). Siap ditetapkan sebagai Ketua Posyandu!`
+                      : leaderCheckInfo.exists
+                      ? `⚠️ Akun terdaftar namun belum melengkapi: ${(leaderCheckInfo.missing_fields || []).join(', ')}`
+                      : '⚠️ Email ini belum mendaftar di warga.darabaru.online'}
+                  </div>
+                ) : null}
+                <div className="form-two-col">
+                  <label>Nama Ketua Posyandu<input type="text" required value={leaderName} onChange={e=>setLeaderName(e.target.value)} placeholder="Astree Susanti"/></label>
+                  <label>Nomor WhatsApp Ketua<input type="tel" required value={leaderPhone} onChange={e=>setLeaderPhone(e.target.value)} placeholder="082137060105"/></label>
+                </div>
               </div>
-              <label>Email Ketua (Opsional)<input type="email" value={leaderEmail} onChange={e=>setLeaderEmail(e.target.value)} placeholder="astree.kasihibu@gmail.com"/></label>
+
               <div className="modal-actions">
                 <button type="button" className="family-btn-secondary" onClick={()=>setShowAddModal(false)}>Batal</button>
-                <button type="submit" className="family-btn-primary" disabled={busy}>{busy?'Menyimpan…':'Daftarkan & Verifikasi'}</button>
+                <button type="submit" className="family-btn-primary" disabled={busy}>{busy?'Menyimpan…':editUnitId?'Simpan Perubahan':'Daftarkan & Angkat Ketua'}</button>
               </div>
             </form>
           </div>
@@ -2914,8 +3206,8 @@ function AdminPage({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {return
     {data.registrations.length===0?<div className="surface information-card"><p>Belum ada pendaftaran nyata.</p></div>:null}</Page>}
 
 function StaffManager({kaders,candidates,refresh}:{kaders:Kader[];candidates:Candidate[];refresh:()=>Promise<void>}) {const [email,setEmail]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
-  async function change(action:'grant'|'revoke'){if(!email.trim())return;setBusy(true);setMessage('');try{await rpc(action==='grant'?'grant_kader_by_email':'revoke_kader_by_email',{p_email:email.trim()});await refresh();setMessage(action==='grant'?'Peran kader diberikan.':'Peran kader dicabut.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
-  return <div className="surface form-panel live-staff"><h2>Pengangkatan kader</h2><p>{kaders.length} akun kader aktif. Pilih akun dengan email terverifikasi, lalu berikan atau cabut peran kader.</p><label>Pilih akun<select value={email} onChange={e=>setEmail(e.target.value)}><option value="">Pilih akun</option>{candidates.map(x=><option value={x.email} key={x.user_id}>{x.display_name} · {x.email} · {x.intent==='kader'?'calon kader':'warga'}{x.is_kader?' · kader aktif':''}</option>)}</select></label><div className="live-actions"><button className="secondary-button" disabled={busy||!email} onClick={()=>void change('grant')}>Angkat sebagai kader</button><button className="secondary-button" disabled={busy||!email} onClick={()=>{if(window.confirm('Cabut akses kader untuk akun ini?'))void change('revoke')}}>Cabut peran</button></div>{message?<Alert>{message}</Alert>:null}</div>
+  async function change(action:'grant'|'revoke'){if(!email.trim())return;setBusy(true);setMessage('');try{await rpc(action==='grant'?'grant_kader_by_email':'revoke_kader_by_email',{p_email:email.trim()});await refresh();setMessage(action==='grant'?'Peran kader diberikan. Akun kini memiliki 2-Switch (Warga ⇄ Kader).':'Peran kader dicabut. Akun kembali menjadi Warga.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
+  return <div className="surface form-panel live-staff"><h2>Pengangkatan kader (Filter Identitas Warga-First)</h2><p>{kaders.length} akun kader aktif. Sesuai aturan baru, calon kader <strong>wajib melengkapi identitas Warga</strong> di <code>warga.darabaru.online</code> terlebih dahulu sebelum dapat diangkat menjadi Kader.</p><label>Pilih akun warga<select value={email} onChange={e=>setEmail(e.target.value)}><option value="">Pilih akun</option>{candidates.map(x=><option value={x.email} key={x.user_id}>{x.display_name} · {x.email} · {x.is_identity_complete ? '✅ Identitas Warga Lengkap' : '⚠️ Belum Isi Identitas Warga'}{x.is_kader?' · [Kader Aktif]':''}</option>)}</select></label><div className="live-actions"><button className="secondary-button" disabled={busy||!email} onClick={()=>void change('grant')}>Angkat sebagai kader</button><button className="secondary-button" disabled={busy||!email} onClick={()=>{if(window.confirm('Cabut akses kader untuk akun ini?'))void change('revoke')}}>Cabut peran</button></div>{message?<Alert>{message}</Alert>:null}</div>
 }
 
 function AdminCard({item,tasks,kaders,refresh}:{item:Registration;tasks:Task[];kaders:Kader[];refresh:()=>Promise<void>}) {const [kader,setKader]=useState('');const [kind,setKind]=useState('visit');const [due,setDue]=useState('');const [note,setNote]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
@@ -2941,10 +3233,32 @@ function App(){
 
   useEffect(()=>{
     if(!client){setAuthReady(true);return;}
-    void client.auth.getSession().then(({data})=>{
+
+    // Cross-subdomain session handoff (2-Switch Warga ⇄ Kader ⇄ Staff)
+    const initAuth = async () => {
+      try {
+        if (typeof window !== 'undefined' && window.location.hash.includes('sb_access_token=')) {
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+          const accessToken = hashParams.get('sb_access_token');
+          const refreshToken = hashParams.get('sb_refresh_token');
+          if (accessToken && refreshToken) {
+            await client.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken
+            });
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+        }
+      } catch (err) {
+        console.warn('Cross-portal session handoff warning:', err);
+      }
+
+      const {data} = await client.auth.getSession();
       setSession(data.session);
       setAuthReady(true);
-    });
+    };
+
+    void initAuth();
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>setSession(next));
     return()=>subscription.unsubscribe();
   },[]);
@@ -3016,9 +3330,7 @@ function App(){
 
   const isKader = data.roles.includes('kader') ||
     data.roles.includes('admin') ||
-    session?.user?.email === 'russtan996@gmail.com' ||
-    session?.user?.user_metadata?.registration_intent === 'kader' ||
-    session?.user?.user_metadata?.registration_intent === 'admin';
+    session?.user?.email === 'russtan996@gmail.com';
 
   const isAdmin = data.roles.includes('admin') ||
     session?.user?.email === 'russtan996@gmail.com' ||
@@ -3033,7 +3345,7 @@ function App(){
 
   return (
     <BrowserRouter>
-      <Shell session={session} roles={data.roles} portal={portal}>
+      <Shell session={session} roles={data.roles} portal={portal} isKader={isKader} isAdmin={isAdmin}>
         {!client?<Alert>Konfigurasi Supabase publik belum tersedia.</Alert>:null}
         {error?<Alert>{error}</Alert>:null}
         {loading && data.areas.length === 0 ? <p className="live-loading">Memuat data…</p> : (
@@ -3043,7 +3355,7 @@ function App(){
               portal === 'kader' ? (
                 session ? (
                   isKader ? (
-                    <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
+                    <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh} isKader={isKader} isAdmin={isAdmin}/>
                   ) : <NotKaderNotice session={session}/>
                 ) : <Navigate to="/masuk" replace/>
               ) : portal === 'hub' ? <PortalHub/> : <Navigate to={defaultRoot} replace/>
@@ -3089,7 +3401,7 @@ function App(){
             }/>
 
             {/* Warga routes */}
-            <Route path="/warga" element={<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice}/>}/>
+            <Route path="/warga" element={<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/>}/>
             <Route path="/warga/keluarga" element={session ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
@@ -3105,7 +3417,7 @@ function App(){
             }/>
 
             {/* Common routes */}
-            <Route path="/akun" element={session?<AccountPage session={session} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/akun" element={session?<AccountPage session={session} refresh={refresh} isKader={isKader} isAdmin={isAdmin} portal={portal}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/privasi" element={<PrivacyPage notice={data.notice}/>}/>
 
             {/* Catch-all */}

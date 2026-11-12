@@ -7,6 +7,7 @@ import {
   ChevronRight, ArrowRight, MapPin, Check, Sparkles, Navigation
 } from 'lucide-react';
 import { GoogleMapView } from './components/GoogleMapView';
+import { RoleModeSwitcher } from './components/RoleModeSwitcher';
 import './KaderDashboard.css';
 
 interface Task {
@@ -32,13 +33,16 @@ interface KaderDashboardProps {
   tasks: Task[];
   refresh: (background?: boolean) => Promise<void>;
   onOpenScanner: () => void;
+  isKader?: boolean;
+  isAdmin?: boolean;
 }
 
 export function KaderDashboard({
   session,
   tasks,
   refresh,
-  onOpenScanner
+  onOpenScanner,
+  isAdmin = false
 }: KaderDashboardProps) {
   const [profile, setProfile] = useState<any>(null);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -105,6 +109,14 @@ export function KaderDashboard({
           </div>
         </div>
       </div>
+
+      {/* 1B. 2-SWITCH WARGA <-> KADER */}
+      <RoleModeSwitcher
+        session={session}
+        currentPortal="kader"
+        isKader={true}
+        isAdmin={isAdmin}
+      />
 
       {/* 2. THREE BENTO METRIC CARDS */}
       <div className="kader-bento-metrics">

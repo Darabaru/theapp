@@ -30,6 +30,9 @@ interface PosyanduUnit {
   leader_email: string;
   status: string;
   operational_schedule: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  google_maps_url?: string | null;
   target_sasaran?: {
     balita?: number;
     bumil?: number;
@@ -115,6 +118,43 @@ export function PosyanduManager({
   const [kaderPhone, setKaderPhone] = useState('');
   const [kaderRole, setKaderRole] = useState('kader_posyandu');
   const [kaderSk, setKaderSk] = useState('');
+  const [identityChecking, setIdentityChecking] = useState(false);
+  const [identityCheckResult, setIdentityCheckResult] = useState<{
+    exists: boolean;
+    is_complete: boolean;
+    is_already_kader?: boolean;
+    full_name?: string;
+    nik?: string;
+    phone?: string;
+    address?: string;
+    missing_fields?: string[];
+  } | null>(null);
+  const [promoCopied, setPromoCopied] = useState(false);
+
+  const handleCheckCitizenIdentity = async (emailOverride?: string) => {
+    const targetEmail = (emailOverride ?? kaderEmail).trim().toLowerCase();
+    if (!client || !targetEmail) return;
+    setIdentityChecking(true);
+    setIdentityCheckResult(null);
+    try {
+      const { data, error } = await client.rpc('check_citizen_identity_completeness', {
+        p_email: targetEmail
+      });
+      if (error) throw error;
+      setIdentityCheckResult(data);
+      if (data?.exists) {
+        if (data.full_name && !kaderName) setKaderName(data.full_name);
+        else if (data.full_name && data.is_complete) setKaderName(data.full_name);
+        if (data.nik) setKaderNik(data.nik);
+        if (data.phone) setKaderPhone(data.phone);
+      }
+    } catch (err: any) {
+      console.error('Error checking citizen identity:', err);
+      setMessage({ type: 'error', text: err.message || 'Gagal memeriksa kelengkapan identitas warga' });
+    } finally {
+      setIdentityChecking(false);
+    }
+  };
 
   const loadData = async () => {
     if (!client) return;
@@ -388,11 +428,11 @@ export function PosyanduManager({
         {/* Right: Peta Lokasi Google Maps Interaktif */}
         <div className="place-map-card" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}>
           <GoogleMapView
-            lat={-6.185265}
-            lng={106.678120}
+            lat={posyandu?.latitude ? Number(posyandu.latitude) : -6.185265}
+            lng={posyandu?.longitude ? Number(posyandu.longitude) : 106.678120}
             zoom={16}
             title={posyandu?.name || 'Posyandu Kasih Ibu RW 07'}
-            subtitle="Balai Warga RW 07 Cipondoh Indah"
+            subtitle={posyandu?.address || 'Balai Warga RW 07 Cipondoh Indah'}
             interactive={true}
             showDirectionsBtn={true}
             height="100%"
@@ -998,6 +1038,88 @@ export function PosyanduManager({
       {/* ======================================================== */}
       {activeTab === 'kaders' && (
         <div className="place-tab-pane">
+          {/* KARTU PROMOSI & UNDANGAN CALON KADER (WARGA-FIRST) */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #072a72 0%, #0052cc 65%, #0284c7 100%)',
+              color: '#ffffff',
+              borderRadius: '16px',
+              padding: '1.15rem 1.25rem',
+              marginBottom: '1.15rem',
+              boxShadow: '0 8px 22px rgba(0, 82, 204, 0.2)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+              <span
+                style={{
+                  background: 'rgba(255,255,255,0.2)',
+                  color: '#e0f2fe',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  letterSpacing: '0.03em'
+                }}
+              >
+                ATURAN REKRUTMEN KADER (WARGA-FIRST)
+              </span>
+            </div>
+            <h4 style={{ margin: '0 0 6px', fontSize: '0.98rem', fontWeight: 800, color: '#ffffff' }}>
+              Promosikan Calon Kader untuk Buat Akun Warga Lebih Dahulu
+            </h4>
+            <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'rgba(255,255,255,0.9)', lineHeight: 1.45 }}>
+              Sebelum Ketua Posyandu mendaftarkan email kader sebagai anggota, calon kader <strong>wajib mendaftar sebagai Warga</strong> dan <strong>melengkapi identitas diri &amp; keluarga</strong> di <strong>warga.darabaru.online</strong>. Setelah diangkat, akun mereka otomatis memiliki <strong>2-Switch (Akun Warga ⇄ Akun Kader)</strong>.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                  `Halo Ibu/Rekan Calon Kader ${posyandu?.name || 'Posyandu Kasih Ibu RW 07'}! 👋\n\nSesuai aturan resmi DaraBaru, sebelum didaftarkan sebagai anggota Kader Posyandu, silakan:\n1️⃣ Buat akun Warga terlebih dahulu di https://warga.darabaru.online/masuk\n2️⃣ Isi lengkap Identitas Warga & Profil Keluarga (/warga/daftar atau /warga/keluarga)\n3️⃣ Kirimkan alamat email akun Anda kepada saya (${posyandu?.leader_name || 'Ketua Posyandu'}) untuk diangkat menjadi Kader Resmi.\n\nSetelah diangkat, akun Anda otomatis memiliki tombol 2-Switch untuk berpindah antara Akun Warga & Akun Kader!`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: '#25D366',
+                  color: '#ffffff',
+                  textDecoration: 'none',
+                  padding: '0.55rem 0.95rem',
+                  borderRadius: '10px',
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  boxShadow: '0 4px 10px rgba(37, 211, 102, 0.3)'
+                }}
+              >
+                <MessageCircle size={15} /> Undang Calon Kader via WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard.writeText('https://warga.darabaru.online/masuk');
+                  setPromoCopied(true);
+                  setTimeout(() => setPromoCopied(false), 2500);
+                }}
+                style={{
+                  background: 'rgba(255,255,255,0.16)',
+                  color: '#ffffff',
+                  border: '1px solid rgba(255,255,255,0.35)',
+                  padding: '0.55rem 0.95rem',
+                  borderRadius: '10px',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: 'pointer'
+                }}
+              >
+                {promoCopied ? <Check size={15} /> : <Share2 size={15} />}
+                {promoCopied ? 'Tautan Warga Tersalin!' : 'Salin Link warga.darabaru.online'}
+              </button>
+            </div>
+          </div>
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
@@ -1017,6 +1139,7 @@ export function PosyanduManager({
                 setKaderPhone('');
                 setKaderRole('kader_posyandu');
                 setKaderSk('');
+                setIdentityCheckResult(null);
                 setShowKaderModal(true);
               }}
               style={{
@@ -1033,7 +1156,7 @@ export function PosyanduManager({
                 cursor: 'pointer'
               }}
             >
-              <Plus size={15} /> Tambah Kader
+              <Plus size={15} /> Daftarkan Email Kader
             </button>
           </div>
 
@@ -1107,7 +1230,11 @@ export function PosyanduManager({
                         setKaderPhone(k.phone);
                         setKaderRole(k.role);
                         setKaderSk(k.sk_number || '');
+                        setIdentityCheckResult(null);
                         setShowKaderModal(true);
+                        if (k.email) {
+                          void handleCheckCitizenIdentity(k.email);
+                        }
                       }}
                       style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', cursor: 'pointer', color: '#475569' }}
                       title="Edit Data Kader"
@@ -1500,13 +1627,106 @@ export function PosyanduManager({
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
             }}
           >
-            <h3 style={{ margin: '0 0 1rem', fontSize: '1.15rem', fontWeight: 800 }}>
-              {editKaderId ? 'Edit Data Kader' : 'Tambah Kader Baru'}
+            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 800 }}>
+              {editKaderId ? 'Edit Data Kader' : 'Daftarkan Email Warga sebagai Kader'}
             </h3>
+            <p style={{ margin: '0 0 1rem', fontSize: '0.8rem', color: '#64748b', lineHeight: 1.4 }}>
+              Masukkan email akun warga yang telah melengkapi identitas di <strong>warga.darabaru.online</strong>. Sistem akan memfilter kelengkapan identitas sebelum mengangkat kader.
+            </p>
 
             <form onSubmit={handleSaveKader} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>NAMA LENGKAP KADER</label>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
+                  1. EMAIL AKUN WARGA (WAJIB TERDAFTAR DI WARGA.DARABARU.ONLINE)
+                </label>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <input
+                    type="email"
+                    value={kaderEmail}
+                    onChange={(e) => {
+                      setKaderEmail(e.target.value);
+                      setIdentityCheckResult(null);
+                    }}
+                    placeholder="contoh: kader@gmail.com"
+                    required
+                    style={{ flex: 1, padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleCheckCitizenIdentity()}
+                    disabled={identityChecking || !kaderEmail.trim()}
+                    style={{
+                      padding: '0 0.9rem',
+                      borderRadius: '8px',
+                      border: '1.5px solid #0052cc',
+                      background: '#eff6ff',
+                      color: '#0052cc',
+                      fontWeight: 700,
+                      fontSize: '0.78rem',
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {identityChecking ? 'Mengecek...' : '🔍 Cek Identitas'}
+                  </button>
+                </div>
+              </div>
+
+              {identityCheckResult && (
+                <div
+                  style={{
+                    padding: '0.75rem 0.9rem',
+                    borderRadius: '10px',
+                    background: identityCheckResult.is_complete ? '#f0fdf4' : '#fffbeb',
+                    border: `1.5px solid ${identityCheckResult.is_complete ? '#86efac' : '#fcd34d'}`,
+                    fontSize: '0.8rem'
+                  }}
+                >
+                  {identityCheckResult.is_complete ? (
+                    <div style={{ color: '#166534' }}>
+                      <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
+                        <CheckCircle2 size={16} /> Identitas Warga Lengkap &amp; Terverifikasi
+                      </strong>
+                      <div>
+                        Data ditemukan: <strong>{identityCheckResult.full_name}</strong> ({identityCheckResult.phone || 'No HP terdata'}). Siap diangkat menjadi Kader Posyandu!
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ color: '#92400e' }}>
+                      <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                        <AlertCircle size={16} /> {identityCheckResult.exists ? 'Identitas Warga Belum Lengkap!' : 'Email Belum Terdaftar sebagai Warga!'}
+                      </strong>
+                      <div style={{ marginBottom: '6px' }}>
+                        Belum lengkap: <strong>{(identityCheckResult.missing_fields || []).join(', ')}</strong>. Minta calon kader login ke <strong>warga.darabaru.online</strong> terlebih dahulu.
+                      </div>
+                      <a
+                        href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                          `Halo, untuk dapat diangkat menjadi Kader di ${posyandu?.name || 'Posyandu'}, mohon lengkapi dulu pendaftaran akun & identitas Warga Anda (${kaderEmail}) di https://warga.darabaru.online ya. Terima kasih!`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          background: '#25D366',
+                          color: '#ffffff',
+                          textDecoration: 'none',
+                          padding: '4px 10px',
+                          borderRadius: '6px',
+                          fontWeight: 700,
+                          fontSize: '0.75rem'
+                        }}
+                      >
+                        <MessageCircle size={13} /> Kirim Pengingat WhatsApp
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>NAMA LENGKAP KADER (SESUAI IDENTITAS WARGA)</label>
                 <input
                   type="text"
                   value={kaderName}
@@ -1556,17 +1776,6 @@ export function PosyanduManager({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>EMAIL AKUN</label>
-                <input
-                  type="email"
-                  value={kaderEmail}
-                  onChange={(e) => setKaderEmail(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
-                />
-              </div>
-
-              <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>NOMOR SK (OPSIONAL)</label>
                 <input
                   type="text"
@@ -1587,10 +1796,18 @@ export function PosyanduManager({
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
-                  style={{ padding: '0.7rem 1.4rem', borderRadius: '10px', border: 'none', background: '#0052cc', color: '#ffffff', cursor: 'pointer', fontWeight: 700 }}
+                  disabled={saving || (identityCheckResult !== null && !identityCheckResult.is_complete)}
+                  style={{
+                    padding: '0.7rem 1.4rem',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: identityCheckResult !== null && !identityCheckResult.is_complete ? '#94a3b8' : '#0052cc',
+                    color: '#ffffff',
+                    cursor: identityCheckResult !== null && !identityCheckResult.is_complete ? 'not-allowed' : 'pointer',
+                    fontWeight: 700
+                  }}
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan Kader'}
+                  {saving ? 'Menyimpan...' : 'Angkat & Simpan Kader'}
                 </button>
               </div>
             </form>

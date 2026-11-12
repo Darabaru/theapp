@@ -1,18 +1,26 @@
-import {ArrowRight, Baby, Bell, ClipboardList, Gift, HeartHandshake, Home, QrCode, ShieldCheck, ShoppingBasket, Sparkles, TicketPercent, Users} from 'lucide-react';
+import {ArrowRight, Bell, ClipboardList, HeartHandshake, Home, QrCode, ShieldCheck, ShoppingBasket, Sparkles, TicketPercent} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import type {Session} from '@supabase/supabase-js';
+import {RoleModeSwitcher} from './components/RoleModeSwitcher';
 import './citizen-home.css';
 
 type Program = {id:string;title:string;benefit_description:string;status:string;total_quota:number;reserved_quota:number;fulfilled_quota:number};
 type Case = {id:string;full_name:string;status:'pending'|'assigned'|'needs_correction'|'verified';decision_note:string|null};
-type Props = {session:Session|null;programs:Program[];registrations:Case[];hasNotice:boolean};
+type Props = {
+  session:Session|null;
+  programs:Program[];
+  registrations:Case[];
+  hasNotice:boolean;
+  isKader?:boolean;
+  isAdmin?:boolean;
+};
 
 const statusText:Record<Case['status'],string> = {
   pending:'Menunggu penugasan',assigned:'Dalam verifikasi',
   needs_correction:'Perlu perbaikan',verified:'Terverifikasi',
 };
 
-export function CitizenHome({session,programs,registrations,hasNotice}:Props){
+export function CitizenHome({session,programs,registrations,hasNotice,isKader=false,isAdmin=false}:Props){
   const program=programs.find(item=>item.status==='published');
   const latest=registrations[0];
   const remaining=program?Math.max(0,program.total_quota-program.reserved_quota-program.fulfilled_quota):0;
@@ -34,6 +42,78 @@ export function CitizenHome({session,programs,registrations,hasNotice}:Props){
     </section>
 
     <div className="citizen-content">
+      {/* 2-SWITCH WARGA <-> KADER (Muncul otomatis jika akun telah diangkat menjadi Kader / Admin) */}
+      {session && isKader ? (
+        <RoleModeSwitcher
+          session={session}
+          currentPortal="warga"
+          isKader={isKader}
+          isAdmin={isAdmin}
+        />
+      ) : null}
+
+      {/* PANDUAN WAJIB ISI IDENTITAS LENGKAP (Jika warga / calon kader belum mengisi pendaftaran identitas) */}
+      {session && !latest ? (
+        <section
+          aria-label="Lengkapi identitas warga"
+          style={{
+            background: '#eff6ff',
+            border: '1.5px solid #93c5fd',
+            borderRadius: '18px',
+            padding: '1rem 1.15rem',
+            marginBottom: '1rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px'
+          }}
+        >
+          <div style={{display: 'flex', alignItems: 'center', gap: '8px', color: '#1d4ed8', fontWeight: 800, fontSize: '0.82rem'}}>
+            <ShieldCheck size={18}/>
+            <span>LANGKAH WAJIB WARGA &amp; CALON KADER</span>
+          </div>
+          <p style={{margin: 0, fontSize: '0.85rem', color: '#1e3a8a', lineHeight: 1.45}}>
+            Lengkapi <strong>Formulir Identitas Warga</strong> dan <strong>Kartu Keluarga &amp; Rumah</strong> di bawah ini. Kelengkapan identitas di Portal Warga menjadi syarat wajib sebelum email Anda dapat didaftarkan sebagai anggota Kader Posyandu oleh Ketua Posyandu.
+          </p>
+          <div style={{display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px'}}>
+            <Link
+              to="/warga/daftar"
+              style={{
+                background: '#0052cc',
+                color: '#ffffff',
+                padding: '7px 14px',
+                borderRadius: '10px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px'
+              }}
+            >
+              1. Isi Identitas Warga <ArrowRight size={14}/>
+            </Link>
+            <Link
+              to="/warga/keluarga"
+              style={{
+                background: '#ffffff',
+                color: '#0052cc',
+                border: '1px solid #93c5fd',
+                padding: '7px 14px',
+                borderRadius: '10px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px'
+              }}
+            >
+              2. Isi Kartu Keluarga &amp; NIK <ArrowRight size={14}/>
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
       <section className="citizen-voucher" aria-label="Program bantuan unggulan">
         <div className="citizen-voucher-mark"><TicketPercent size={48} strokeWidth={1.9}/></div>
         <div className="citizen-voucher-copy">

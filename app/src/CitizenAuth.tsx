@@ -1,5 +1,5 @@
 import {useState, type FormEvent} from 'react';
-import {ArrowLeft, ArrowRight, Eye, EyeOff} from 'lucide-react';
+import {ArrowLeft, ArrowRight, Eye, EyeOff, Info} from 'lucide-react';
 import {Link, Navigate} from 'react-router-dom';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
 import './citizen-auth.css';
@@ -16,7 +16,6 @@ export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Pr
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [intent, setIntent] = useState<'warga' | 'kader'>('warga');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -35,11 +34,11 @@ export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Pr
           password,
           options: {
             emailRedirectTo: window.location.origin + '/masuk',
-            data: {display_name: displayName.trim(), registration_intent: intent},
+            data: {display_name: displayName.trim(), registration_intent: 'warga'},
           },
         });
         if (error) throw error;
-        setMessage('Periksa email verifikasi yang dikirimkan, lalu masuk kembali.');
+        setMessage('Periksa email verifikasi yang dikirimkan, lalu masuk kembali untuk melengkapi data identitas warga Anda.');
       } else {
         const {error} = await client.auth.signInWithPassword({email: email.trim(), password});
         if (error) throw error;
@@ -69,7 +68,7 @@ export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Pr
         <div className="citizen-auth-intro">
           <span>LAYANAN WARGA</span>
           <h1 tabIndex={-1}>{mode === 'login' ? 'Selamat datang kembali' : 'Mulai bersama DaraBaru'}</h1>
-          <p>{mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : 'Buat akun dahulu. Lengkapi data warga setelah masuk.'}</p>
+          <p>{mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.'}</p>
         </div>
       </div>
     </header>
@@ -81,16 +80,35 @@ export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Pr
       </div> : null}
 
       <div className="citizen-auth-sheet-heading">
-        <h2>{mode === 'login' ? 'Masuk ke akun Anda' : 'Daftar akun baru'}</h2>
-        <p>{mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : 'Cukup isi data dasar. Identitas lengkap dapat ditambahkan nanti.'}</p>
+        <h2>{mode === 'login' ? 'Masuk ke akun Anda' : 'Daftar akun Warga'}</h2>
+        <p>{mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : 'Semua pengguna mendaftar sebagai Warga terlebih dahulu dan wajib melengkapi identitas di Portal Warga.'}</p>
       </div>
+
+      {mode === 'signup' ? (
+        <div style={{
+          background: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          borderRadius: '14px',
+          padding: '10px 12px',
+          marginBottom: '1rem',
+          fontSize: '0.82rem',
+          color: '#1e3a8a',
+          display: 'flex',
+          gap: '8px',
+          alignItems: 'flex-start',
+          lineHeight: 1.45
+        }}>
+          <Info size={18} style={{flexShrink: 0, marginTop: '2px', color: '#2563eb'}}/>
+          <div>
+            <strong>Info Calon Kader Posyandu:</strong> Daftar sebagai <strong>Warga</strong> terlebih dahulu, lalu lengkapi <em>Pendaftaran Warga</em> &amp; <em>Kartu Keluarga</em> di <strong>warga.darabaru.online</strong>. Setelah identitas lengkap, Ketua Posyandu atau Admin DaraBaru akan mengangkat email Anda sebagai Kader.
+          </div>
+        </div>
+      ) : null}
 
       <form className="citizen-auth-form" onSubmit={submit}>
         {mode === 'signup' ? <>
-          <label htmlFor="citizen-name">Nama panggilan atau nama lengkap</label>
+          <label htmlFor="citizen-name">Nama lengkap (sesuai KTP)</label>
           <input id="citizen-name" required minLength={2} maxLength={120} autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)}/>
-          <label htmlFor="citizen-intent">Daftar sebagai</label>
-          <select id="citizen-intent" value={intent} onChange={event => setIntent(event.target.value as 'warga' | 'kader')}><option value="warga">Warga</option><option value="kader">Calon kader</option></select>
         </> : null}
         <label htmlFor="citizen-email">Email</label>
         <input id="citizen-email" type="email" inputMode="email" autoComplete="email" required placeholder="nama@email.com" value={email} onChange={event => setEmail(event.target.value)}/>
@@ -100,7 +118,7 @@ export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Pr
           <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
         </div>
         {message ? <p className="citizen-auth-message" role="status">{message}</p> : null}
-        <button className="citizen-auth-submit" type="submit" disabled={busy || !client}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : 'Buat akun'} <ArrowRight size={18}/></button>
+        <button className="citizen-auth-submit" type="submit" disabled={busy || !client}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : 'Buat akun Warga'} <ArrowRight size={18}/></button>
       </form>
 
       {!signupsEnabled ? <p className="citizen-auth-unavailable">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p> : null}
