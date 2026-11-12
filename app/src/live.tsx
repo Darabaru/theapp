@@ -2501,6 +2501,33 @@ function App(){
     }
   }, []);
 
+  // Kunci kestabilan layar mobile: Cegah gesture zoom & pinch-to-zoom di HP (iOS & Android)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    // Cegah multi-touch pinch zoom
+    const preventPinchZoom = (e: TouchEvent) => {
+      if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+
+    // Cegah gesturestart/change bawaan Safari iOS
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+
+    document.addEventListener('touchstart', preventPinchZoom, { passive: false });
+    document.addEventListener('gesturestart', preventGesture as any, { passive: false });
+    document.addEventListener('gesturechange', preventGesture as any, { passive: false });
+
+    return () => {
+      document.removeEventListener('touchstart', preventPinchZoom);
+      document.removeEventListener('gesturestart', preventGesture as any);
+      document.removeEventListener('gesturechange', preventGesture as any);
+    };
+  }, []);
+
   const {data,loading,error,refresh}=useData(session);
 
   if(!authReady) return <div className="live-loading">Memuat layanan…</div>;
