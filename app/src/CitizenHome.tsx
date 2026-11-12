@@ -1,4 +1,4 @@
-import {ArrowRight, Bell, ClipboardList, Gift, HeartHandshake, QrCode, ShieldCheck, ShoppingBasket, TicketPercent} from 'lucide-react';
+import {ArrowRight, Baby, Bell, ClipboardList, Gift, HeartHandshake, Home, QrCode, ShieldCheck, ShoppingBasket, Sparkles, TicketPercent, Users} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import type {Session} from '@supabase/supabase-js';
 import './citizen-home.css';
@@ -47,10 +47,31 @@ export function CitizenHome({session,programs,registrations,hasNotice}:Props){
 
       <nav className="citizen-actions" aria-label="Layanan cepat">
         <Link to="/warga/program"><ShoppingBasket size={27}/><span>Program<br/>Bantuan</span></Link>
-        <Link to={session?'/warga/daftar':'/masuk'}><ClipboardList size={27}/><span>Daftar<br/>Warga</span></Link>
+        <Link to={session?'/warga/keluarga':'/masuk'}><Home size={27}/><span>Rumah &amp;<br/>Keluarga</span></Link>
+        <Link to={session?'/warga/keluarga':'/masuk'}><QrCode size={27}/><span>QR Warga<br/>Posyandu</span></Link>
         <Link to={session?'/warga/status':'/masuk'}><ShieldCheck size={27}/><span>Status<br/>Layanan</span></Link>
-        <Link to={session?'/warga/status':'/masuk'}><QrCode size={27}/><span>QR<br/>Verifikasi</span></Link>
       </nav>
+
+      {/* Kartu Keluarga & QR Posyandu Feature Banner */}
+      <section className="citizen-section" aria-labelledby="family-card-heading">
+        <div className="citizen-section-heading">
+          <h2 id="family-card-heading">Kartu Keluarga &amp; Posyandu Digital</h2>
+          <Link to={session?'/warga/keluarga':'/masuk'}>Buka Rumah <ArrowRight size={16}/></Link>
+        </div>
+        <Link className="citizen-family-banner" to={session?'/warga/keluarga':'/masuk'}>
+          <div className="family-banner-badge"><Sparkles size={14}/> SINKRONISASI KELUARGA &amp; QR MEJA 1 OTOMATIS</div>
+          <div className="family-banner-body">
+            <div className="family-banner-text">
+              <h3>Profil Rumah &amp; QR Warga Posyandu</h3>
+              <p>Daftarkan Nomor KK dan seluruh anggota keluarga (balita, ibu hamil, lansia). Dapatkan QR Posyandu digital untuk hadir di Posyandu Kasih Ibu tanpa perlu antrean manual!</p>
+              <span className="family-banner-cta">Kelola Kartu Keluarga &amp; QR <ArrowRight size={15}/></span>
+            </div>
+            <div className="family-banner-icon">
+              <QrCode size={42} strokeWidth={1.7}/>
+            </div>
+          </div>
+        </Link>
+      </section>
 
       <section className="citizen-section" aria-labelledby="citizen-program-title">
         <div className="citizen-section-heading"><h2 id="citizen-program-title">Program &amp; Informasi</h2><Link to="/warga/program">Lihat Semua <ArrowRight size={16}/></Link></div>

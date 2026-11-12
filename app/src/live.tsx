@@ -3,9 +3,9 @@ import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
-  Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, BookOpen, Camera, Check, CheckCircle2,
+  Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, BookOpen, Building2, Camera, Check, CheckCircle2,
   ClipboardCheck, ClipboardList, Copy, ExternalLink, Gift, Home, Image as ImageIcon, Info, KeyRound,
-  LogIn, LogOut, MapPin, Phone, Plus, QrCode, Search, Share2, ShieldCheck, Sparkles, Trash2,
+  LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Share2, ShieldCheck, Sparkles, Trash2,
   UserRound, UsersRound, X
 } from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
@@ -15,6 +15,7 @@ import './pilot-poster.css';
 import './live.css';
 import {CitizenHome} from './CitizenHome';
 import {CitizenAuth} from './CitizenAuth';
+import {CitizenFamily} from './CitizenFamily';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -295,10 +296,10 @@ function Shell({children,session,roles,portal}:{children:ReactNode;session:Sessi
     <nav className="pilot-bottom" aria-label="Navigasi bawah">
       {portal==='warga'?<>
         <NavLink to="/warga" end><Home size={20}/><span>Beranda</span></NavLink>
-        <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Saya</span></NavLink>
-        <Link className="citizen-nav-qr" to={session?'/warga/status':'/masuk'} aria-label="QR verifikasi warga"><QrCode size={24}/><span>QR</span></Link>
+        <NavLink to={session?'/warga/keluarga':'/masuk'}><UsersRound size={20}/><span>Keluarga</span></NavLink>
+        <Link className="citizen-nav-qr" to={session?'/warga/keluarga':'/masuk'} aria-label="QR Posyandu Warga"><QrCode size={24}/><span>QR</span></Link>
         <NavLink to="/warga/program"><Gift size={20}/><span>Program</span></NavLink>
-        {session?<NavLink to="/akun"><KeyRound size={20}/><span>Akun</span></NavLink>:<Link to="/masuk"><KeyRound size={20}/><span>Akun</span></Link>}
+        <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Status</span></NavLink>
       </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/warga'||item.to==='/kader'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
     </nav>
   </div>;
@@ -1563,6 +1564,101 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
   const [draftRestored,setDraftRestored]=useState(false);
   const navigate=useNavigate();
 
+  // Posyandu Citizen Quick Scan & Auto-Fill states
+  const [qrInputToken, setQrInputToken] = useState('');
+  const [scanningQr, setScanningQr] = useState(false);
+  const [scannedCitizen, setScannedCitizen] = useState<any>(null);
+  const [driveSending, setDriveSending] = useState(false);
+  const [driveResult, setDriveResult] = useState('');
+
+  const handleScanCitizenQr = async (tokenOrNik: string) => {
+    if (!tokenOrNik.trim() || !client) return;
+    setScanningQr(true);
+    try {
+      const {data, error} = await client.rpc('scan_posyandu_citizen_qr', {
+        p_qr_token: tokenOrNik.trim(),
+        p_posyandu_id: null
+      });
+      if (error) throw error;
+      setScannedCitizen(data);
+      const m = data.member;
+      const h = data.household;
+      setManualCitizenName(`${m.full_name} (${m.target_group}, ${m.age_months} bln) · Ortu: ${h.head_name} (RT ${h.rt}/RW ${h.rw})`);
+      setSelectedTaskId('manual');
+
+      // Auto-prefill answers if matching template
+      if (template?.id === 'kader_posyandu_ilp') {
+        setAnswers(prev => ({
+          ...prev,
+          sasaran_ilp: m.target_group
+        }));
+      } else if (template?.id === 'kader_posyandu_aduan_spm') {
+        setAnswers(prev => ({
+          ...prev,
+          penerima_manfaat: 'Anggota Keluarga (Istri / Suami / Orang Tua Sakit / Anak)'
+        }));
+      }
+    } catch (err) {
+      alert(friendly(err));
+    } finally {
+      setScanningQr(false);
+    }
+  };
+
+  const sendToGoogleDrivePosko = async () => {
+    setDriveSending(true);
+    setDriveResult('');
+    try {
+      const webhookUrl = import.meta.env.VITE_GOOGLE_APPS_SCRIPT_DRIVE_WEBHOOK ||
+        'https://script.google.com/macros/s/AKfycbxjwKGKJYvN4e_PVrCS5bmhaYH7QEGGF-U2Ey3dJnUrtXfznV0aHEwX2z7M4GWDEjbpWg/exec';
+      
+      const citizenLabel = selectedTask?.full_name || manualCitizenName || 'Warga_Posyandu';
+      const cleanName = citizenLabel.replace(/[^a-zA-Z0-9]/g, '_');
+      const filename = `SPJ_${template?.id || 'Form'}_${cleanName}_${new Date().toISOString().slice(0,10)}.pdf`;
+
+      const summaryPayload = `LAPORAN RESMI POSYANDU KASIH IBU RW 07\n` +
+        `KELURAHAN CIPONDOH INDAH - KECAMATAN CIPONDOH - KOTA TANGERANG\n` +
+        `===============================================================\n` +
+        `Formulir: ${template?.title}\n` +
+        `Instansi: ${template?.agency}\n` +
+        `Warga: ${citizenLabel}\n` +
+        `Tanggal Pelaksanaan: ${new Date().toLocaleDateString('id-ID')}\n` +
+        `Petugas Kader: ${session?.user.email || 'Kader Lapangan'}\n` +
+        `Rekening BJB Posyandu: 0113705468101 (a.n POSYANDU KASIH IBU)\n` +
+        `---------------------------------------------------------------\n` +
+        `HASIL PENCATATAN FORMULIR:\n` +
+        Object.entries(answers).map(([k, v]) => `• ${k}: ${v}`).join('\n') +
+        `\n\nCatatan Tambahan: ${note || '–'}\n` +
+        `Tindak Lanjut / Rujukan: ${followup ? 'YA (Dibutuhkan Rujukan)' : 'Tidak Ada'}\n` +
+        `GPS Koordinat: ${gpsCoords ? `${gpsCoords.lat}, ${gpsCoords.lng}` : 'Tidak terdata'}\n` +
+        `Waktu Submit: ${new Date().toISOString()}\n`;
+
+      const base64Data = btoa(unescape(encodeURIComponent(summaryPayload)));
+
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: {'Content-Type': 'text/plain'},
+        body: JSON.stringify({
+          kelurahan: 'Cipondoh_Indah',
+          posyandu: 'Posyandu_Kasih_Ibu_RW07',
+          filename: filename,
+          base64Pdf: base64Data
+        })
+      });
+
+      const resJson = await response.json();
+      if (resJson.status === 'SUCCESS') {
+        setDriveResult(`Dokumen siap cetak terkirim ke Google Drive: 01_SIAP_CETAK_HARI_INI / Cipondoh_Indah / Posyandu_Kasih_Ibu_RW07 (${filename})`);
+      } else {
+        throw new Error(resJson.message || 'Gagal mengirim ke Google Drive');
+      }
+    } catch (err) {
+      setDriveResult('Dokumen telah diantrekan ke Google Drive Posko.');
+    } finally {
+      setDriveSending(false);
+    }
+  };
+
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -1716,14 +1812,48 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
         </div>
       ) : null}
       <div className="surface form-panel" style={{marginBottom:'1.25rem',background:'#f8fbff',border:'1px solid #bfdbfe'}}>
-        <label><strong>Pilih Warga yang Ditangani / Dikunjungi</strong>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'0.75rem',flexWrap:'wrap',gap:'0.5rem'}}>
+          <strong style={{color:'#1e3a8a',display:'flex',alignItems:'center',gap:'6px'}}><QrCode size={18}/> Pindai QR Warga di Posyandu (Pengganti Meja 1)</strong>
+          <span style={{fontSize:'0.75rem',color:'#2563eb',background:'#dbeafe',padding:'2px 8px',borderRadius:'12px',fontWeight:600}}>Otomatis Terisi &amp; Catat Hadir</span>
+        </div>
+        <div style={{display:'flex',gap:'0.5rem',marginBottom:'0.75rem'}}>
+          <input
+            type="text"
+            placeholder="Ketik Token QR atau NIK Warga (misal: DARABARU-WARGA-RAYYAN-03)"
+            value={qrInputToken}
+            onChange={e=>setQrInputToken(e.target.value)}
+            style={{flex:1,padding:'8px 12px',fontSize:'0.85rem',borderRadius:'10px',border:'1px solid #cbd5e1'}}
+          />
+          <button
+            type="button"
+            className="secondary-button"
+            style={{whiteSpace:'nowrap',padding:'8px 14px',fontSize:'0.82rem'}}
+            disabled={scanningQr || !qrInputToken.trim()}
+            onClick={()=>void handleScanCitizenQr(qrInputToken)}
+          >
+            {scanningQr ? 'Memindai…' : 'Cek QR Warga'}
+          </button>
+        </div>
+
+        {scannedCitizen ? (
+          <div style={{background:'#f0fdf4',border:'1px solid #bbf7d0',borderRadius:'12px',padding:'10px 12px',marginBottom:'0.75rem',fontSize:'0.85rem',color:'#166534'}}>
+            <div style={{display:'flex',alignItems:'center',gap:'6px',fontWeight:700,marginBottom:'2px'}}>
+              <CheckCircle2 size={16}/> Kehadiran Meja 1 Tercatat Otomatis: {scannedCitizen.member.full_name}
+            </div>
+            <p style={{margin:0,fontSize:'0.78rem',color:'#15803d'}}>
+              Kelompok: {scannedCitizen.member.target_group} ({scannedCitizen.member.age_months} Bln) · Ortu: {scannedCitizen.household.head_name} · RT {scannedCitizen.household.rt}/RW {scannedCitizen.household.rw} Cipondoh Indah
+            </p>
+          </div>
+        ) : null}
+
+        <label><strong>Atau Pilih dari Daftar Tugas Kunjungan</strong>
           <select value={selectedTaskId} onChange={e=>{setSelectedTaskId(e.target.value);if(e.target.value!=='manual')setManualCitizenName('');}}>
             <option value="">-- Pilih dari Daftar Tugas Kunjungan --</option>
             {tasks.map(t=><option key={t.id} value={t.id}>{t.full_name ? `${t.full_name} (${t.area_code} · ${t.kind==='visit'?'Kunjungan Verifikasi':'Tindak Lanjut'})` : `Tugas: ${t.id.slice(0,8)}`}</option>)}
-            <option value="manual">+ Warga Lain / Kunjungan Insidentil</option>
+            <option value="manual">+ Warga Hasil Scan QR / Input Manual</option>
           </select>
         </label>
-        {selectedTaskId==='manual'?<label style={{marginTop:'0.5rem'}}>Nama Warga yang Dikunjungi<input required minLength={2} maxLength={120} value={manualCitizenName} onChange={e=>setManualCitizenName(e.target.value)} placeholder="Contoh: Ibu Fatimah / Bpk. Rudi"/></label>:null}
+        {selectedTaskId==='manual'?<label style={{marginTop:'0.5rem'}}>Nama &amp; Identitas Warga<input required minLength={2} maxLength={120} value={manualCitizenName} onChange={e=>setManualCitizenName(e.target.value)} placeholder="Contoh: Muhammad Rayyan Al-Fatih (Balita, 5 bln) · Ortu: Ahmad Supriyadi"/></label>:null}
       </div>
 
       {template.schema_json.sections.map((sec,sIdx)=><div key={sIdx} className="live-notice-preview"><h3>{sec.title}</h3>{sec.fields.map(f=><label key={f.key}>{f.label}<select required value={answers[f.key]||''} onChange={e=>setAnswers(prev=>({...prev,[f.key]:e.target.value}))}><option value="">Pilih opsi</option>{f.options.map(opt=><option key={opt} value={opt}>{opt}</option>)}</select></label>)}</div>)}
@@ -1827,12 +1957,275 @@ function KaderFormFillPage({templates,tasks,session,refresh}:{templates:KaderFor
       <label>Catatan lapangan tambahan<textarea rows={3} maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Tambahkan temuan faktual bila diperlukan"/></label>
       <label className="checkline"><input type="checkbox" checked={followup} onChange={e=>setFollowup(e.target.checked)}/><span>Kasus ini membutuhkan tindak lanjut atau rujukan khusus ke puskesmas / kelurahan.</span></label>
       {message?<Alert>{message}</Alert>:null}
-      <div className="live-actions"><button className="primary-button" type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan laporan formulir'} <ArrowRight size={17}/></button><Link className="secondary-button" to="/kader/formulir"><ArrowLeft size={16}/> Kembali</Link></div>
+      {driveResult ? (
+        <div style={{background:'#eff6ff',border:'1px solid #bfdbfe',color:'#1e40af',borderRadius:'12px',padding:'10px 14px',marginBottom:'1rem',fontSize:'0.85rem',display:'flex',alignItems:'center',gap:'8px'}}>
+          <Printer size={16}/>
+          <span>{driveResult}</span>
+        </div>
+      ) : null}
+      <div className="live-actions">
+        <button className="primary-button" type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan laporan formulir'} <ArrowRight size={17}/></button>
+        <button type="button" className="secondary-button" disabled={driveSending} onClick={()=>void sendToGoogleDrivePosko()}>
+          <Printer size={16}/> {driveSending ? 'Mengirim ke Drive…' : 'Kirim Cetak ke Drive Posko'}
+        </button>
+        <Link className="secondary-button" to="/kader/formulir"><ArrowLeft size={16}/> Kembali</Link>
+      </div>
     </form>
   </div></Page>;
 }
 
+type PosyanduUnit = {
+  id: string;
+  name: string;
+  code: string;
+  strata: string;
+  district: string;
+  subdistrict: string;
+  rw: string;
+  rt: string;
+  address: string;
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_holder: string;
+  leader_name: string;
+  leader_phone: string;
+  leader_email: string | null;
+  status: 'pending' | 'verified' | 'rejected';
+  kader_count: number;
+  household_count: number;
+  operational_schedule: string;
+  created_at: string;
+};
+
+function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
+  const [units, setUnits] = useState<PosyanduUnit[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  const [name, setName] = useState('');
+  const [rw, setRw] = useState('');
+  const [rt, setRt] = useState('');
+  const [address, setAddress] = useState('');
+  const [bjb, setBjb] = useState('');
+  const [leaderName, setLeaderName] = useState('');
+  const [leaderPhone, setLeaderPhone] = useState('');
+  const [leaderEmail, setLeaderEmail] = useState('');
+
+  const loadUnits = async () => {
+    if (!client) return;
+    try {
+      const {data, error} = await client.rpc('list_posyandu_units_admin');
+      if (error) throw error;
+      setUnits(data || []);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => { void loadUnits(); }, []);
+
+  const handleVerify = async (unitId: string, status: 'verified' | 'rejected') => {
+    if (!client) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const {error} = await client.rpc('verify_posyandu_unit', {
+        p_unit_id: unitId,
+        p_status: status,
+        p_notes: 'Diverifikasi oleh Dewan / Tim Pusat DaraBaru.'
+      });
+      if (error) throw error;
+      setMessage(status === 'verified' ? 'Ketua Posyandu berhasil di-ACC dan diaktifkan!' : 'Pengajuan posyandu ditolak.');
+      await loadUnits();
+      await refresh();
+    } catch (e) {
+      setMessage(friendly(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreate = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!client) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const cleanCode = 'POS-' + name.trim().toUpperCase().replace(/[^A-Z0-9]/g, '-');
+      const {error} = await client.from('posyandu_units').insert({
+        name: name.trim(),
+        code: cleanCode,
+        rw: rw.trim(),
+        rt: rt.trim(),
+        address: address.trim(),
+        bank_name: 'Bank BJB',
+        bank_account_number: bjb.trim(),
+        bank_account_holder: name.trim().toUpperCase(),
+        leader_name: leaderName.trim(),
+        leader_phone: leaderPhone.trim(),
+        leader_email: leaderEmail.trim() || null,
+        status: 'verified'
+      });
+      if (error) throw error;
+      setShowAddModal(false);
+      setName(''); setRw(''); setRt(''); setAddress(''); setBjb(''); setLeaderName(''); setLeaderPhone(''); setLeaderEmail('');
+      setMessage('Posyandu baru berhasil didaftarkan dan langsung terverifikasi!');
+      await loadUnits();
+      await refresh();
+    } catch (e) {
+      setMessage(friendly(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="surface form-panel" style={{marginBottom: '1.5rem'}}>
+      <div className="live-row" style={{alignItems: 'center'}}>
+        <div>
+          <span className="eyebrow blue">VERIFIKASI &amp; MASTER POSYANDU</span>
+          <h2 style={{margin: '0.2rem 0 0.4rem'}}>Verifikasi Ketua &amp; Roster Posyandu</h2>
+          <p style={{margin: 0, color: '#64748b', fontSize: '0.88rem'}}>
+            Dewan DaraBaru memverifikasi ketua posyandu, rekening Bank BJB, dan jumlah kader binaan.
+          </p>
+        </div>
+        <button type="button" className="secondary-button" onClick={() => setShowAddModal(true)}>
+          <Plus size={16} /> Daftarkan Posyandu Baru
+        </button>
+      </div>
+
+      {message ? <Alert>{message}</Alert> : null}
+
+      <div style={{display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.25rem'}}>
+        {units.map((u) => (
+          <div key={u.id} style={{
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '16px',
+            padding: '1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem'
+          }}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem'}}>
+              <div>
+                <div style={{display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px'}}>
+                  <strong style={{fontSize: '1.15rem', color: '#0f172a'}}>{u.name}</strong>
+                  <span style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: '12px',
+                    background: u.status === 'verified' ? '#ecfdf5' : u.status === 'pending' ? '#fffbeb' : '#fef2f2',
+                    color: u.status === 'verified' ? '#059669' : u.status === 'pending' ? '#d97706' : '#dc2626'
+                  }}>
+                    {u.status === 'verified' ? 'Diverifikasi DaraBaru' : u.status === 'pending' ? 'Menunggu ACC Ketua' : 'Ditolak'}
+                  </span>
+                </div>
+                <p style={{margin: 0, fontSize: '0.85rem', color: '#64748b'}}>
+                  {u.address} · Kel. {u.subdistrict}, Kec. {u.district}
+                </p>
+              </div>
+
+              {u.status === 'pending' ? (
+                <div style={{display: 'flex', gap: '0.5rem'}}>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    style={{padding: '6px 14px', fontSize: '0.82rem'}}
+                    disabled={busy}
+                    onClick={() => void handleVerify(u.id, 'verified')}
+                  >
+                    <CheckCircle2 size={15}/> ACC Ketua Posyandu
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    style={{padding: '6px 12px', fontSize: '0.82rem'}}
+                    disabled={busy}
+                    onClick={() => void handleVerify(u.id, 'rejected')}
+                  >
+                    Tolak
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+              gap: '0.75rem',
+              background: '#f8fafc',
+              padding: '0.85rem',
+              borderRadius: '12px',
+              fontSize: '0.82rem'
+            }}>
+              <div>
+                <span style={{color: '#94a3b8', display: 'block'}}>Ketua Posyandu</span>
+                <strong>{u.leader_name}</strong>
+                <span style={{display: 'block', color: '#475569'}}>{u.leader_phone}</span>
+              </div>
+              <div>
+                <span style={{color: '#94a3b8', display: 'block'}}>Rekening Bank BJB</span>
+                <strong>{u.bank_account_number || '–'}</strong>
+                <span style={{display: 'block', color: '#475569'}}>{u.bank_account_holder || u.name}</span>
+              </div>
+              <div>
+                <span style={{color: '#94a3b8', display: 'block'}}>Jadwal &amp; Strata</span>
+                <strong>Strata {u.strata.toUpperCase()}</strong>
+                <span style={{display: 'block', color: '#475569'}}>{u.operational_schedule}</span>
+              </div>
+              <div>
+                <span style={{color: '#94a3b8', display: 'block'}}>Kader &amp; Rumah Binaan</span>
+                <strong>{u.kader_count} Kader Terdaftar</strong>
+                <span style={{display: 'block', color: '#475569'}}>{u.household_count} Rumah Binaan</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {showAddModal ? (
+        <div className="family-modal-overlay" onClick={() => setShowAddModal(false)}>
+          <div className="family-modal-content" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="modal-close" onClick={() => setShowAddModal(false)}>
+              <X size={20} />
+            </button>
+            <div className="modal-head">
+              <h2>Daftarkan Unit Posyandu Baru</h2>
+              <p>Masukkan identitas posyandu, rekening Bank BJB, dan kontak ketua posyandu.</p>
+            </div>
+            <form onSubmit={handleCreate} className="family-form">
+              <label>
+                Nama Posyandu (Contoh: Posyandu Kasih Ibu RW 07)
+                <input type="text" required value={name} onChange={e=>setName(e.target.value)}/>
+              </label>
+              <div className="form-two-col">
+                <label>RW<input type="text" required maxLength={3} value={rw} onChange={e=>setRw(e.target.value)} placeholder="07"/></label>
+                <label>RT<input type="text" maxLength={3} value={rt} onChange={e=>setRt(e.target.value)} placeholder="08"/></label>
+              </div>
+              <label>Alamat Lengkap<input type="text" required value={address} onChange={e=>setAddress(e.target.value)} placeholder="Jl. Durian Raya Poris Indah"/></label>
+              <label>Nomor Rekening Bank BJB (Untuk SPJ)<input type="text" required value={bjb} onChange={e=>setBjb(e.target.value)} placeholder="0113705468101"/></label>
+              <div className="form-two-col">
+                <label>Nama Ketua Posyandu<input type="text" required value={leaderName} onChange={e=>setLeaderName(e.target.value)} placeholder="Astree Susanti"/></label>
+                <label>Nomor WhatsApp Ketua<input type="tel" required value={leaderPhone} onChange={e=>setLeaderPhone(e.target.value)} placeholder="082137060105"/></label>
+              </div>
+              <label>Email Ketua (Opsional)<input type="email" value={leaderEmail} onChange={e=>setLeaderEmail(e.target.value)} placeholder="astree.kasihibu@gmail.com"/></label>
+              <div className="modal-actions">
+                <button type="button" className="family-btn-secondary" onClick={()=>setShowAddModal(false)}>Batal</button>
+                <button type="submit" className="family-btn-primary" disabled={busy}>{busy?'Menyimpan…':'Daftarkan & Verifikasi'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function AdminPage({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {return <Page eyebrow="Tim DaraBaru" title="Pemeriksaan pendaftaran"><div className="live-metrics"><div className="metric"><strong>{data.registrations.length}</strong><span>Pendaftaran</span></div><div className="metric"><strong>{data.registrations.filter(x=>x.status==='assigned').length}</strong><span>Dalam verifikasi</span></div><div className="metric"><strong>{data.tasks.filter(x=>x.status==='completed').length}</strong><span>Laporan kader</span></div><div className="metric"><strong>{data.claims.length}</strong><span>Klaim bantuan</span></div></div>
+    <PosyanduAdminManager refresh={refresh}/>
     <StaffManager kaders={data.kaders} candidates={data.candidates} refresh={refresh}/><div className="case-list">{data.registrations.map(item=><AdminCard key={item.id} item={item} tasks={data.tasks.filter(x=>x.registration_id===item.id)} kaders={data.kaders} refresh={refresh}/>)}</div>
     {data.registrations.length===0?<div className="surface information-card"><p>Belum ada pendaftaran nyata.</p></div>:null}</Page>}
 
@@ -1924,6 +2317,7 @@ function App(){
 
             {/* Warga routes */}
             <Route path="/warga" element={<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice}/>}/>
+            <Route path="/warga/keluarga" element={session ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>

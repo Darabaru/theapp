@@ -67,7 +67,19 @@
 .citizen-home a:focus-visible,.citizen-shell .pilot-bottom a:focus-visible{outline:3px solid #f9b64b;outline-offset:2px}
 .citizen-home a:active,.citizen-shell .pilot-bottom a:active{transform:scale(.97)}
 
+.citizen-family-banner{display:block;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#ffffff;border-radius:20px;padding:20px 22px;text-decoration:none;box-shadow:0 8px 24px -4px rgba(15,23,42,0.18);transition:transform .2s ease,box-shadow .2s ease;margin-bottom:12px;border:1px solid rgba(255,255,255,0.08)}
+.citizen-family-banner:hover{transform:translateY(-2px);box-shadow:0 12px 28px -4px rgba(15,23,42,0.25)}
+.family-banner-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.25);border:1px solid rgba(96,165,250,0.4);color:#93c5fd;font-size:10.5px;font-weight:700;letter-spacing:.05em;padding:4px 10px;border-radius:12px;margin-bottom:12px}
+.family-banner-body{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.family-banner-text h3{font-size:18px;font-weight:700;margin:0 0 6px;color:#ffffff;letter-spacing:-.01em}
+.family-banner-text p{font-size:13px;color:#94a3b8;line-height:1.45;margin:0 0 14px;max-width:540px}
+.family-banner-cta{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#60a5fa}
+.family-banner-icon{width:64px;height:64px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:18px;display:flex;align-items:center;justify-content:center;color:#60a5fa;flex-shrink:0}
+
 @media (max-width:600px){
+  .family-banner-icon{display:none}
+  .family-banner-text h3{font-size:16px}
+  .family-banner-text p{font-size:12px}
   .citizen-shell .pilot-workspace{box-shadow:none}
   .citizen-hero{height:355px}
   .citizen-brand-row{padding:23px 23px 0}
