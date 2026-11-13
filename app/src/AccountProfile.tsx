@@ -646,7 +646,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
                 onChange={(e) => setDataConsent(e.target.checked)}
               />
               <span className="consent-text">
-                Saya menyatakan dengan sadar dan menyetujui penyerahan data diri di atas kepada <strong>DaraBaru</strong> dan pihak kelurahan/faskes terkait untuk keperluan verifikasi identitas, layanan Posyandu, serta bantuan sosial sesuai ketentuan <strong>UU Perlindungan Data Pribadi (UU PDP No. 27/2022)</strong>.
+                Saya menyetujui penyerahan data profil di atas untuk verifikasi layanan warga &amp; Posyandu.
               </span>
             </label>
           </div>

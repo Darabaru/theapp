@@ -8,7 +8,7 @@ import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useN
 import {
   Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, Bell, BookOpen, Building2, Camera, Check, CheckCircle2,
   ChevronDown, ClipboardCheck, ClipboardList, Copy, ExternalLink, FileText, Gift, Home, Image as ImageIcon, Info, KeyRound,
-  LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Settings, Share2, ShieldCheck, Sparkles, Trash2,
+  LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Trash2,
   UserRound, UsersRound, X
 } from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
@@ -802,23 +802,29 @@ function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,ref
 
   const wargaPrograms = programs.filter(p => (p.target_audience ?? 'warga') === 'warga');
 
-  return <Page eyebrow="Program Bantuan Warga" title="Katalog program aktif"><p className="page-lead">Pilih program bantuan sesuai kebutuhan keluarga Anda. </p>
+  return <Page eyebrow="Program Bantuan Warga" title="Katalog program aktif">
     {session && !isVerifiedCitizen ? (
       <div style={{
         background: '#fffbeb',
         border: '1.5px solid #fde68a',
-        borderRadius: '14px',
-        padding: '0.9rem 1.1rem',
+        borderRadius: '12px',
+        padding: '0.75rem 1rem',
         marginBottom: '1rem',
         color: '#92400e',
-        fontSize: '0.84rem',
-        lineHeight: 1.5
+        fontSize: '0.82rem',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '8px'
       }}>
-        <strong>🔒 Syarat Klaim Promosi Warga: Verifikasi identitas diperlukan</strong>
-        <p style={{margin: '4px 0 0'}}>
-          Klaim promosi dan bantuan warga baru terbuka setelah pendaftaran identitas Anda diverifikasi tatap muka (scan QR) oleh Kader Posyandu.{' '}
-          <Link to="/warga/status" style={{color: '#b45309', fontWeight: 700}}>Lihat Status &amp; QR Verifikasi Anda →</Link>
-        </p>
+        <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+          <ShieldAlert size={16} color="#d97706" />
+          <span>Wajib Verifikasi QR oleh Kader untuk klaim program</span>
+        </div>
+        <Link to="/warga/status" style={{color: '#b45309', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px'}}>
+          Cek QR <ArrowRight size={14}/>
+        </Link>
       </div>
     ) : null}
     {message?<Alert>{message}</Alert>:null}
@@ -834,7 +840,12 @@ function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,ref
           <span className="badge green">Program Warga</span>
         </div>
         <p>{p.benefit_description}</p>
-        <div className="live-note"><strong>Kriteria Penerima:</strong><p>{p.eligibility_text}</p></div>
+        <div className="live-note" style={{padding: '0.6rem 0.8rem', background: '#f8fafc', borderRadius: '10px', margin: '0.6rem 0'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#475569'}}>
+            <CheckCircle2 size={14} color="#0052cc"/>
+            <span><strong>Sasaran:</strong> {p.eligibility_text}</span>
+          </div>
+        </div>
         <p className="live-muted">Sisa kuota: <strong>{sisa} dari {p.total_quota} {p.benefit_unit_label}</strong></p>
         {myClaim?<div className="live-notice-preview"><strong>Klaim Diajukan (1 Email = 1 Kuota)</strong><p>Status: {myClaim.status}</p><Link to="/warga/status">Lihat status klaim</Link></div>:
           <button className="primary-button" type="button" disabled={sisa<=0||claiming===p.id||(Boolean(session)&&!isVerifiedCitizen)} onClick={()=>void apply(p.id)}>
