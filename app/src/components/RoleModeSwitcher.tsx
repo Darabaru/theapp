@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Home, Stethoscope, ShieldCheck, ArrowLeftRight } from 'lucide-react';
+import { Home, Stethoscope, ArrowLeftRight } from 'lucide-react';
 
 export interface RoleModeSwitcherProps {
   session: Session | null;
@@ -49,10 +49,9 @@ export function RoleModeSwitcher({
   session,
   currentPortal,
   isKader,
-  isAdmin = false,
   compact = false
 }: RoleModeSwitcherProps) {
-  if (!session || !isKader) return null;
+  if (!session || !isKader || !compact) return null;
 
   const activeMode =
     currentPortal === 'kader'
@@ -137,30 +136,7 @@ export function RoleModeSwitcher({
           <span>Kader</span>
         </button>
 
-        {isAdmin ? (
-          <button
-            type="button"
-            onClick={() => handleSwitch('staff')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '5px 9px',
-              borderRadius: '999px',
-              border: 'none',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: activeMode === 'staff' ? '#f59e0b' : 'transparent',
-              color: '#ffffff',
-              transition: 'all 0.15s ease'
-            }}
-            title="Buka Portal Admin DaraBaru"
-          >
-            <ShieldCheck size={13} />
-            <span>Admin</span>
-          </button>
-        ) : null}
+        
       </div>
     );
   }
@@ -287,28 +263,7 @@ export function RoleModeSwitcher({
             <span>Akun Kader</span>
           </button>
 
-          {isAdmin ? (
-            <button
-              type="button"
-              onClick={() => handleSwitch('staff')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '7px 12px',
-                borderRadius: '9px',
-                border: 'none',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                background: activeMode === 'staff' ? '#d97706' : 'transparent',
-                color: activeMode === 'staff' ? '#ffffff' : '#cbd5e1'
-              }}
-            >
-              <ShieldCheck size={15} />
-              <span>Admin</span>
-            </button>
-          ) : null}
+          
         </div>
       </div>
     </div>

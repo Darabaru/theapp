@@ -1,0 +1,34 @@
+{
+  "project": "Golkar Digital Organization Platform",
+  "version": "1.0.0",
+  "decisions": {
+    "identity": "single-party Golkar deployment",
+    "initial_unit": "kelurahan",
+    "membership": "member portal plus applicant registration",
+    "finance": "internal bookkeeping",
+    "approval": "configurable by role, unit, and document type",
+    "website": "single domain with public, portal, and admin route spaces",
+    "platform": "responsive web",
+    "architecture": "modular monolith",
+    "database": "PostgreSQL / Supabase"
+  },
+  "files": [
+    "README.md",
+    "api/openapi.yaml",
+    "diagrams/erd.mmd",
+    "diagrams/workflows.mmd",
+    "docs/01-prd.md",
+    "docs/02-ux-ui.md",
+    "docs/03-data-model.md",
+    "docs/04-rbac.md",
+    "docs/05-workflows.md",
+    "docs/06-security-privacy.md",
+    "docs/07-backlog-acceptance.md",
+    "docs/08-operations.md",
+    "docs/09-research-and-audit-notes.md",
+    "supabase/migrations/001_core_schema.sql",
+    "supabase/migrations/002_security_helpers_and_rls.sql",
+    "supabase/migrations/003_workflow_and_audit.sql",
+    "supabase/seed/seed_reference_data.sql"
+  ]
+}

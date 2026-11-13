@@ -1,0 +1,29 @@
+flowchart TD
+  A[Membership application submitted] --> B[Under review]
+  B --> C{Complete?}
+  C -->|No| D[Needs correction]
+  D --> A
+  C -->|Yes| E{Approved?}
+  E -->|No| F[Rejected]
+  E -->|Yes| G[Create or link person and membership]
+  G --> H[Member portal access by separate role assignment]
+
+  subgraph Outgoing Letter
+    L1[Draft] --> L2[Submit]
+    L2 --> L3[Configured review]
+    L3 --> L4{Approved?}
+    L4 -->|No| L5[Revision or rejection]
+    L5 --> L1
+    L4 -->|Yes| L6[Atomic numbering]
+    L6 --> L7[Sign and dispatch]
+    L7 --> L8[Archive immutable version]
+  end
+
+  subgraph Finance
+    F1[Draft transaction] --> F2[Submit]
+    F2 --> F3[Review and maker-checker]
+    F3 --> F4{Approved?}
+    F4 -->|No| F5[Return or reject]
+    F4 -->|Yes| F6[Post transaction]
+    F6 --> F7[Reversal/adjustment for correction]
+  end

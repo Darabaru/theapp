@@ -1,0 +1,356 @@
+{
+  "tables": {
+    "service_areas": {
+      "status": "CONNECTED",
+      "count": 3,
+      "sample": {
+        "code": "tangerang-city",
+        "name": "Kota Tangerang",
+        "kind": "city",
+        "parent_code": null,
+        "active": true,
+        "created_at": "2026-11-11T09:57:58.347061+00:00"
+      }
+    },
+    "privacy_notices": {
+      "status": "CONNECTED",
+      "count": 2,
+      "sample": {
+        "version": "2026-11-11-v1",
+        "title": "Pemberitahuan privasi pendaftaran DaraBaru",
+        "body": "DaraBaru mengelola data pendaftaran ini untuk menghubungi warga, menugaskan kader, mencatat kunjungan, dan memutuskan status verifikasi. Layanan awal tersedia di Cipondoh Indah, Kota Tangerang.\nKami meminta nama, nomor telepon, alamat kunjungan, wilayah, serta nama orang tua atau wali bila pendaftaran untuk anak. Jangan mengisi NIK, nomor KK, foto, atau informasi kesehatan dalam formulir. Kader hanya boleh mencatat hasil kunjungan dan tindak lanjut yang diperlukan.\nData pendaftaran dapat dilihat oleh pemilik akun, kader yang ditugaskan, dan tim DaraBaru yang berwenang. Akun petugas memerlukan verifikasi dua langkah. Kami menggunakan Supabase untuk penyimpanan dan autentikasi serta Cloudflare untuk penyajian aplikasi.\nPendaftaran anak harus diajukan oleh orang tua atau wali yang berwenang. Dengan mengirim formulir, Anda menyatakan telah membaca pemberitahuan ini dan meminta DaraBaru memproses data untuk layanan tersebut.\nKasus yang telah diverifikasi ditutup; data kasus dan laporan kader dihapus oleh proses harian setelah 90 hari dari penutupan. Kasus yang belum ditutup tetap disimpan selama proses berlangsung dan akan ditinjau oleh tim.\nAnda dapat meminta akses, perbaikan, atau penghapusan data melalui madspacecompany@gmail.com. Permintaan penghapusan kasus yang masih diproses akan ditinjau sesuai kebutuhan layanan dan kewajiban yang berlaku.",
+        "published_at": "2026-11-11T10:09:54.400321+00:00",
+        "created_at": "2026-11-11T10:09:54.400321+00:00"
+      }
+    },
+    "account_roles": {
+      "status": "CONNECTED",
+      "count": 5,
+      "sample": {
+        "user_id": "d2760e21-8ddb-4478-9467-62754b7c63e8",
+        "role_code": "admin",
+        "granted_at": "2026-11-11T10:04:03.110456+00:00",
+        "granted_by": null,
+        "revoked_at": null,
+        "referral_code": null
+      }
+    },
+    "registration_cases": {
+      "status": "CONNECTED",
+      "count": 2,
+      "sample": {
+        "id": "2135b8c2-3d0f-4af0-8d4a-2bc3600768e0",
+        "owner_user_id": "76fefcf4-f9db-46ad-a474-443a34640c02",
+        "full_name": "Ibu Siti Aminah",
+        "person_type": "adult",
+        "guardian_name": null,
+        "contact_phone": "+6281234567801",
+        "visit_address": "Jl. KH Hasyim Ashari No. 12, RT 02/RW 03, Cipondoh Indah",
+        "area_code": "cipondoh-indah",
+        "status": "assigned",
+        "notice_version": "2026-11-11-v2",
+        "notice_accepted_at": "2026-11-11T11:34:48.768033+00:00",
+        "decision_note": null,
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "created_at": "2026-11-11T11:34:48.768033+00:00",
+        "updated_at": "2026-11-11T11:34:48.768033+00:00",
+        "closed_at": null,
+        "retention_due_at": null,
+        "identity_confirmed_at": null,
+        "identity_confirmed_by": null,
+        "identity_photo_id": null,
+        "photo_consent_at": null,
+        "ktp_checked_at": null,
+        "referral_code": null,
+        "referred_by_kader_id": null
+      }
+    },
+    "kader_tasks": {
+      "status": "CONNECTED",
+      "count": 2,
+      "sample": {
+        "id": "8d6baee3-8766-4b24-a2c7-60c6de5ea4da",
+        "registration_id": "2135b8c2-3d0f-4af0-8d4a-2bc3600768e0",
+        "kader_user_id": "76fefcf4-f9db-46ad-a474-443a34640c02",
+        "assigned_by": "76fefcf4-f9db-46ad-a474-443a34640c02",
+        "kind": "visit",
+        "due_on": "2026-11-11",
+        "status": "assigned",
+        "assigned_at": "2026-11-11T11:34:48.768033+00:00",
+        "completed_at": null
+      }
+    },
+    "field_reports": {
+      "status": "CONNECTED",
+      "count": 0,
+      "sample": null
+    },
+    "audit_events": {
+      "status": "CONNECTED",
+      "count": 0,
+      "sample": null
+    },
+    "programs": {
+      "status": "CONNECTED",
+      "count": 1,
+      "sample": {
+        "id": "00000000-0000-0000-0000-000000000001",
+        "dewan_user_id": null,
+        "title": "Paket Kebutuhan Pokok Keluarga",
+        "benefit_description": "Beras 5 kg, minyak goreng 1 L, gula pasir 1 kg, dan sarden/protein.",
+        "area_code": "cipondoh-indah",
+        "eligibility_text": "Warga prasejahtera, lansia, atau keluarga dengan balita di RW 03 Cipondoh Indah yang telah terverifikasi.",
+        "benefit_unit_label": "paket",
+        "total_quota": 100,
+        "reserved_quota": 0,
+        "fulfilled_quota": 0,
+        "status": "published",
+        "starts_at": "2026-11-11T10:58:59.502885+00:00",
+        "ends_at": "2027-02-09T10:58:59.502885+00:00",
+        "approved_by": null,
+        "approved_at": null,
+        "created_at": "2026-11-11T10:58:59.502885+00:00",
+        "updated_at": "2026-11-11T10:58:59.502885+00:00"
+      }
+    },
+    "claims": {
+      "status": "CONNECTED",
+      "count": 0,
+      "sample": null
+    },
+    "kader_form_templates": {
+      "status": "CONNECTED",
+      "count": 5,
+      "sample": {
+        "id": "kader_stbm_rumah_sehat",
+        "title": "Monitoring 5 Pilar STBM Rumah Sehat",
+        "category": "kota_tangerang",
+        "agency": "Dinas Kesehatan Kota Tangerang",
+        "description": "Instrumen pemantauan 5 Pilar Sanitasi Total Berbasis Masyarakat (STBM): Stop BABS, Cuci Tangan Pakai Sabun, Pengelolaan Air Minum, Sampah, dan SPAL.",
+        "schema_json": {
+          "sections": [
+            {
+              "title": "5 Pilar Sanitasi",
+              "fields": [
+                {
+                  "key": "pilar_1_jamban",
+                  "type": "select",
+                  "label": "Pilar 1: Akses Jamban Sehat & Septic Tank",
+                  "options": [
+                    "Milik Sendiri dengan Septic Tank",
+                    "Jamban Komunal / Bersama",
+                    "BABS / Saluran Terbuka"
+                  ]
+                },
+                {
+                  "key": "pilar_2_ctps",
+                  "type": "select",
+                  "label": "Pilar 2: Sarana Cuci Tangan Pakai Sabun & Air Mengalir",
+                  "options": [
+                    "Tersedia Lengkap dengan Sabun",
+                    "Ada Air Tanpa Sabun",
+                    "Tidak Tersedia"
+                  ]
+                },
+                {
+                  "key": "pilar_3_air_minum",
+                  "type": "select",
+                  "label": "Pilar 3: Pengelolaan Air Minum dan Makanan Rumah Tangga",
+                  "options": [
+                    "Air Bersih Dimasak / Higienis",
+                    "Belum Dikelola Baik"
+                  ]
+                },
+                {
+                  "key": "pilar_4_sampah",
+                  "type": "select",
+                  "label": "Pilar 4: Pengelolaan Sampah Rumah Tangga",
+                  "options": [
+                    "Dipilah & Dibuang ke TPS",
+                    "Dibakar / Dibuang ke Lahan Terbuka"
+                  ]
+                },
+                {
+                  "key": "pilar_5_spal",
+                  "type": "select",
+                  "label": "Pilar 5: Saluran Pembuangan Air Limbah (SPAL)",
+                  "options": [
+                    "Tertutup Mengalir ke Drainase",
+                    "Tergenang / Bau",
+                    "Saluran Terbuka Masuk Gang"
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Kesimpulan Sanitasi",
+              "fields": [
+                {
+                  "key": "status_rumah",
+                  "type": "select",
+                  "label": "Status Kelayakan Rumah",
+                  "options": [
+                    "Rumah Sehat Memenuhi STBM",
+                    "Belum Memenuhi Sehat (Perlu Bantuan)"
+                  ]
+                },
+                {
+                  "key": "usulan_intervensi",
+                  "type": "select",
+                  "label": "Usulan Program Prioritas",
+                  "options": [
+                    "Tidak Perlu",
+                    "Pembangunan Septic Tank Komunal",
+                    "Normalisasi Drainase Got RT",
+                    "Penyuluhan CTPS"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "active": true,
+        "created_at": "2026-11-11T10:59:55.067426+00:00"
+      }
+    },
+    "kader_form_submissions": {
+      "status": "CONNECTED",
+      "count": 0,
+      "sample": null
+    },
+    "posyandu_units": {
+      "status": "CONNECTED",
+      "count": 1,
+      "sample": {
+        "id": "7483b2a9-5939-4da1-b6cb-2756ac8a5185",
+        "name": "Posyandu Kasih Ibu RW 07",
+        "code": "POS-KASIH-IBU-RW07",
+        "strata": "madya",
+        "city": "Kota Tangerang",
+        "district": "Cipondoh",
+        "subdistrict": "Cipondoh Indah",
+        "rw": "07",
+        "rt": "08",
+        "address": "Jl. Durian Raya RT 08 RW 07 Komplek Poris Indah",
+        "bank_name": "Bank BJB",
+        "bank_account_number": "0113705468101",
+        "bank_account_holder": "POSYANDU KASIH IBU RW 07",
+        "leader_user_id": null,
+        "leader_name": "Astree Susanti",
+        "leader_phone": "082137060105",
+        "leader_email": "astree.kasihibu@gmail.com",
+        "status": "verified",
+        "verified_by": null,
+        "verified_at": null,
+        "verification_notes": null,
+        "operational_schedule": "Setiap Selasa Minggu Kedua",
+        "target_sasaran": {
+          "bumil": 12,
+          "balita": 54,
+          "lansia": 40
+        },
+        "sarpras_inventory": {
+          "buku_kia": 50,
+          "pita_lila": 5,
+          "stadiometer": 1,
+          "infantometer": 1,
+          "timbangan_dacin": 1,
+          "timbangan_digital": 1,
+          "tensimeter_digital": 2
+        },
+        "created_at": "2026-11-12T07:10:32.05383+00:00",
+        "updated_at": "2026-11-12T07:10:32.05383+00:00"
+      }
+    },
+    "posyandu_kader_members": {
+      "status": "CONNECTED",
+      "count": 5,
+      "sample": {
+        "id": "11b0b277-3f30-44fe-8aea-99eba1a008f1",
+        "posyandu_id": "7483b2a9-5939-4da1-b6cb-2756ac8a5185",
+        "user_id": null,
+        "full_name": "Astree Susanti",
+        "nik": "3671045209800001",
+        "email": "astree.kasihibu@gmail.com",
+        "phone": "082137060105",
+        "role": "ketua",
+        "sk_number": null,
+        "sk_date": null,
+        "is_trained": true,
+        "status": "active",
+        "approved_by_leader": true,
+        "approved_at": null,
+        "created_at": "2026-11-12T07:10:32.05383+00:00",
+        "updated_at": "2026-11-12T07:10:32.05383+00:00"
+      }
+    },
+    "user_profiles": {
+      "status": "FAILED",
+      "error": "404 - {\"code\":\"PGRST205\",\"details\":null,\"hint\":null,\"message\":\"Could not find the table 'public.user_profiles' in the schema cache\"}"
+    }
+  },
+  "rpcs": {
+    "active_service_areas": {
+      "status": "AVAILABLE",
+      "data": [
+        {
+          "code": "tangerang-city",
+          "name": "Kota Tangerang",
+          "kind": "city",
+          "parent_code": null
+        },
+        {
+          "code": "cipondoh",
+          "name": "Cipondoh",
+          "kind": "district",
+          "parent_code": "tangerang-city"
+        },
+        {
+          "code": "cipondoh-indah",
+          "name": "Cipondoh Indah",
+          "kind": "village",
+          "parent_code": "cipondoh"
+        }
+      ]
+    },
+    "active_privacy_notice": {
+      "status": "AVAILABLE",
+      "data": [
+        {
+          "version": "2026-11-11-v2",
+          "title": "Pemberitahuan privasi pendaftaran dan verifikasi DaraBaru",
+          "body": "\nDaraBaru mengelola data akun dan pendaftaran untuk menghubungi warga, menugaskan kader, memeriksa identitas secara langsung, mencatat kunjungan, dan memutuskan status verifikasi. Layanan awal tersedia di Cipondoh Indah, Kota Tangerang.\nKami meminta nama, telepon, alamat kunjungan, dan wilayah. Jika pendaftaran untuk anak, orang tua atau wali memberikan namanya. Kader memeriksa KTP secara langsung tanpa menyalin NIK atau memotret KTP. Kader mengambil satu foto bersama warga atau wali setelah mendapatkan persetujuan dan memindai QR sementara dari akun warga. QR berlaku 10 menit dan satu kali pakai. Perubahan data oleh kader dicatat bersama waktu dan akun petugas.\nData kasus dapat dilihat pemilik akun, kader yang ditugaskan, dan tim DaraBaru yang berwenang. Foto tersimpan privat dan hanya tim DaraBaru yang berwenang dapat melihatnya. Akun petugas memerlukan verifikasi dua langkah. Supabase memproses penyimpanan serta autentikasi dan Cloudflare menyajikan aplikasi.\nPendaftaran anak harus diajukan oleh orang tua atau wali yang berwenang. Foto bersama dan pemeriksaan identitas dilakukan saat warga atau wali hadir. Tidak ada pencocokan wajah otomatis atau keputusan otomatis dari foto.\nKasus yang telah diverifikasi ditutup. Data kasus, jejak perubahan, laporan, dan foto dihapus oleh proses harian setelah 90 hari dari penutupan. Kasus yang belum ditutup tetap disimpan selama proses berlangsung dan akan ditinjau oleh tim. Akun autentikasi dapat tetap ada hingga pemilik meminta penghapusan akun.\nAnda dapat meminta akses, perbaikan, atau penghapusan data melalui madspacecompany@gmail.com. Permintaan penghapusan kasus yang masih diproses akan ditinjau sesuai kebutuhan layanan dan kewajiban yang berlaku.\n "
+        }
+      ]
+    },
+    "get_my_posyandu_unit": {
+      "status": "AVAILABLE",
+      "data": {
+        "error": "Unauthenticated"
+      }
+    },
+    "save_posyandu_unit_profile": {
+      "status": "AVAILABLE_REQUIRES_PARAMS",
+      "message": "404 - {\"code\":\"PGRST202\",\"details\":\"Searched for the function public.save_posyandu_unit_profile without parameters or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache.\",\"hint\":null,\"message\":\"Could not find the function public.save_posyandu_unit_profile without parameters in the schema cache\"}"
+    },
+    "save_posyandu_kader_member": {
+      "status": "AVAILABLE",
+      "data": {
+        "error": "Unauthenticated"
+      }
+    },
+    "delete_posyandu_kader_member": {
+      "status": "AVAILABLE_REQUIRES_PARAMS",
+      "message": "404 - {\"code\":\"PGRST202\",\"details\":\"Searched for the function public.delete_posyandu_kader_member without parameters or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache.\",\"hint\":null,\"message\":\"Could not find the function public.delete_posyandu_kader_member without parameters in the schema cache\"}"
+    },
+    "list_kader_directory": {
+      "status": "AVAILABLE",
+      "data": []
+    },
+    "list_account_candidates": {
+      "status": "AVAILABLE",
+      "data": []
+    }
+  }
+}

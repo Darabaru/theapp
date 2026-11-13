@@ -1,0 +1,313 @@
+openapi: 3.1.0
+info:
+  title: Golkar Digital Organization Platform API
+  version: 1.0.0
+  description: >
+    Initial API contract for organizational administration, member portal and public information.
+    All protected endpoints require server-side authorization and unit-scope validation.
+servers:
+  - url: https://example.org/api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Session
+  - name: Organization
+  - name: Membership
+  - name: Letters
+  - name: Meetings
+  - name: Activities
+  - name: Finance
+  - name: Publications
+  - name: PublicSubmissions
+paths:
+  /me:
+    get:
+      tags: [Session]
+      summary: Get current authenticated profile and permitted scopes
+      responses:
+        "200":
+          description: Current user context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /organization/units:
+    get:
+      tags: [Organization]
+      summary: List units visible to current user
+      parameters:
+        - in: query
+          name: parent_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: unit_type
+          schema: { type: string }
+      responses:
+        "200":
+          description: Scoped unit list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /membership/applications:
+    post:
+      security: []
+      tags: [Membership]
+      summary: Submit membership application
+      description: Public endpoint; rate-limited; minimum-data collection and privacy notice required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MembershipApplicationInput"
+      responses:
+        "201":
+          description: Application received
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          description: Rate limit exceeded
+    get:
+      tags: [Membership]
+      summary: List applications within authorized scope
+      responses:
+        "200":
+          description: Scoped applications
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /membership/applications/{id}/review:
+    post:
+      tags: [Membership]
+      summary: Review application
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, reject, request_correction]
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Review recorded
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Invalid state transition
+  /letters/incoming:
+    get:
+      tags: [Letters]
+      summary: List incoming letters within scope
+      responses:
+        "200":
+          description: Letter list
+    post:
+      tags: [Letters]
+      summary: Register incoming letter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unit_id, sender_name, subject, received_on]
+              properties:
+                unit_id: { type: string, format: uuid }
+                sender_name: { type: string }
+                subject: { type: string }
+                received_on: { type: string, format: date }
+                document_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Registered
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /letters/outgoing:
+    post:
+      tags: [Letters]
+      summary: Create outgoing letter draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unit_id, recipient_name, subject]
+              properties:
+                unit_id: { type: string, format: uuid }
+                recipient_name: { type: string }
+                subject: { type: string }
+                document_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Draft created
+  /letters/outgoing/{id}/submit:
+    post:
+      tags: [Letters]
+      summary: Submit outgoing letter into configured workflow
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "202":
+          description: Submitted
+        "409":
+          description: Invalid state
+  /approvals/{id}/decision:
+    post:
+      tags: [Letters]
+      summary: Record approval decision
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, reject, return]
+                reason: { type: string }
+      responses:
+        "200":
+          description: Decision recorded
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /meetings:
+    get:
+      tags: [Meetings]
+      summary: List authorized meetings
+      responses:
+        "200":
+          description: Meeting list
+    post:
+      tags: [Meetings]
+      summary: Create meeting
+      responses:
+        "201":
+          description: Meeting created
+  /activities:
+    get:
+      tags: [Activities]
+      summary: List authorized activities
+      responses:
+        "200":
+          description: Activity list
+    post:
+      tags: [Activities]
+      summary: Create activity
+      responses:
+        "201":
+          description: Activity created
+  /finance/transactions:
+    get:
+      tags: [Finance]
+      summary: List authorized internal finance transactions
+      responses:
+        "200":
+          description: Transaction list
+    post:
+      tags: [Finance]
+      summary: Create internal finance transaction draft
+      responses:
+        "201":
+          description: Draft created
+  /finance/transactions/{id}/submit:
+    post:
+      tags: [Finance]
+      summary: Submit transaction for configured approval
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "202":
+          description: Submitted
+  /public/posts:
+    get:
+      security: []
+      tags: [Publications]
+      summary: List published public posts only
+      responses:
+        "200":
+          description: Published posts
+  /public/submissions:
+    post:
+      security: []
+      tags: [PublicSubmissions]
+      summary: Submit public inquiry or aspiration
+      description: Rate-limited; does not link submission to membership profile.
+      responses:
+        "201":
+          description: Ticket created
+        "429":
+          description: Rate limit exceeded
+  /public/submissions/{ticket_ref}:
+    get:
+      security: []
+      tags: [PublicSubmissions]
+      summary: Get public-safe status for opaque ticket reference
+      parameters:
+        - in: path
+          name: ticket_ref
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Public-safe status only
+        "404":
+          description: Not found
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        data: {}
+        meta:
+          type: object
+          properties:
+            request_id: { type: string }
+    MembershipApplicationInput:
+      type: object
+      required: [applicant_name, applicant_notice_version]
+      properties:
+        applicant_name: { type: string, minLength: 2, maxLength: 160 }
+        contact_email: { type: string, format: email }
+        contact_phone: { type: string, maxLength: 30 }
+        requested_unit_id: { type: string, format: uuid }
+        applicant_notice_version: { type: string }
+  responses:
+    Unauthorized:
+      description: Authentication required
+    Forbidden:
+      description: Insufficient permission or scope
+    BadRequest:
+      description: Invalid request

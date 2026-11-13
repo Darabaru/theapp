@@ -258,6 +258,7 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
 
   const brandTo = portal === 'kader' ? '/' : portal === 'staff' ? '/admin' : '/warga';
   const topCaption = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : 'Layanan Warga';
+  const isAuthPage = location.pathname === '/masuk';
 
   const links = (() => {
     if (portal === 'kader') {
@@ -302,7 +303,7 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
   })();
 
   return <div className={`pilot-shell live-shell${portal==='staff'?' staff-desktop':''}${portal==='warga'?' citizen-shell':''}${portal==='kader'?' kader-shell kader-pwa-shell':''}`}><a className="skip" href="#content">Lewati ke konten</a>
-    {portal !== 'kader' ? (
+    {portal !== 'kader' && !isAuthPage ? (
       <aside className="pilot-sidebar"><Link to={brandTo} className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
         <span className="side-caption">{topCaption}</span>
         <nav className="side-nav" aria-label="Menu utama">
@@ -320,71 +321,77 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
       </aside>
     ) : null}
     <div className="pilot-workspace">
-      <header className="pilot-topbar">
-        <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
-          <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda" style={{display:'flex', alignItems:'center'}}>
-            <img src="/assets/symbol.png" alt="DaraBaru" style={{height:'32px', width:'auto'}}/>
-          </Link>
-          {portal === 'kader' || portal === 'warga' ? (
-            <div style={{display:'flex', flexDirection:'column', lineHeight:1.2}}>
-              <strong style={{fontSize:'1.05rem', fontWeight:700, color:'#ffffff', letterSpacing:'-0.02em'}}>DaraBaru</strong>
-              <span style={{fontSize:'0.72rem', color:'#bfdbfe', fontWeight:400}}>{portal==='warga'?'Layanan Warga':'Portal Kader Lapangan'}</span>
-            </div>
-          ) : (
-            <div className="top-title" style={{display:'flex',alignItems:'center',gap:'9px'}}>
-              {session?.user.user_metadata?.avatar_url ? (
-                <img
-                  src={session.user.user_metadata.avatar_url}
-                  alt="Avatar"
-                  style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover',border:'2px solid rgba(255,255,255,0.85)',boxShadow:'0 1px 4px rgba(0,0,0,0.15)'}}
-                />
-              ) : null}
-              <div style={{display:'flex', flexDirection:'column', alignItems:'flex-start', justifyContent:'center'}}>
-                <span style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.78)', fontWeight:500, lineHeight:1.2}}>{topCaption}</span>
-                <strong style={{fontSize:'0.92rem', color:'#ffffff', fontWeight:700, lineHeight:1.2}}>{session?.user.user_metadata?.display_name || session?.user.email || 'DaraBaru'}</strong>
+      {!isAuthPage ? (
+        <header className="pilot-topbar">
+          <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
+            <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda" style={{display:'flex', alignItems:'center'}}>
+              <img src="/assets/symbol.png" alt="DaraBaru" style={{height:'32px', width:'auto'}}/>
+            </Link>
+            {portal === 'kader' || portal === 'warga' ? (
+              <div style={{display:'flex', flexDirection:'column', lineHeight:1.2}}>
+                <strong style={{fontSize:'1.05rem', fontWeight:700, color:'#ffffff', letterSpacing:'-0.02em'}}>DaraBaru</strong>
+                <span style={{fontSize:'0.72rem', color:'#bfdbfe', fontWeight:400}}>{portal==='warga'?'Layanan Warga':'Portal Kader Lapangan'}</span>
               </div>
-            </div>
-          )}
-        </div>
-
-        <div style={{display:'flex', alignItems:'center', gap:'10px', marginLeft:'auto'}}>
-          {session && isKader && location.pathname!=='/formulir' ? (
-            <RoleModeSwitcher
-              session={session}
-              currentPortal={portal === 'kader' ? 'kader' : portal === 'staff' ? 'staff' : 'warga'}
-              isKader={!!isKader}
-              isAdmin={!!isAdmin}
-              compact={true}
-            />
-          ) : null}
-          {portal === 'kader' && session ? <KaderNotifications tasks={tasks}/> : null}
-
-          {session ? (
-            (portal === 'kader' || portal === 'warga') ? (
-              <KaderAccountMenu session={session}/>
-
             ) : (
-              <button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>
-            )
-          ) : (
-            <Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>
-          )}
-        </div>
-      </header>
+              <div className="top-title" style={{display:'flex',alignItems:'center',gap:'9px'}}>
+                {session?.user.user_metadata?.avatar_url ? (
+                  <img
+                    src={session.user.user_metadata.avatar_url}
+                    alt="Avatar"
+                    style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover',border:'2px solid rgba(255,255,255,0.85)',boxShadow:'0 1px 4px rgba(0,0,0,0.15)'}}
+                  />
+                ) : null}
+                <div style={{display:'flex', flexDirection:'column', alignItems:'flex-start', justifyContent:'center'}}>
+                  <span style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.78)', fontWeight:500, lineHeight:1.2}}>{topCaption}</span>
+                  <strong style={{fontSize:'0.92rem', color:'#ffffff', fontWeight:700, lineHeight:1.2}}>{session?.user.user_metadata?.display_name || session?.user.email || 'DaraBaru'}</strong>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div style={{display:'flex', alignItems:'center', gap:'10px', marginLeft:'auto'}}>
+            {session && isKader && location.pathname!=='/formulir' ? (
+              <RoleModeSwitcher
+                session={session}
+                currentPortal={portal === 'kader' ? 'kader' : portal === 'staff' ? 'staff' : 'warga'}
+                isKader={!!isKader}
+                isAdmin={!!isAdmin}
+                compact={true}
+              />
+            ) : null}
+            {portal === 'kader' && session ? <KaderNotifications tasks={tasks}/> : null}
+
+            {session ? (
+              (portal === 'kader' || portal === 'warga') ? (
+                <KaderAccountMenu session={session}/>
+
+              ) : (
+                <button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>
+              )
+            ) : (
+              <Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>
+            )}
+          </div>
+        </header>
+      ) : null}
       <main id="content">{children}</main>
-      <footer className="pilot-footer">
-        DaraBaru · pendaftaran, bantuan, dan verifikasi warga
-      </footer>
+      {!isAuthPage ? (
+        <footer className="pilot-footer">
+          DaraBaru · pendaftaran, bantuan, dan verifikasi warga
+        </footer>
+      ) : null}
     </div>
-    <nav className="pilot-bottom" aria-label="Navigasi bawah">
-      {portal==='warga'?<>
-        <NavLink to="/warga" end><Home size={20}/><span>Beranda</span></NavLink>
-        <NavLink to={session?'/warga/keluarga':'/masuk'}><UsersRound size={20}/><span>Keluarga</span></NavLink>
-        <NavLink className="citizen-nav-qr" to={session?'/warga/qr':'/masuk?lanjut=/warga/qr'} aria-label="Pindai atau tampilkan QR"><QrCode size={24}/><span>QR</span></NavLink>
-        <NavLink to="/warga/program"><Gift size={20}/><span>Program</span></NavLink>
-        <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Status</span></NavLink>
-      </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/'||item.to==='/warga'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
-    </nav>
+    {!isAuthPage ? (
+      <nav className="pilot-bottom" aria-label="Navigasi bawah">
+        {portal==='warga'?<>
+          <NavLink to="/warga" end><Home size={20}/><span>Beranda</span></NavLink>
+          <NavLink to={session?'/warga/keluarga':'/masuk'}><UsersRound size={20}/><span>Keluarga</span></NavLink>
+          <NavLink className="citizen-nav-qr" to={session?'/warga/qr':'/masuk?lanjut=/warga/qr'} aria-label="Pindai atau tampilkan QR"><QrCode size={24}/><span>QR</span></NavLink>
+          <NavLink to="/warga/program"><Gift size={20}/><span>Program</span></NavLink>
+          <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Status</span></NavLink>
+        </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/'||item.to==='/warga'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
+      </nav>
+    ) : null}
   </div>;
 }
 
@@ -682,7 +689,7 @@ function AccountPage({session,refresh,isKader,isAdmin,portal}:{session:Session|n
         isAdmin={!!isAdmin}
       />
     ) : null}
-    <AccountProfile session={session} client={client} refresh={refresh} friendlyError={friendly}/>
+    <AccountProfile key={session?.user.id} session={session} client={client} refresh={refresh} friendlyError={friendly}/>
 
     <div className="surface form-panel" style={{borderRadius: '24px', padding: '1.75rem', marginTop: '1.5rem'}}>
       <div style={{display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1.25rem'}}>
@@ -742,7 +749,7 @@ function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) 
   const navigate=useNavigate();
   const existing=data.registrations.find(item=>item.id===params.get('case')&&item.status==='needs_correction');
   const [name,setName]=useState(existing?.full_name??'');const [type,setType]=useState<'adult'|'child'>(existing?.person_type??'adult');const [guardian,setGuardian]=useState(existing?.guardian_name??'');
-  const [phone,setPhone]=useState(existing?.contact_phone??'+62');const [address,setAddress]=useState(existing?.visit_address??'');const [area,setArea]=useState(existing?.area_code??'cipondoh-indah');const [consent,setConsent]=useState(false);
+  const [phone,setPhone]=useState(existing?.contact_phone??'');const [address,setAddress]=useState(existing?.visit_address??'');const [area,setArea]=useState(existing?.area_code??'');const [consent,setConsent]=useState(false);
   const [referral,setReferral]=useState(params.get('ref')?.toUpperCase() ?? '');
   const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
   async function submit(event:FormEvent) {
@@ -751,10 +758,9 @@ function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) 
     try {
       const fields={
         p_full_name:name.trim(),p_person_type:type,p_guardian_name:type==='child'?guardian.trim():null,
-        p_contact_phone:phone.trim(),p_visit_address:address.trim(),p_area_code:area,p_notice_version:data.notice.version,
-        p_referral_code:referral.trim() || null
+        p_contact_phone:phone.trim(),p_visit_address:address.trim(),p_area_code:area,p_notice_version:data.notice.version
       };
-      await rpc(existing?'correct_registration':'submit_registration',existing?{...fields,p_registration_id:existing.id}:fields);
+      await rpc(existing?'correct_registration':'submit_registration',existing?{...fields,p_registration_id:existing.id}:{...fields,p_referral_code:referral.trim() || null});
       await refresh();
       navigate('/warga/status');
     } catch(cause) {setMessage(friendly(cause));} finally {setBusy(false);}
@@ -766,11 +772,11 @@ function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) 
       {type==='child'?<label>Nama orang tua/wali<input required minLength={2} maxLength={120} value={guardian} onChange={e=>setGuardian(e.target.value)}/></label>:null}
       <label>Nomor telepon aktif / WhatsApp (format internasional)<input type="tel" required pattern="\+[1-9][0-9]{7,14}" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+6281234567890"/></label>
       <label>Alamat kunjungan rumah (RT, RW, no rumah)<textarea required minLength={10} maxLength={500} rows={3} value={address} onChange={e=>setAddress(e.target.value)}/></label>
-      <label>Wilayah layanan<select required value={area} onChange={e=>setArea(e.target.value)}>{villages.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
-      <label>Kode Referral Kader (Opsional)<input value={referral} onChange={e=>setReferral(e.target.value.toUpperCase())} placeholder="Contoh: KADER01 (jika didampingi kader lapangan)"/></label>
+      <label>Wilayah layanan<select required value={area} onChange={e=>setArea(e.target.value)}><option value="">Pilih wilayah</option>{villages.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+      {!existing&&<label>Kode Referral Kader (Opsional)<input value={referral} onChange={e=>setReferral(e.target.value.toUpperCase())} placeholder="Contoh: KADER01 (jika didampingi kader lapangan)"/></label>}
       {data.notice?<><div className="live-notice-preview"><strong>{data.notice.title}</strong><p>{data.notice.body.split('\n')[0]}</p><Link to="/privasi">Baca pemberitahuan lengkap</Link></div>
         <label className="checkline"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>Saya memahami pemberitahuan privasi versi {data.notice.version}{type==='child'?' dan menyatakan diri sebagai orang tua/wali yang berwenang':''}.</span></label></>:null}
-      {message?<Alert>{message}</Alert>:null}<button className="primary-button" type="submit" disabled={busy||!data.notice||villages.length===0}>{busy?'Menyimpan…':existing?'Kirim perbaikan':'Kirim pendaftaran & Tampilkan Barcode'} <ArrowRight size={17}/></button></form>
+      {message?<Alert>{message}</Alert>:null}<button className="primary-button" type="submit" disabled={busy||!data.notice||villages.length===0}>{busy?'Menyimpan…':existing?'Kirim perbaikan':'Kirim pendaftaran'} <ArrowRight size={17}/></button></form>
   </div></Page>;
 }
 
@@ -779,7 +785,7 @@ function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,ref
   const [message,setMessage]=useState('');
   const navigate=useNavigate();
 
-  const isVerifiedCitizen = isAdmin || registrations.some(r => r.status === 'verified' || Boolean(r.identity_confirmed_at));
+  const isVerifiedCitizen = isAdmin || registrations.some(r => r.status === 'verified');
 
   async function apply(programId:string) {
     if(!session){navigate('/masuk');return;}
@@ -796,7 +802,7 @@ function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,ref
 
   const wargaPrograms = programs.filter(p => (p.target_audience ?? 'warga') === 'warga');
 
-  return <Page eyebrow="Program Bantuan Warga" title="Katalog program aktif"><p className="page-lead">Pilih program bantuan sesuai kebutuhan keluarga Anda. Satu akun email dan satu Kartu Keluarga memiliki kuota yang sama (tidak menjadi ganda meskipun Anda juga bertugas sebagai Kader).</p>
+  return <Page eyebrow="Program Bantuan Warga" title="Katalog program aktif"><p className="page-lead">Pilih program bantuan sesuai kebutuhan keluarga Anda. </p>
     {session && !isVerifiedCitizen ? (
       <div style={{
         background: '#fffbeb',
@@ -808,7 +814,7 @@ function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,ref
         fontSize: '0.84rem',
         lineHeight: 1.5
       }}>
-        <strong>🔒 Syarat Klaim Promosi Warga: Wajib Terverifikasi Resmi oleh Kader</strong>
+        <strong>🔒 Syarat Klaim Promosi Warga: Verifikasi identitas diperlukan</strong>
         <p style={{margin: '4px 0 0'}}>
           Klaim promosi dan bantuan warga baru terbuka setelah pendaftaran identitas Anda diverifikasi tatap muka (scan QR) oleh Kader Posyandu.{' '}
           <Link to="/warga/status" style={{color: '#b45309', fontWeight: 700}}>Lihat Status &amp; QR Verifikasi Anda →</Link>
@@ -846,7 +852,7 @@ function MyStatus({items,claims,programs,refresh}:{items:Registration[];claims:C
         <div className="warga-record-head"><h3>{item.full_name}</h3><Status value={item.status}/></div>
         <p className="warga-record-location"><MapPin size={16}/>{item.area_code.replace(/-/g,' ')}</p>
         <p>{item.person_type==='child'?'Wali: '+item.guardian_name:'Pendaftaran diri sendiri'} · {new Date(item.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</p>
-        <CitizenVerificationPanel status={item.identity_confirmed_at?'verified':item.status} areaCode={item.area_code} caseId={item.id}/>
+        <CitizenVerificationPanel status={item.status==='assigned' && item.identity_confirmed_at?'verified':item.status} areaCode={item.area_code} caseId={item.id}/>
         <CaseQr item={item} refresh={refresh}/>
       </article>)}
     <h2>Klaim bantuan</h2>
@@ -904,7 +910,8 @@ function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=
     };
   },[item.id, item.status, refresh]);
 
-  if (item.status==='verified' || item.identity_confirmed_at) {
+  if (item.status==='assigned' && item.identity_confirmed_at) return <p role="status">Kunjungan selesai. Menunggu pemeriksaan akhir tim DaraBaru.</p>;
+  if (item.status==='verified') {
     return (
       <div className="surface form-panel" style={{textAlign:'center', background:'#f0fdf4', border:'1.5px solid #86efac', padding:'2rem', marginTop:'1rem'}}>
         <div style={{display:'inline-flex', padding:'1rem', borderRadius:'50%', background:'#dcfce7', color:'#16a34a', marginBottom:'0.75rem'}}>
@@ -2206,8 +2213,8 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
         method: 'POST',
         headers: {'Content-Type': 'text/plain'},
         body: JSON.stringify({
-          kelurahan: 'Cipondoh_Indah',
-          posyandu: 'Posyandu_Kasih_Ibu_RW07',
+          kelurahan: '',
+          posyandu: unitId,
           filename: filename,
           base64Pdf: base64Data
         })
@@ -2215,7 +2222,7 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
 
       const resJson = await response.json();
       if (resJson.status === 'SUCCESS') {
-        setDriveResult(`Dokumen siap cetak terkirim ke Google Drive: 01_SIAP_CETAK_HARI_INI / Cipondoh_Indah / Posyandu_Kasih_Ibu_RW07 (${filename})`);
+        setDriveResult(`Dokumen siap cetak terkirim ke Google Drive: Posyandu ${unitId} (${filename})`);
       } else {
         throw new Error(resJson.message || 'Gagal mengirim ke Google Drive');
       }
@@ -2294,15 +2301,7 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
   if (!template) {
     return (
       <div className="pilot-page" style={{ paddingBottom: '140px' }}>
-        <div className="kader-form-container" style={{
-          maxWidth: '840px',
-          margin: '0 auto',
-          width: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '1rem',
-          padding: '24px 20px'
-        }}>
+        <div className="kader-form-container">
           <div>
             <Link
               to="/formulir"
@@ -2375,7 +2374,7 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
       const summaryText=summaryParts.join(' · ') || 'Laporan formulir kader';
 
       const payload: Record<string, unknown> = {
-        unit_id: unitId || '7483b2a9-5939-4da1-b6cb-2756ac8a5185',
+        unit_id: unitId,
         template_id: template!.id,
         kader_user_id: session.user.id,
         responses: answers,
@@ -2418,14 +2417,7 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
 
   return (
     <div className="pilot-page" style={{ paddingBottom: '140px' }}>
-      <div className="kader-form-container" style={{
-        maxWidth: '840px',
-        margin: '0 auto',
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem'
-      }}>
+      <div className="kader-form-container">
         {/* Navigasi Kembali */}
         <div>
           <Link
@@ -3477,7 +3469,7 @@ function App(){
     ? (session ? (isKader ? '/' : '/akses-ditolak') : '/masuk')
     : portal === 'staff'
     ? (session ? '/admin' : '/masuk')
-    : (portal === 'hub' ? '/' : '/warga');
+    : (portal === 'hub' ? '/' : (session ? '/warga' : '/masuk'));
 
   return (
     <BrowserRouter>
@@ -3512,14 +3504,14 @@ function App(){
             <Route path="/formulir" element={
               session ? (
                 isKader ? (
-                  <UnitForms catalogLayout templates={data.templates} rpc={rpc}>{(forms,unit,controls)=><KaderFormulirPage controls={controls} unitName={unit?.name??"Posyandu Kasih Ibu RW 07"} templates={forms.length > 0 ? forms : data.templates} submissions={data.submissions.filter(row=>!row.unit_id || row.unit_id===unit?.id)}/>}</UnitForms>
+                  <UnitForms catalogLayout templates={data.templates} rpc={rpc}>{(forms,unit,controls)=><KaderFormulirPage controls={controls} unitName={unit?.name??"Posyandu Kasih Ibu RW 07"} templates={forms} submissions={data.submissions.filter(row=>!row.unit_id || row.unit_id===unit?.id)}/>}</UnitForms>
                 ) : <NotKaderNotice session={session}/>
               ) : <FormLoginRedirect/>
             }/>
             <Route path="/formulir/:id" element={
               session ? (
                 isKader ? (
-                  <UnitForms hideControls templates={data.templates} rpc={rpc}>{(forms,unit)=><KaderFormFillPage unitId={unit?.id??"7483b2a9-5939-4da1-b6cb-2756ac8a5185"} templates={data.templates.length > 0 ? data.templates : forms} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>}</UnitForms>
+                  <UnitForms hideControls templates={data.templates} rpc={rpc}>{(forms,unit)=><KaderFormFillPage unitId={unit?.id??""} templates={forms} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>}</UnitForms>
                 ) : <NotKaderNotice session={session}/>
               ) : <FormLoginRedirect/>
             }/>
@@ -3542,9 +3534,9 @@ function App(){
             }/>
 
             {/* Warga routes */}
-            <Route path="/warga" element={<CitizenHome session={session} client={client} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/>}/>
+            <Route path="/warga" element={session ? <CitizenHome session={session} client={client} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/keluarga" element={session ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
-            <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} session={session} isAdmin={isAdmin} refresh={refresh}/>}/>
+            <Route path="/warga/program" element={session ? <ProgramPage programs={data.programs} claims={data.claims} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} session={session} isAdmin={isAdmin} refresh={refresh}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/qr" element={session?<CitizenQr>
               <CitizenVerificationCodes items={data.registrations.filter(item=>item.owner_user_id===session.user.id)} refresh={refresh}/>

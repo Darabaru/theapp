@@ -334,4 +334,215 @@
   .profile-wa-chat-btn {
     justify-content: center;
   }
+  .profile-grid-two {
+    grid-template-columns: 1fr;
+  }
 }
+
+/* ==========================================================================
+   FORM PROFIL IDENTITAS LENGKAP KTP & DUKCAPIL
+   ========================================================================== */
+.ktp-section-divider {
+  margin: 1.75rem 0 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1.5px dashed #e2e8f0;
+}
+
+.ktp-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.ktp-section-header h3 {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.badge-ktp {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+}
+
+.ktp-security-note {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin: 0 0 1.25rem;
+  line-height: 1.45;
+}
+
+.profile-grid-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.kader-verification-banner {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 1rem 1.2rem;
+  margin: 1.5rem 0 1.25rem;
+}
+
+.kader-verification-banner.status-verified {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.kader-verification-banner.status-pending {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.kader-banner-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.kader-banner-title strong {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.kader-verification-banner p {
+  font-size: 0.82rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   UPLOAD BERKAS FOTO KTP (KONDISIONAL < 80% & NEXT)
+   ========================================================================== */
+.ktp-upload-card {
+  background: #fffbeb;
+  border: 1.5px dashed #f59e0b;
+  border-radius: 18px;
+  padding: 1.25rem;
+  margin: 1.25rem 0;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.ktp-upload-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #92400e;
+  font-weight: 800;
+  font-size: 0.95rem;
+  margin-bottom: 0.35rem;
+}
+
+.ktp-upload-card p {
+  font-size: 0.83rem;
+  color: #78350f;
+  margin: 0 0 1rem;
+  line-height: 1.45;
+}
+
+.ktp-upload-btn-row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ktp-upload-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #ffffff;
+  border: 1.5px solid #d97706;
+  color: #92400e;
+  padding: 0.65rem 1rem;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ktp-upload-action-btn:hover {
+  background: #fef3c7;
+  transform: translateY(-1px);
+}
+
+.ktp-preview-box {
+  margin-top: 1rem;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  max-width: 260px;
+  position: relative;
+}
+
+.ktp-preview-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ktp-preview-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: rgba(15, 23, 42, 0.75);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   CHECKBOX PERSETUJUAN PENYERAHAN DATA DIRI (UU PDP)
+   ========================================================================== */
+.consent-checkbox-card {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 1.15rem 1.25rem;
+  margin: 1.5rem 0 1.25rem;
+}
+
+.consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+
+.consent-checkbox {
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  accent-color: #0052cc;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.consent-text {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.consent-text strong {
+  color: #0f172a;
+}
+
+

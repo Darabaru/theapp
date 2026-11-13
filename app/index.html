@@ -5,11 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0052cc" />
     <meta name="description" content="Layanan pendaftaran dan verifikasi warga DaraBaru." />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="DaraBaru" />
-    <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      const staffDesktop = /^(staff|admin)\./.test(location.hostname) || location.hostname.includes('staff-');
+      if (staffDesktop) {
+        document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1';
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistration('/').then(async registration => {
+            if (registration) await registration.unregister();
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.filter(key => key.startsWith('darabaru-shell-')).map(key => caches.delete(key)));
+            }
+          }).catch(() => {});
+        }
+      } else {
+        for (const [tag, attributes] of [
+          ['meta', {name: 'apple-mobile-web-app-capable', content: 'yes'}],
+          ['meta', {name: 'apple-mobile-web-app-status-bar-style', content: 'default'}],
+          ['meta', {name: 'apple-mobile-web-app-title', content: 'DaraBaru'}],
+          ['link', {rel: 'apple-touch-icon', href: '/assets/icon-192.png'}],
+          ['link', {rel: 'manifest', href: '/manifest.webmanifest'}]
+        ]) {
+          const element = document.createElement(tag);
+          Object.assign(element, attributes);
+          document.head.appendChild(element);
+        }
+      }
+    </script>
     <link rel="icon" href="/assets/symbol.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,7 +42,7 @@
     <div id="root"></div>
     <script type="module" src="/src/live.tsx"></script>
     <script>
-      if ('serviceWorker' in navigator) {
+      if (!staffDesktop && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js').catch(() => {});
         });

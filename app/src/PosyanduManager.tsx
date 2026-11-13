@@ -6,7 +6,7 @@ import {
   ArrowLeft, Search, Share2, MoreVertical, CheckCircle2, ShieldCheck,
   Star, Phone, Navigation, Bookmark, Globe, MapPin, Clock, CreditCard,
   Printer, Send, Users, Edit3, Trash2, Plus, MessageCircle, AlertCircle,
-  Building2, Save, FileText, Check, Camera, Upload, Calendar, RefreshCw
+  Building2, Save, FileText, Check, Camera, Upload, Calendar, RefreshCw, Baby
 } from 'lucide-react';
 import { GoogleMapView } from './components/GoogleMapView';
 import './PosyanduManager.css';
@@ -87,19 +87,19 @@ export function PosyanduManager({
   session: Session | null;
   client: SupabaseClient | null;
   refresh: (bg?: boolean) => Promise<void>;
-  initialTab?: 'overview' | 'spj' | 'kaders' | 'settings';
+  initialTab?: 'overview' | 'timbang' | 'spj' | 'kaders' | 'settings';
 }) {
   const [params, setParams] = useSearchParams();
-  const urlTab = params.get('tab') as 'overview' | 'spj' | 'kaders' | 'settings' | null;
-  const [activeTab, setActiveTab] = useState<'overview' | 'spj' | 'kaders' | 'settings'>(urlTab || initialTab);
+  const urlTab = params.get('tab') as 'overview' | 'timbang' | 'spj' | 'kaders' | 'settings' | null;
+  const [activeTab, setActiveTab] = useState<'overview' | 'timbang' | 'spj' | 'kaders' | 'settings'>(urlTab || initialTab);
 
   useEffect(() => {
-    if (urlTab && ['overview', 'spj', 'kaders', 'settings'].includes(urlTab)) {
+    if (urlTab && ['overview', 'timbang', 'spj', 'kaders', 'settings'].includes(urlTab)) {
       setActiveTab(urlTab);
     }
   }, [urlTab]);
 
-  const switchTab = (tab: 'overview' | 'spj' | 'kaders' | 'settings') => {
+  const switchTab = (tab: 'overview' | 'timbang' | 'spj' | 'kaders' | 'settings') => {
     setActiveTab(tab);
     setParams({ tab });
   };
@@ -111,6 +111,44 @@ export function PosyanduManager({
   const [stats, setStats] = useState<any>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const [weighingMembers,setWeighingMembers]=useState<{id:string;full_name:string;birth_date:string;gender:string;head_name:string;rt:string;rw:string}[]>([]);
+  const [weighingMemberId,setWeighingMemberId]=useState('');
+  const [measurementPosture,setMeasurementPosture]=useState('');
+  useEffect(()=>{
+    let active=true;
+    setWeighingMembers([]);setWeighingMemberId('');
+    if(client && posyandu?.id) void client.rpc('my_weighing_members',{p_unit:posyandu.id}).then(({data,error})=>{
+      if(!active)return;
+      if(error)setMessage({type:'error',text:'Daftar balita gagal dimuat.'});
+      else setWeighingMembers(data??[]);
+    });
+    return ()=>{active=false};
+  },[client,posyandu?.id]);
+  // Fast Timbang Form States
+  const [timbangChildName, setTimbangChildName] = useState('');
+  const [timbangBirthDate, setTimbangBirthDate] = useState('');
+  const [timbangGender, setTimbangGender] = useState<string>('');
+  const [timbangMotherName, setTimbangMotherName] = useState('');
+  const [timbangRt, setTimbangRt] = useState('');
+  const [timbangRw, setTimbangRw] = useState('');
+  const [timbangWeight, setTimbangWeight] = useState('');
+  const [timbangHeight, setTimbangHeight] = useState('');
+  const [timbangArm, setTimbangArm] = useState('');
+  const [timbangVitA, setTimbangVitA] = useState(false);
+  const [timbangPmt, setTimbangPmt] = useState(false);
+  const [timbangImmunization, setTimbangImmunization] = useState('');
+  const [timbangNotes, setTimbangNotes] = useState('');
+  const [timbangSubmitting, setTimbangSubmitting] = useState(false);
+  const [timbangResult, setTimbangResult] = useState<any | null>(null);
+
+  // Rujukan Rumah Sakit States
+  const [referralHospital, setReferralHospital] = useState('RSUD Kota Tangerang');
+  const [referralDiagnosis, setReferralDiagnosis] = useState('Poli Tumbuh Kembang & Gizi Anak');
+  const [referralUrgency, setReferralUrgency] = useState('SEDANG');
+  const [referralNotes, setReferralNotes] = useState('Pemeriksaan berkala pertumbuhan balita.');
+  const [referralsList, setReferralsList] = useState<any[]>([]);
+  const [referralSubmitting, setReferralSubmitting] = useState(false);
 
   // Schedule & Open/Close state
   const [formOpenDays, setFormOpenDays] = useState<string>('Selasa, Jumat');
@@ -134,7 +172,7 @@ export function PosyanduManager({
   const [evDate, setEvDate] = useState(tomorrowIso);
   const [evStartTime, setEvStartTime] = useState('08:00');
   const [evEndTime, setEvEndTime] = useState('12:00');
-  const [evLocation, setEvLocation] = useState('Balai Warga RW 07, Komplek Poris Indah');
+  const [evLocation, setEvLocation] = useState('');
   const [evType, setEvType] = useState('ilp_bulanan');
   const [evTargetGroup, setEvTargetGroup] = useState('semua');
   const [savingEvent, setSavingEvent] = useState(false);
@@ -219,15 +257,15 @@ export function PosyanduManager({
   const [formRt, setFormRt] = useState('');
   const [formAddress, setFormAddress] = useState('');
   const [formSchedule, setFormSchedule] = useState('');
-  const [formBankName, setFormBankName] = useState('Bank BJB');
+  const [formBankName, setFormBankName] = useState('');
   const [formBankAccount, setFormBankAccount] = useState('');
   const [formAccountHolder, setFormAccountHolder] = useState('');
   const [formLeaderName, setFormLeaderName] = useState('');
   const [formLeaderPhone, setFormLeaderPhone] = useState('');
   const [formLeaderEmail, setFormLeaderEmail] = useState('');
-  const [formBalita, setFormBalita] = useState(54);
-  const [formBumil, setFormBumil] = useState(12);
-  const [formLansia, setFormLansia] = useState(40);
+  const [formBalita, setFormBalita] = useState(0);
+  const [formBumil, setFormBumil] = useState(0);
+  const [formLansia, setFormLansia] = useState(0);
 
   // Submissions & Form Templates
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -301,7 +339,7 @@ export function PosyanduManager({
         setFormOpenTime(data.unit.open_time || '08:00');
         setFormCloseTime(data.unit.close_time || '12:00');
         setFormIsOpenNow(data.unit.is_open_now ?? true);
-        setFormBankName(data.unit.bank_name || 'Bank BJB');
+        setFormBankName(data.unit.bank_name || 'Belum diisi');
         setFormBankAccount(data.unit.bank_account_number || '');
         setFormAccountHolder(data.unit.bank_account_holder || '');
         setFormLeaderName(data.unit.leader_name || '');
@@ -343,6 +381,82 @@ export function PosyanduManager({
   useEffect(() => {
     void loadData();
   }, [client]);
+
+  // Submit Fast Timbang
+  const handleFastTimbang = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!client || !posyandu) return;
+    if(!weighingMemberId){setMessage({type:'error',text:'Pilih balita terlebih dahulu.'});return;}
+    setTimbangSubmitting(true);
+    setTimbangResult(null);
+    try {
+      const { data, error } = await client.rpc('rpc_posyandu_fast_record_balita', {
+        p_posyandu_id: posyandu.id,
+        p_session_id: null,
+        p_member_id: weighingMemberId,
+        p_full_name: timbangChildName,
+        p_birth_date: timbangBirthDate,
+        p_gender: timbangGender,
+        p_mother_name: timbangMotherName,
+        p_rt: timbangRt,
+        p_rw: timbangRw,
+        p_weight_kg: parseFloat(timbangWeight),
+        p_height_cm: parseFloat(timbangHeight),
+        p_posture: measurementPosture,
+        p_head_circ: null,
+        p_arm_circ: timbangArm ? parseFloat(timbangArm) : null,
+        p_vitamin_a: timbangVitA,
+        p_pmt: timbangPmt,
+        p_immunization: timbangImmunization,
+        p_notes: timbangNotes
+      });
+      if (error) throw error;
+      setTimbangResult(data);
+      setMessage({ type: 'success', text: `Berhasil mencatat timbangan ${timbangChildName}! Menunggu penilaian petugas kesehatan.` });
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message || 'Gagal menyimpan data timbangan' });
+    } finally {
+      setTimbangSubmitting(false);
+    }
+  };
+
+  // Submit Referral RS
+  const handleCreateReferral = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!client || !posyandu) return;
+    setReferralSubmitting(true);
+    try {
+      const { data, error } = await client.rpc('rpc_create_medical_referral', {
+        p_member_id: '5d7078c1-da0e-4761-82ad-e697534b673d',
+        p_origin_posyandu_id: posyandu.id,
+        p_destination_hospital_name: referralHospital,
+        p_diagnosis_category: referralDiagnosis,
+        p_urgency: referralUrgency,
+        p_clinical_notes: referralNotes
+      });
+      if (error) throw error;
+      setMessage({ type: 'success', text: `Rujukan berhasil diterbitkan! No: ${data.referral_code} ke ${referralHospital}` });
+      fetchReferrals();
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message || 'Gagal membuat tiket rujukan' });
+    } finally {
+      setReferralSubmitting(false);
+    }
+  };
+
+  const fetchReferrals = async () => {
+    if (!client || !posyandu) return;
+    try {
+      const { data, error } = await client.rpc('rpc_get_unit_referrals', {
+        p_posyandu_id: posyandu.id
+      });
+      if (!error && data) {
+        setReferralsList(data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const handleSavePosyandu = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -576,17 +690,15 @@ export function PosyanduManager({
       const spjTextContent =
         `SURAT PERTANGGUNGJAWABAN (SPJ) OPERASIONAL POSYANDU\n` +
         `KOTA TANGERANG - KECAMATAN CIPONDOH - KELURAHAN CIPONDOH INDAH\n` +
-        `POSYANDU: ${posyandu?.name || 'Posyandu Kasih Ibu RW 07'}\n` +
-        `RW/RT: ${posyandu?.rw || '07'} / ${posyandu?.rt || '08'}\n` +
-        `REKENING BJB: ${posyandu?.bank_account_number || '0113705468101'} a.n ${posyandu?.bank_account_holder || 'POSYANDU KASIH IBU'}\n` +
-        `KETUA POSYANDU: ${posyandu?.leader_name || 'Astree Susanti'}\n` +
+        `POSYANDU: ${posyandu?.name || 'Belum diisi'}\n` +
+        `RW/RT: ${posyandu?.rw || 'Belum diisi'} / ${posyandu?.rt || 'Belum diisi'}\n` +
+        `REKENING BJB: ${posyandu?.bank_account_number || 'Belum diisi'} a.n ${posyandu?.bank_account_holder || 'Belum diisi'}\n` +
+        `KETUA POSYANDU: ${posyandu?.leader_name || 'Belum diisi'}\n` +
         `============================================================\n` +
-        `HASIL REKAPITULASI PELAYANAN SIKLUS HIDUP (ILP):\n` +
-        `1. Balita: Target ${formBalita} | Hadir & Ditimbang: 52 | PMT: 54 Paket\n` +
-        `2. Ibu Hamil: Target ${formBumil} | Hadir: ${formBumil} | PMT Bumil KEK: 2 Paket\n` +
-        `3. Usia Dewasa & Lansia: Target ${formLansia} | Hadir: 38 | Rujukan Hipertensi: 5\n` +
-        `------------------------------------------------------------\n` +
-        `TOTAL ANGGARAN SPJ: Rp 1.900.000\n` +
+        `Jumlah berkas pada daftar saat ini: ${submissions.length}
+` +
+        submissions.map((row:any)=>`${row.template_id} | ${row.submitted_at} | ${row.summary_text}`).join(String.fromCharCode(10)) +
+        'Realisasi biaya dan distribusi paket belum dicatat.' +
         `Waktu Submit: ${now.toLocaleString('id-ID')}\n`;
 
       const base64Data = btoa(unescape(encodeURIComponent(spjTextContent)));
@@ -595,8 +707,8 @@ export function PosyanduManager({
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({
-          kelurahan: 'Cipondoh_Indah',
-          posyandu: posyandu?.name?.replace(/[^a-zA-Z0-9]/g, '_') || 'Posyandu_Kasih_Ibu_RW07',
+          kelurahan: posyandu?.subdistrict ?? '',
+          posyandu: posyandu?.name?.replace(/[^a-zA-Z0-9]/g, '_') || posyandu?.id,
           filename: filename,
           base64Pdf: base64Data
         })
@@ -624,7 +736,7 @@ export function PosyanduManager({
     return `https://wa.me/${clean}?text=${encodeURIComponent(`Halo ${name}, koordinasi layanan Posyandu ${posyandu?.name || ''}...`)}`;
   };
 
-  const leaderPhoneClean = (posyandu?.leader_phone || '082137060105').replace(/[^0-9]/g, '');
+  const leaderPhoneClean = (posyandu?.leader_phone || 'Belum diisi').replace(/[^0-9]/g, '');
 
   return (
     <div className="place-profile-wrap">
@@ -646,7 +758,7 @@ export function PosyanduManager({
             onClick={() => {
               if (navigator.share) {
                 void navigator.share({
-                  title: posyandu?.name || 'Posyandu Kasih Ibu RW 07',
+                  title: posyandu?.name || 'Belum diisi',
                   url: window.location.href
                 });
               } else {
@@ -678,7 +790,7 @@ export function PosyanduManager({
             className="place-photo-img"
           />
           <div className="place-photo-badge">
-            RW {posyandu?.rw || '07'} Cipondoh Indah
+            RW {posyandu?.rw || 'Belum diisi'} {posyandu?.subdistrict}
           </div>
           {/* Tombol Ganti Foto oleh Kader */}
           <button
@@ -706,8 +818,8 @@ export function PosyanduManager({
             lat={posyandu?.latitude ? Number(posyandu.latitude) : -6.185265}
             lng={posyandu?.longitude ? Number(posyandu.longitude) : 106.678120}
             zoom={16}
-            title={posyandu?.name || 'Posyandu Kasih Ibu RW 07'}
-            subtitle={posyandu?.address || 'Balai Warga RW 07 Cipondoh Indah'}
+            title={posyandu?.name || 'Belum diisi'}
+            subtitle={posyandu?.address || 'Belum diisi'}
             interactive={true}
             showDirectionsBtn={true}
             photoUrl={posyandu?.photo_base64 ? `data:image/jpeg;base64,${posyandu.photo_base64}` : (posyandu?.photo_url || '/assets/community-clean.png')}
@@ -721,7 +833,7 @@ export function PosyanduManager({
       {/* 3. IDENTITY HEADER */}
       <div className="place-identity-block">
         <div className="place-name-row">
-          <h1 className="place-title">{posyandu?.name || 'Posyandu Kasih Ibu RW 07'}</h1>
+          <h1 className="place-title">{posyandu?.name || 'Belum diisi'}</h1>
           <span className="place-verified-check" title="Terverifikasi Resmi">
             <CheckCircle2 size={20} fill="#16a34a" color="#ffffff" />
           </span>
@@ -746,11 +858,19 @@ export function PosyanduManager({
         </button>
         <button
           type="button"
+          className={`place-tab-btn ${activeTab === 'timbang' ? 'active' : ''}`}
+          style={activeTab === 'timbang' ? { color: '#ffffff', backgroundColor: '#16a34a', borderColor: '#16a34a', fontWeight: 700 } : { color: '#166534', backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }}
+          onClick={() => switchTab('timbang')}
+        >
+          Meja Timbang &amp; Rujukan RS
+        </button>
+        <button
+          type="button"
           className={`place-tab-btn ${activeTab === 'spj' ? 'active' : ''}`}
           style={activeTab === 'spj' ? { color: '#ffffff', backgroundColor: '#0052cc', borderColor: '#0052cc', fontWeight: 700 } : { color: '#475569', backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
           onClick={() => switchTab('spj')}
         >
-          Layanan & SPJ
+          Layanan &amp; SPJ
         </button>
         <button
           type="button"
@@ -780,7 +900,7 @@ export function PosyanduManager({
         </a>
 
         <a
-          href={getWaUrl(posyandu?.leader_phone || '082137060105', posyandu?.leader_name || 'Ketua')}
+          href={getWaUrl(posyandu?.leader_phone || 'Belum diisi', posyandu?.leader_name || 'Ketua')}
           target="_blank"
           rel="noopener noreferrer"
           className="place-action-circle-wrap"
@@ -893,10 +1013,10 @@ export function PosyanduManager({
             <div className="place-detail-content">
               <div className="place-detail-title">Lokasi &amp; Wilayah Kerja</div>
               <p className="place-detail-value">
-                {posyandu?.address || 'Balai Warga RW 07, Jl. Durian Raya Komplek Poris Indah'}
+                {posyandu?.address || 'Belum diisi'}
               </p>
               <div className="place-detail-sub">
-                RW {posyandu?.rw || '07'} / RT {posyandu?.rt || '08'} • Kel. {posyandu?.subdistrict || 'Cipondoh Indah'}, Kec. {posyandu?.district || 'Cipondoh'}, Kota Tangerang 15148
+                RW {posyandu?.rw || 'Belum diisi'} / RT {posyandu?.rt || 'Belum diisi'} • Kel. {posyandu?.subdistrict || 'Belum diisi'}, Kec. {posyandu?.district || 'Belum diisi'}, 
               </div>
             </div>
             {/* Small Interactive Google Map Thumbnail */}
@@ -912,7 +1032,7 @@ export function PosyanduManager({
                 lat={posyandu?.latitude || -6.185265}
                 lng={posyandu?.longitude || 106.678120}
                 zoom={15}
-                title={posyandu?.name || 'Posyandu Kasih Ibu RW 07'}
+                title={posyandu?.name || 'Belum diisi'}
                 interactive={false}
                 showDirectionsBtn={false}
                 mini={true}
@@ -945,7 +1065,7 @@ export function PosyanduManager({
                 Jam {posyandu?.open_time || '08:00'} - {posyandu?.close_time || '12:00'} WIB
               </p>
               <div className="place-detail-sub">
-                {posyandu?.operational_schedule || 'Setiap Selasa Minggu Kedua (08.00 - 12.00 WIB)'} • {stats?.citizen_members_count ?? 0} Warga Mengikuti Notifikasi Posyandu
+                {posyandu?.operational_schedule || 'Belum diisi'} • {stats?.citizen_members_count ?? 0} Warga Mengikuti Notifikasi Posyandu
               </div>
             </div>
           </div>
@@ -1043,10 +1163,10 @@ export function PosyanduManager({
               <div className="place-detail-title">Rekening Operasional</div>
               <BankLogo name={posyandu?.bank_name || "Bank BJB"}/>
               <p className="place-detail-value" style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#0052cc', marginTop: '2px' }}>
-                {posyandu?.bank_account_number || '0113705468101'}
+                {posyandu?.bank_account_number || 'Belum diisi'}
               </p>
               <div className="place-detail-sub">
-                Atas nama <strong>{posyandu?.bank_account_holder || 'Posyandu Kasih Ibu RW 07'}</strong> (Kas Resmi Posyandu)
+                Atas nama <strong>{posyandu?.bank_account_holder || 'Belum diisi'}</strong> (Kas Resmi Posyandu)
               </div>
             </div>
           </div>
@@ -1059,7 +1179,7 @@ export function PosyanduManager({
             <div className="place-detail-content">
               <div className="place-detail-title">Kontak Ketua Posyandu</div>
               <p className="place-detail-value">
-                {posyandu?.leader_phone || '0821 3706 0105'}
+                {posyandu?.leader_phone || 'Belum diisi'}
               </p>
               <div className="place-detail-sub">
                 {posyandu?.leader_name || 'Astrie Susanti'} • {posyandu?.leader_email || 'astree.kasihibu@gmail.com'}
@@ -1078,7 +1198,7 @@ export function PosyanduManager({
                 {formBalita} Balita • {formBumil} Ibu Hamil • {formLansia} Lansia
               </p>
               <div className="place-detail-sub">
-                Total Binaan: {formBalita + formBumil + formLansia} Jiwa di Lingkungan RW {posyandu?.rw || '07'}
+                Total Binaan: {formBalita + formBumil + formLansia} Jiwa di Lingkungan RW {posyandu?.rw || 'Belum diisi'}
               </div>
             </div>
           </div>
@@ -1116,6 +1236,224 @@ export function PosyanduManager({
       )}
 
       {/* ======================================================== */}
+      {/* ======================================================== */}
+      {/* TAB CONTENT: MEJA TIMBANG KILAT KADER & RUJUKAN RS      */}
+      {/* ======================================================== */}
+      {activeTab === 'timbang' && (
+        <div className="place-tab-pane">
+          {/* Form Input Kilat Meja Timbang */}
+          <div className="fast-timbang-card">
+            <div className="fast-timbang-header">
+              <h3><Baby size={20} style={{ color: '#16a34a' }} /> Meja Timbang Kilat (30 Detik)</h3>
+              <span style={{ fontSize: '0.78rem', background: '#dcfce7', color: '#166534', padding: '3px 10px', borderRadius: '999px', fontWeight: 700 }}>
+                Z-Score WHO Otomatis
+              </span>
+            </div>
+
+            <form onSubmit={handleFastTimbang}>
+              <div className="fast-timbang-input">
+                <label>Balita terdaftar di Posyandu</label>
+                <select required value={weighingMemberId} onChange={e=>{
+                  const member=weighingMembers.find(m=>m.id===e.target.value);
+                  setWeighingMemberId(member?.id??'');
+                  setTimbangChildName(member?.full_name??'');setTimbangBirthDate(member?.birth_date??'');
+                  setTimbangGender(member?.gender??'');setTimbangMotherName(member?.head_name??'');
+                  setTimbangRt(member?.rt??'');setTimbangRw(member?.rw??'');
+                  setTimbangWeight('');setTimbangHeight('');setTimbangArm('');setTimbangNotes('');
+                  setTimbangVitA(false);setTimbangPmt(false);setTimbangResult(null);setMeasurementPosture('');
+                }}><option value="">Pilih balita</option>{weighingMembers.map(m=><option key={m.id} value={m.id}>{m.full_name} · {m.birth_date}</option>)}</select>
+                {!weighingMembers.length && <p>Belum ada balita terdaftar di Posyandu ini.</p>}
+                <label>Posisi pengukuran</label><select required value={measurementPosture} onChange={e=>setMeasurementPosture(e.target.value)}>
+                  <option value="">Pilih posisi</option><option value="BERDIRI">Berdiri</option><option value="TELENTANG">Telentang</option>
+                </select>
+              </div>
+              <div className="fast-timbang-grid">
+                <div className="fast-timbang-input">
+                  <label>Nama Balita</label>
+                  <input
+                    type="text"
+                    required
+                    readOnly value={timbangChildName}
+                    onChange={(e) => setTimbangChildName(e.target.value)}
+                    placeholder="e.g. Rayyan"
+                  />
+                </div>
+                <div className="fast-timbang-input">
+                  <label>Nama Ibu / Wali</label>
+                  <input
+                    type="text"
+                    required
+                    readOnly value={timbangMotherName}
+                    onChange={(e) => setTimbangMotherName(e.target.value)}
+                    placeholder="e.g. Ny. Russtan"
+                  />
+                </div>
+              </div>
+
+              <div className="fast-timbang-grid">
+                <div className="fast-timbang-input">
+                  <label>Tanggal Lahir</label>
+                  <input
+                    type="date"
+                    required
+                    readOnly value={timbangBirthDate}
+                    onChange={(e) => setTimbangBirthDate(e.target.value)}
+                  />
+                </div>
+                <div className="fast-timbang-input">
+                  <label>Jenis Kelamin</label>
+                  <select disabled value={timbangGender} onChange={(e) => setTimbangGender(e.target.value as 'L' | 'P')}>
+                    <option value="L">Laki-laki (L)</option>
+                    <option value="P">Perempuan (P)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="fast-timbang-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                <div className="fast-timbang-input">
+                  <label>Berat Badan (kg)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={timbangWeight}
+                    onChange={(e) => setTimbangWeight(e.target.value)}
+                    placeholder="e.g. 10.45"
+                  />
+                </div>
+                <div className="fast-timbang-input">
+                  <label>Tinggi Badan (cm)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    required
+                    value={timbangHeight}
+                    onChange={(e) => setTimbangHeight(e.target.value)}
+                    placeholder="e.g. 81.5"
+                  />
+                </div>
+                <div className="fast-timbang-input">
+                  <label>LiLA (cm)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={timbangArm}
+                    onChange={(e) => setTimbangArm(e.target.value)}
+                    placeholder="e.g. 15.0"
+                  />
+                </div>
+              </div>
+
+              <div className="fast-timbang-checkboxes" style={{ marginTop: '0.75rem' }}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={timbangVitA}
+                    onChange={(e) => setTimbangVitA(e.target.checked)}
+                  />
+                  <span>Vitamin A Diberikan</span>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={timbangPmt}
+                    onChange={(e) => setTimbangPmt(e.target.checked)}
+                  />
+                  <span>Diberi PMT Makanan Tambahan</span>
+                </label>
+              </div>
+
+              <div className="fast-timbang-input" style={{ marginBottom: '1rem' }}>
+                <label>Catatan &amp; Saran Kader untuk Ibu</label>
+                <textarea
+                  rows={2}
+                  value={timbangNotes}
+                  onChange={(e) => setTimbangNotes(e.target.value)}
+                  placeholder="e.g. Berat badan naik baik. Tetap berikan makanan tinggi protein hewani."
+                />
+              </div>
+
+              <button type="submit" disabled={timbangSubmitting} className="fast-timbang-btn">
+                {timbangSubmitting ? 'Menghitung Z-Score…' : 'Simpan & Hitung Z-Score Kilat'}
+              </button>
+            </form>
+
+            {timbangResult && (
+              <div style={{ marginTop: '1rem', padding: '1rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px' }}>
+                <strong style={{ color: '#166534' }}>✓ Berhasil Disimpan ke KMS Digital Warga!</strong>
+                <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#14532d' }}>
+                  Pengukuran tersimpan. Menunggu penilaian petugas kesehatan.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Rujukan Rumah Sakit Terverifikasi */}
+          <div className="fast-timbang-card" style={{ borderColor: '#fecdd3' }}>
+            <div className="fast-timbang-header">
+              <h3><Building2 size={20} style={{ color: '#e11d48' }} /> Terbitkan Rujukan Rumah Sakit</h3>
+              <span style={{ fontSize: '0.78rem', background: '#ffe4e6', color: '#9f1239', padding: '3px 10px', borderRadius: '999px', fontWeight: 700 }}>
+                Faskes Terverifikasi
+              </span>
+            </div>
+            <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 1rem' }}>
+              Jika balita mengalami risiko stunting akut, gizi buruk, atau penyakit infeksi, terbitkan tiket rujukan digital ke RSUD mitra.
+            </p>
+
+            <form onSubmit={handleCreateReferral}>
+              <div className="fast-timbang-grid">
+                <div className="fast-timbang-input">
+                  <label>Rumah Sakit Tujuan</label>
+                  <select value={referralHospital} onChange={(e) => setReferralHospital(e.target.value)}>
+                    <option value="RSUD Kota Tangerang">RSUD Kota Tangerang (Modernland)</option>
+                    <option value="RSUD Kabupaten Tangerang">RSUD Kabupaten Tangerang (Ahmad Yani)</option>
+                    <option value="RSUD Tangerang Selatan">RSUD Tangerang Selatan (Pamulang)</option>
+                    <option value="RSUP Dr. Sitanala Tangerang">RSUP Dr. Sitanala (Neglasari)</option>
+                  </select>
+                </div>
+                <div className="fast-timbang-input">
+                  <label>Tingkat Urgensi</label>
+                  <select value={referralUrgency} onChange={(e) => setReferralUrgency(e.target.value)}>
+                    <option value="SEDANG">Sedang (Jadwal Poli Rutin)</option>
+                    <option value="TINGGI">Tinggi (Perlu Penanganan &lt; 3 Hari)</option>
+                    <option value="MENDESAK_DARURAT">Mendesak / Darurat (IGD 24 Jam)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="fast-timbang-input" style={{ marginBottom: '1rem' }}>
+                <label>Poli / Diagnosa Rujukan</label>
+                <input
+                  type="text"
+                  value={referralDiagnosis}
+                  onChange={(e) => setReferralDiagnosis(e.target.value)}
+                  placeholder="e.g. Poli Tumbuh Kembang / Stunting"
+                />
+              </div>
+
+              <div className="fast-timbang-input" style={{ marginBottom: '1rem' }}>
+                <label>Catatan Klinis dari Posyandu</label>
+                <textarea
+                  rows={2}
+                  value={referralNotes}
+                  onChange={(e) => setReferralNotes(e.target.value)}
+                  placeholder="Jelaskan kondisi balita/lansia yang memerlukan rujukan..."
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={referralSubmitting}
+                className="fast-timbang-btn"
+                style={{ background: '#e11d48' }}
+              >
+                {referralSubmitting ? 'Menerbitkan Tiket Rujukan…' : 'Terbitkan Tiket Rujukan RS Terverifikasi'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* TAB CONTENT 2: LAYANAN & SPJ BULANAN                     */}
       {/* ======================================================== */}
       {activeTab === 'spj' && (
@@ -1140,7 +1478,7 @@ export function PosyanduManager({
                   Periode {new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
                 </h3>
                 <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(255,255,255,0.8)' }}>
-                  Rekening Penerima: {posyandu?.bank_name || 'Bank BJB'} - {posyandu?.bank_account_number || '0113705468101'}
+                  Rekening Penerima: {posyandu?.bank_name || 'Belum diisi'} - {posyandu?.bank_account_number || 'Belum diisi'}
                 </p>
               </div>
             </div>
@@ -1148,17 +1486,17 @@ export function PosyanduManager({
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: '1rem' }}>
               <div style={{ background: 'rgba(255,255,255,0.12)', padding: '10px', borderRadius: '12px' }}>
                 <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.8)' }}>Balita Hadir</div>
-                <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#ffffff' }}>52 / {formBalita}</div>
-                <div style={{ fontSize: '0.7rem', color: '#93c5fd' }}>✓ 96% Timbang</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#ffffff' }}>—</div>
+                <div style={{ fontSize: '0.7rem', color: '#93c5fd' }}>Data kehadiran belum tersedia</div>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.12)', padding: '10px', borderRadius: '12px' }}>
                 <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.8)' }}>Bumil & Lansia</div>
-                <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#ffffff' }}>50 / {formBumil + formLansia}</div>
-                <div style={{ fontSize: '0.7rem', color: '#93c5fd' }}>✓ Cek LiLA & Tensi</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#ffffff' }}>—</div>
+                <div style={{ fontSize: '0.7rem', color: '#93c5fd' }}>Data pemeriksaan belum tersedia</div>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.12)', padding: '10px', borderRadius: '12px' }}>
                 <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.8)' }}>Anggaran SPJ</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#ffffff' }}>Rp 1.900.000</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#ffffff' }}>Belum dicatat</div>
                 <div style={{ fontSize: '0.7rem', color: '#93c5fd' }}>5 Kader + PMT</div>
               </div>
             </div>
@@ -1448,7 +1786,7 @@ export function PosyanduManager({
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               <a
                 href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                  `Halo Ibu/Rekan Calon Kader ${posyandu?.name || 'Posyandu Kasih Ibu RW 07'}! 👋\n\nSesuai aturan resmi DaraBaru, sebelum didaftarkan sebagai anggota Kader Posyandu, silakan:\n1️⃣ Buat akun Warga terlebih dahulu di https://warga.darabaru.online/masuk\n2️⃣ Isi lengkap Identitas Warga & Profil Keluarga (/warga/daftar atau /warga/keluarga)\n3️⃣ Kirimkan alamat email akun Anda kepada saya (${posyandu?.leader_name || 'Ketua Posyandu'}) untuk diangkat menjadi Kader Resmi.\n\nSetelah diangkat, akun Anda otomatis memiliki tombol 2-Switch untuk berpindah antara Akun Warga & Akun Kader!`
+                  `Halo Ibu/Rekan Calon Kader ${posyandu?.name || 'Belum diisi'}! 👋\n\nSesuai aturan resmi DaraBaru, sebelum didaftarkan sebagai anggota Kader Posyandu, silakan:\n1️⃣ Buat akun Warga terlebih dahulu di https://warga.darabaru.online/masuk\n2️⃣ Isi lengkap Identitas Warga & Profil Keluarga (/warga/daftar atau /warga/keluarga)\n3️⃣ Kirimkan alamat email akun Anda kepada saya (${posyandu?.leader_name || 'Ketua Posyandu'}) untuk diangkat menjadi Kader Resmi.\n\nSetelah diangkat, akun Anda otomatis memiliki tombol 2-Switch untuk berpindah antara Akun Warga & Akun Kader!`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1755,15 +2093,15 @@ export function PosyanduManager({
 
             {/* Rekening BJB */}
             <div className="place-info-card">
-              <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 800 }}>Rekening Bank BJB Operasional</h4>
+              <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 800 }}>Rekening operasional</h4>
               <div className="place-kader-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>NOMOR REKENING BJB</label>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>NOMOR REKENING</label>
                   <input
                     type="text"
                     value={formBankAccount}
                     onChange={(e) => setFormBankAccount(e.target.value)}
-                    placeholder="0113705468101"
+                    placeholder="Nomor rekening"
                     style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '10px', border: '1.5px solid #cbd5e1' }}
                   />
                 </div>
@@ -1861,7 +2199,7 @@ export function PosyanduManager({
                 boxShadow: '0 4px 14px rgba(0, 82, 204, 0.25)'
               }}
             >
-              <Save size={18} /> {saving ? 'Menyimpan...' : 'Simpan Profil & Rekening BJB'}
+              <Save size={18} /> {saving ? 'Menyimpan...' : 'Simpan profil dan rekening'}
             </button>
           </form>
         </div>
@@ -1872,13 +2210,13 @@ export function PosyanduManager({
       {/* ========================================================= */}
       <div className="spj-print-template" id="printable-spj">
         <div className="spj-kop-print">
-          <h2>Pemerintah Kota Tangerang</h2>
-          <h3>Kecamatan Cipondoh • Kelurahan Cipondoh Indah</h3>
+          <h2>Rekap Posyandu</h2>
+          <h3>{posyandu?.district} • {posyandu?.subdistrict}</h3>
           <h2 style={{ marginTop: '2px' }}>
-            {posyandu?.name?.toUpperCase() || 'POSYANDU KASIH IBU RW 07'}
+            {posyandu?.name?.toUpperCase() || 'Belum diisi'}
           </h2>
           <p>
-            Sekretariat: {posyandu?.address || 'Balai Warga RW 07, Komplek Poris Indah'} • Kota Tangerang 15148
+            Sekretariat: {posyandu?.address || 'Belum diisi'} • 
           </p>
         </div>
 
@@ -1886,146 +2224,36 @@ export function PosyanduManager({
           <h1>SURAT PERTANGGUNGJAWABAN (SPJ) & REKAPITULASI PELAYANAN</h1>
           <p>Periode: {new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</p>
           <p style={{ fontSize: '9pt', marginTop: '2px' }}>
-            Rekening Kas Operasional: <strong>{posyandu?.bank_name || 'Bank BJB'} - {posyandu?.bank_account_number || '0113705468101'}</strong> a.n <strong>{posyandu?.bank_account_holder || 'POSYANDU KASIH IBU RW 07'}</strong>
+            Rekening Kas Operasional: <strong>{posyandu?.bank_name || 'Belum diisi'} - {posyandu?.bank_account_number || 'Belum diisi'}</strong> a.n <strong>{posyandu?.bank_account_holder || 'Belum diisi'}</strong>
           </p>
         </div>
 
         <div style={{ marginBottom: '10px', fontSize: '9pt' }}>
-          <div><strong>Nama Posyandu</strong>: {posyandu?.name || 'Posyandu Kasih Ibu RW 07'}</div>
-          <div><strong>Wilayah Kerja</strong>: RW {posyandu?.rw || '07'} / RT {posyandu?.rt || '08'}, Kelurahan {posyandu?.subdistrict || 'Cipondoh Indah'}</div>
-          <div><strong>Ketua Posyandu</strong>: {posyandu?.leader_name || 'Astree Susanti'} (Telp: {posyandu?.leader_phone || '082137060105'})</div>
+          <div><strong>Nama Posyandu</strong>: {posyandu?.name || 'Belum diisi'}</div>
+          <div><strong>Wilayah Kerja</strong>: RW {posyandu?.rw || 'Belum diisi'} / RT {posyandu?.rt || 'Belum diisi'}, Kelurahan {posyandu?.subdistrict || 'Belum diisi'}</div>
+          <div><strong>Ketua Posyandu</strong>: {posyandu?.leader_name || 'Belum diisi'} (Telp: {posyandu?.leader_phone || 'Belum diisi'})</div>
         </div>
 
-        <h4 style={{ margin: '10px 0 4px', fontSize: '10pt' }}>I. REKAPITULASI SASARAN & PELAYANAN SIKLUS HIDUP (ILP)</h4>
-        <table className="spj-table-print">
-          <thead>
-            <tr>
-              <th>No</th>
-              <th>Kelompok Sasaran</th>
-              <th>Target Terdaftar</th>
-              <th>Hadir & Diperiksa</th>
-              <th>Persentase</th>
-              <th>Jenis Pelayanan</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style={{ textAlign: 'center' }}>1</td>
-              <td><strong>Balita (0 - 59 Bulan)</strong></td>
-              <td style={{ textAlign: 'center' }}>{formBalita}</td>
-              <td style={{ textAlign: 'center' }}>52</td>
-              <td style={{ textAlign: 'center' }}>96%</td>
-              <td>Timbang BB, Ukur TB, LiLA, Imunisasi, Vitamin A</td>
-            </tr>
-            <tr>
-              <td style={{ textAlign: 'center' }}>2</td>
-              <td><strong>Ibu Hamil & Menyusui</strong></td>
-              <td style={{ textAlign: 'center' }}>{formBumil}</td>
-              <td style={{ textAlign: 'center' }}>{formBumil}</td>
-              <td style={{ textAlign: 'center' }}>100%</td>
-              <td>Pemeriksaan LiLA, Suplementasi TTD, Pantauan KEK</td>
-            </tr>
-            <tr>
-              <td style={{ textAlign: 'center' }}>3</td>
-              <td><strong>Usia Dewasa & Lansia</strong></td>
-              <td style={{ textAlign: 'center' }}>{formLansia}</td>
-              <td style={{ textAlign: 'center' }}>38</td>
-              <td style={{ textAlign: 'center' }}>95%</td>
-              <td>Deteksi Dini Tensi Darah, Gula Darah, Kolesterol</td>
-            </tr>
-          </tbody>
+        <h4>Rekap formulir tersimpan</h4>
+        <p>Jumlah berkas pada daftar saat ini: {submissions.length}</p>
+        <table className="spj-table-print"><thead><tr><th>Formulir</th><th>Waktu</th><th>Ringkasan</th></tr></thead>
+          <tbody>{submissions.map((row:any)=><tr key={row.id}><td>{row.template_id}</td><td>{row.submitted_at}</td><td>{row.summary_text}</td></tr>)}</tbody>
         </table>
-
-        <h4 style={{ margin: '12px 0 4px', fontSize: '10pt' }}>II. PENYALURAN MAKANAN TAMBAHAN (PMT) & BANSOS</h4>
-        <table className="spj-table-print">
-          <thead>
-            <tr>
-              <th>No</th>
-              <th>Jenis Bantuan / PMT</th>
-              <th>Volume Paket</th>
-              <th>Sasaran Penerima</th>
-              <th>Status Penyaluran</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style={{ textAlign: 'center' }}>1</td>
-              <td>PMT Pemulihan Balita (Telur & Biskuit Sehat)</td>
-              <td style={{ textAlign: 'center' }}>54 Paket</td>
-              <td>Seluruh Balita Hadir Posyandu RW 07</td>
-              <td style={{ textAlign: 'center' }}>100% Tersalurkan</td>
-            </tr>
-            <tr>
-              <td style={{ textAlign: 'center' }}>2</td>
-              <td>Paket PMT Ibu Hamil KEK</td>
-              <td style={{ textAlign: 'center' }}>2 Paket</td>
-              <td>Bumil Kurang Energi Kronis (KEK)</td>
-              <td style={{ textAlign: 'center' }}>Tersalurkan</td>
-            </tr>
-            <tr>
-              <td style={{ textAlign: 'center' }}>3</td>
-              <td>Bansos Sembako Lansia Pra-Sejahtera</td>
-              <td style={{ textAlign: 'center' }}>15 Paket</td>
-              <td>Warga Lansia Terverifikasi DTKS</td>
-              <td style={{ textAlign: 'center' }}>Tersalurkan</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h4 style={{ margin: '12px 0 4px', fontSize: '10pt' }}>III. REALISASI ANGGARAN OPERASIONAL POSYANDU</h4>
-        <table className="spj-table-print">
-          <thead>
-            <tr>
-              <th>No</th>
-              <th>Uraian Pengeluaran</th>
-              <th>Volume</th>
-              <th>Satuan</th>
-              <th>Jumlah (Rp)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style={{ textAlign: 'center' }}>1</td>
-              <td>Transport Kader Posyandu</td>
-              <td style={{ textAlign: 'center' }}>5</td>
-              <td style={{ textAlign: 'center' }}>Orang / Hari</td>
-              <td style={{ textAlign: 'right' }}>Rp 250.000</td>
-            </tr>
-            <tr>
-              <td style={{ textAlign: 'center' }}>2</td>
-              <td>Belanja Bahan PMT Sehat (Telur, Biskuit, Susu, Buah)</td>
-              <td style={{ textAlign: 'center' }}>54</td>
-              <td style={{ textAlign: 'center' }}>Paket</td>
-              <td style={{ textAlign: 'right' }}>Rp 1.500.000</td>
-            </tr>
-            <tr>
-              <td style={{ textAlign: 'center' }}>3</td>
-              <td>ATK, Fotokopi Kartu KMS, dan Pelaporan Digital DaraBaru</td>
-              <td style={{ textAlign: 'center' }}>1</td>
-              <td style={{ textAlign: 'center' }}>Kegiatan</td>
-              <td style={{ textAlign: 'right' }}>Rp 150.000</td>
-            </tr>
-            <tr style={{ fontWeight: 'bold' }}>
-              <td colSpan={4} style={{ textAlign: 'right' }}>TOTAL REALISASI SPJ:</td>
-              <td style={{ textAlign: 'right' }}>Rp 1.900.000</td>
-            </tr>
-          </tbody>
-        </table>
-
+        <p>Realisasi biaya dan distribusi paket belum dicatat pada rekap ini.</p>
         <div className="spj-sign-row-print">
           <div className="spj-sign-box-print">
             <div>Mengetahui,</div>
-            <div style={{ fontWeight: 'bold' }}>Ketua RW 07 Cipondoh Indah</div>
+            <div style={{ fontWeight: 'bold' }}>Ketua RW {posyandu?.rw}</div>
             <div className="spj-sign-space-print"></div>
-            <div style={{ fontWeight: 'bold', textDecoration: 'underline' }}>( H. Ahmad Subarjo )</div>
+            <div style={{ fontWeight: 'bold', textDecoration: 'underline' }}>( ____________________ )</div>
           </div>
 
           <div className="spj-sign-box-print">
             <div>Tangerang, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-            <div style={{ fontWeight: 'bold' }}>Ketua Posyandu {posyandu?.name || 'Kasih Ibu RW 07'}</div>
+            <div style={{ fontWeight: 'bold' }}>Ketua Posyandu {posyandu?.name || 'Belum diisi'}</div>
             <div className="spj-sign-space-print"></div>
             <div style={{ fontWeight: 'bold', textDecoration: 'underline' }}>
-              ( {posyandu?.leader_name || 'Astree Susanti'} )
+              ( {posyandu?.leader_name || 'Belum diisi'} )
             </div>
             <div style={{ fontSize: '8pt', color: '#64748b' }}>SK: 411.2/04/Kel-CI/2026</div>
           </div>

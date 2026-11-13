@@ -755,11 +755,55 @@ a.secondary-button {
 }
 
 @media (min-width: 1200px) {
-  .kader-pwa-shell .kader-form-compact-list,
   .kader-pwa-shell .place-kader-list {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 14px !important;
   }
 }
+
+/* Responsiveness Form Fill Page */
+.kader-form-container {
+  width: 100% !important;
+  max-width: 860px !important;
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1rem !important;
+}
+
+.kader-form-container .form-panel {
+  box-sizing: border-box !important;
+  width: 100% !important;
+}
+
+@media (max-width: 767px) {
+  .kader-form-container {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .kader-form-container {
+    max-width: 740px !important;
+    padding: 0 8px !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .kader-form-container {
+    max-width: 920px !important;
+    padding: 0 16px !important;
+  }
+}
+
+@media (min-width: 1366px) {
+  .kader-form-container {
+    max-width: 1040px !important;
+    padding: 0 24px !important;
+  }
+}
+
 
 

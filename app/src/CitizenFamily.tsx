@@ -1,13 +1,18 @@
+import {useIdentityOptions} from './identity-options';
 import {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
 import {
   ArrowLeft, Baby, Check, CheckCircle2, ChevronRight, Copy, ExternalLink,
-  Heart, Home, Info, Plus, QrCode, ShieldCheck, Sparkles, User, UserPlus, Users, X
+  Heart, Home, Info, Plus, QrCode, ShieldCheck, Sparkles, User, UserPlus, Users, X,
+  Activity, TrendingUp, Calendar, AlertTriangle
 } from 'lucide-react';
 import './CitizenFamily.css';
 
+type FamilyRequest = {id:string;kind:"code"|"invite";email:string;head_name:string;status:string;can_decide:boolean};
+
 type Household = {
+  is_owner: boolean;
   id: string;
   kk_number: string;
   household_code: string;
@@ -58,14 +63,20 @@ type Props = {
 };
 
 export function CitizenFamily({session, client, friendlyError}: Props) {
+  const options = useIdentityOptions(client);
   const [loading, setLoading] = useState(true);
   const [household, setHousehold] = useState<Household | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [requests,setRequests] = useState<FamilyRequest[]>([]);
+  const [inviteEmail,setInviteEmail] = useState('');
   const [copied, setCopied] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showHouseModal, setShowHouseModal] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [selectedQrMember, setSelectedQrMember] = useState<Member | null>(null);
+  const [selectedGrowthMember, setSelectedGrowthMember] = useState<Member | null>(null);
+  const [growthSummary, setGrowthSummary] = useState<any | null>(null);
+  const [growthLoading, setGrowthLoading] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -75,10 +86,11 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
   const [headName, setHeadName] = useState('');
   const [headNik, setHeadNik] = useState('');
   const [addressStreet, setAddressStreet] = useState('');
-  const [rt, setRt] = useState('08');
-  const [rw, setRw] = useState('07');
-  const [subdistrict, setSubdistrict] = useState('Cipondoh Indah');
-  const [district, setDistrict] = useState('Cipondoh');
+  const [rt, setRt] = useState('');
+  const [rw, setRw] = useState('');
+  const [subdistrict, setSubdistrict] = useState('');
+  const [city,setCity] = useState('');
+  const [district, setDistrict] = useState('');
   const [landmark, setLandmark] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [joinCode, setJoinCode] = useState('');
@@ -86,10 +98,10 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
   // Form states - Member
   const [memberNik, setMemberNik] = useState('');
   const [memberName, setMemberName] = useState('');
-  const [memberRelation, setMemberRelation] = useState('anak');
-  const [memberGender, setMemberGender] = useState<'L' | 'P'>('L');
-  const [memberBirthDate, setMemberBirthDate] = useState('2024-06-15');
-  const [memberBlood, setMemberBlood] = useState('tidak_tahu');
+  const [memberRelation, setMemberRelation] = useState('');
+  const [memberGender, setMemberGender] = useState<string>('');
+  const [memberBirthDate, setMemberBirthDate] = useState('');
+  const [memberBlood, setMemberBlood] = useState('');
   const [memberBpjs, setMemberBpjs] = useState('');
   const [memberPregnant, setMemberPregnant] = useState(false);
 
@@ -99,6 +111,9 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
     try {
       const {data, error} = await client.rpc('get_my_household');
       if (error) throw error;
+      const inbox = await client.rpc('family_requests');
+      if (inbox.error) throw inbox.error;
+      setRequests(inbox.data ?? []);
       if (data && data.has_household) {
         setHousehold(data.household);
         setMembers(data.members || []);
@@ -107,10 +122,11 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
         setHeadName(data.household.head_name || '');
         setHeadNik(data.household.head_nik || '');
         setAddressStreet(data.household.address_street || '');
-        setRt(data.household.rt || '08');
-        setRw(data.household.rw || '07');
-        setSubdistrict(data.household.subdistrict || 'Cipondoh Indah');
-        setDistrict(data.household.district || 'Cipondoh');
+        setRt(data.household.rt || '');
+        setRw(data.household.rw || '');
+        setSubdistrict(data.household.subdistrict || '');
+        setCity(data.household.city || '');
+        setDistrict(data.household.district || '');
         setLandmark(data.household.house_landmark || '');
         setContactPhone(data.household.contact_phone || '');
       } else {
@@ -118,7 +134,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
         setMembers([]);
       }
     } catch (err) {
-      console.error(err);
+      setMessage(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -149,24 +165,44 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
     }
   };
 
+  const openGrowthSummaryModal = async (member: Member) => {
+    setSelectedGrowthMember(member);
+    setGrowthLoading(true);
+    setGrowthSummary(null);
+    try {
+      if (client) {
+        const { data, error } = await client.rpc('rpc_get_child_growth_summary', {
+          p_member_id: member.id
+        });
+        if (error) throw error;
+        setGrowthSummary(data);
+      }
+    } catch (err) {
+      console.error('Gagal mengambil ringkasan pertumbuhan:', err);
+    } finally {
+      setGrowthLoading(false);
+    }
+  };
+
   const handleSaveHouse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!client) return;
     setBusy(true);
     setMessage('');
     try {
-      const {data, error} = await client.rpc('save_household', {
+      const {data, error} = await client.rpc('save_household_address', {
         p_kk_number: kkNumber.trim(),
         p_head_name: headName.trim(),
         p_head_nik: headNik.trim(),
         p_address_street: addressStreet.trim(),
+        p_city: city.trim(),
         p_rt: rt.trim(),
         p_rw: rw.trim(),
         p_subdistrict: subdistrict.trim(),
         p_district: district.trim(),
         p_house_landmark: landmark.trim(),
         p_contact_phone: contactPhone.trim(),
-        p_posyandu_id: null
+        p_posyandu_id: household?.posyandu?.id ?? null
       });
       if (error) throw error;
       setShowHouseModal(false);
@@ -185,12 +221,12 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
     setBusy(true);
     setMessage('');
     try {
-      const {data, error} = await client.rpc('join_household_by_code', {
+      const {error} = await client.rpc('join_household_by_code', {
         p_code: joinCode.trim()
       });
       if (error) throw error;
       setShowJoinModal(false);
-      setMessage(`Berhasil terhubung ke Rumah ${data.head_name}!`);
+      setMessage('Permintaan dikirim. Menunggu persetujuan kepala keluarga.');
       await fetchHousehold();
     } catch (err) {
       setMessage(friendlyError(err));
@@ -198,6 +234,35 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
       setBusy(false);
     }
   };
+
+  async function invite(event: React.FormEvent) {
+    event.preventDefault();
+    if (!client) return;
+    setBusy(true);
+    try {
+      const {data} = await client.auth.getSession();
+      if (!data.session) throw new Error('Masuk kembali untuk mengundang anggota.');
+      const res = await fetch('/api/family-invite',{method:'POST',
+        headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
+        body:JSON.stringify({email:inviteEmail})});
+      const result = await res.json();
+      setMessage(result.message);
+      if (res.ok) setInviteEmail('');
+      await fetchHousehold();
+    } catch(err) {setMessage(friendlyError(err));}
+    finally {setBusy(false);}
+  }
+  async function decide(id:string,accept:boolean) {
+    if (!client) return;
+    setBusy(true);
+    try {
+      const {error}=await client.rpc('decide_household_request',{p_id:id,p_accept:accept});
+      if (error) throw error;
+      setMessage(accept?'Keanggotaan disetujui.':'Permintaan ditolak.');
+      await fetchHousehold();
+    } catch(err) {setMessage(friendlyError(err));}
+    finally {setBusy(false);}
+  }
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,7 +277,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
         p_relationship: memberRelation,
         p_gender: memberGender,
         p_birth_date: memberBirthDate,
-        p_blood_type: memberBlood,
+        p_blood_type: memberBlood || null,
         p_bpjs_number: memberBpjs.trim() || null,
         p_is_pregnant: memberPregnant,
         p_is_disability: false
@@ -222,7 +287,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
       // Reset form
       setMemberNik('');
       setMemberName('');
-      setMemberRelation('anak');
+      setMemberRelation(''); setMemberBirthDate(''); setMemberGender(''); setMemberBlood('');
       setMemberBpjs('');
       setMemberPregnant(false);
       setMessage('Anggota keluarga berhasil didaftarkan!');
@@ -277,7 +342,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
         <div className="family-header-content">
           <span className="family-kicker">KARTU KELUARGA &amp; RUMAH</span>
           <h1>Profil Keluarga &amp; QR Warga</h1>
-          <p>Satu akun untuk seluruh anggota rumah. Tunjukkan QR saat Posyandu tanpa antre Meja 1 manual.</p>
+          <p>Kelola rumah dan anggota keluarga Anda.</p>
         </div>
       </header>
 
@@ -291,6 +356,17 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
         </div>
       ) : null}
 
+      {household?.is_owner && <form className="family-card family-consent" onSubmit={invite}>
+        <label>Undang anggota melalui email<input required type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} /></label>
+        <button className="family-btn-primary" disabled={busy}>Kirim undangan</button>
+      </form>}
+      {!!requests.length && <section className="family-card family-consent"><h2>Undangan dan permintaan</h2>
+        {requests.map(r=><div className="family-request" key={r.id}>
+          <strong>{r.kind==='invite'?'Undangan keluarga':'Permintaan bergabung'} · {r.head_name}</strong>
+          <span>{r.email} · {r.status==='accepted'?'Disetujui':r.status==='declined'?'Ditolak':'Menunggu jawaban'}</span>
+          {r.can_decide && <div><button className="family-btn-primary" disabled={busy} onClick={()=>void decide(r.id,true)}>Setujui</button>
+            <button className="family-btn-secondary" disabled={busy} onClick={()=>void decide(r.id,false)}>Tolak</button></div>}
+        </div>)}</section>}
       {!household ? (
         /* Empty State: Haven't created household yet */
         <div className="family-empty-card">
@@ -323,9 +399,9 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                 <h2>{household.head_name}</h2>
                 <p className="house-kk-number">No. KK: <strong>{household.kk_number || '–'}</strong></p>
               </div>
-              <button type="button" className="house-edit-btn" onClick={() => setShowHouseModal(true)}>
+              {household.is_owner && <button type="button" className="house-edit-btn" onClick={() => setShowHouseModal(true)}>
                 Ubah Alamat
-              </button>
+              </button>}
             </div>
 
             <div className="house-detail-list">
@@ -362,7 +438,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                   <Sparkles size={14} /> Kode Sinkronisasi Rumah
                 </span>
                 <span className="sync-code">{household.household_code}</span>
-                <p>Bagikan kode ini kepada istri/suami/anak yang download DaraBaru agar langsung bergabung ke rumah ini.</p>
+                <p>Bagikan kode ini kepada anggota keluarga. Kepala keluarga akan menerima permintaan bergabung.</p>
               </div>
               <button
                 type="button"
@@ -375,11 +451,11 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
             </div>
 
             {/* Posyandu Domisili */}
-            <div className="house-posyandu-info">
+            {household.posyandu && <div className="house-posyandu-info">
               <span className="posyandu-label">Posyandu Binaan Wilayah</span>
-              <strong>{household.posyandu?.name || 'Posyandu Kasih Ibu RW 07'}</strong>
-              <p>Jadwal Buka: {household.posyandu?.operational_schedule || 'Setiap Selasa Minggu Kedua'}</p>
-            </div>
+              <strong>{household.posyandu.name}</strong>
+              {household.posyandu.operational_schedule && <p>Jadwal buka: {household.posyandu.operational_schedule}</p>}
+            </div>}
           </section>
 
           {/* Members List Section */}
@@ -389,9 +465,9 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                 <h2>Anggota Keluarga ({members.length})</h2>
                 <p>Ketuk anggota untuk menampilkan QR Warga Posyandu.</p>
               </div>
-              <button type="button" className="family-btn-primary add-member-btn" onClick={() => setShowMemberModal(true)}>
+              {household.is_owner && <button type="button" className="family-btn-primary add-member-btn" onClick={() => setShowMemberModal(true)}>
                 <UserPlus size={16} /> Tambah Anggota
-              </button>
+              </button>}
             </div>
 
             <div className="members-stack">
@@ -424,15 +500,28 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                       ) : null}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="member-qr-btn"
-                    onClick={() => void openQrModal(member)}
-                    title="Tampilkan QR Posyandu"
-                  >
-                    <QrCode size={18} />
-                    <span>QR Warga</span>
-                  </button>
+                  <div className="member-actions-row">
+                    {member.relationship === 'anak' ? (
+                      <button
+                        type="button"
+                        className="member-growth-btn"
+                        onClick={() => void openGrowthSummaryModal(member)}
+                        title="Lihat Hasil & Kesimpulan Timbangan Posyandu"
+                      >
+                        <Activity size={16} />
+                        <span>KMS & Gizi</span>
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="member-qr-btn"
+                      onClick={() => void openQrModal(member)}
+                      title="Tampilkan QR Posyandu"
+                    >
+                      <QrCode size={18} />
+                      <span>QR Warga</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -549,6 +638,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                   <input type="text" required value={district} onChange={(e) => setDistrict(e.target.value)} />
                 </label>
               </div>
+              <label>Kota / kabupaten<input required value={city} onChange={e=>setCity(e.target.value)} /></label>
               <label>
                 Patokan Rumah (Landmark)
                 <input
@@ -594,7 +684,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
             </div>
             <form onSubmit={handleJoinHouse} className="family-form">
               <label>
-                Kode Rumah (Contoh: HOUSE-CIPONDOH07)
+                Kode rumah dari kepala keluarga
                 <input
                   type="text"
                   required
@@ -609,7 +699,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                   Batal
                 </button>
                 <button type="submit" className="family-btn-primary" disabled={busy || !joinCode}>
-                  {busy ? 'Menghubungkan…' : 'Hubungkan Akun ke Rumah'}
+                  {busy ? 'Mengirim…' : 'Minta bergabung'}
                 </button>
               </div>
             </form>
@@ -654,28 +744,25 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                 </label>
                 <label>
                   Hubungan dalam Keluarga
-                  <select
+                  <select required
                     value={memberRelation}
                     onChange={(e) => setMemberRelation(e.target.value)}
                   >
-                    <option value="anak">Anak (Balita / Remaja)</option>
-                    <option value="istri">Istri</option>
-                    <option value="suami">Suami</option>
-                    <option value="orang_tua">Orang Tua / Lansia</option>
-                    <option value="famili_lain">Famili Lain</option>
-                  </select>
+                    <option value="">Pilih</option>
+                  {options.filter(o=>o.category==="relation").map(o=><option key={o.code} value={o.code}>{o.label}</option>)}
+                </select>
                 </label>
               </div>
               <div className="form-two-col">
                 <label>
                   Jenis Kelamin
-                  <select
+                  <select required
                     value={memberGender}
                     onChange={(e) => setMemberGender(e.target.value as 'L' | 'P')}
                   >
-                    <option value="L">Laki-laki (L)</option>
-                    <option value="P">Perempuan (P)</option>
-                  </select>
+                    <option value="">Pilih</option>
+                  {options.filter(o=>o.category==="gender").map(o=><option key={o.code} value={o.code}>{o.label}</option>)}
+                </select>
                 </label>
                 <label>
                   Tanggal Lahir
@@ -691,12 +778,9 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                 <label>
                   Golongan Darah
                   <select value={memberBlood} onChange={(e) => setMemberBlood(e.target.value)}>
-                    <option value="tidak_tahu">Tidak Tahu</option>
-                    <option value="A">A</option>
-                    <option value="B">B</option>
-                    <option value="AB">AB</option>
-                    <option value="O">O</option>
-                  </select>
+                    <option value="">Pilih</option>
+                  {options.filter(o=>o.category==="blood").map(o=><option key={o.code} value={o.code}>{o.label}</option>)}
+                </select>
                 </label>
                 <label>
                   Nomor BPJS / KIS (Opsional)
@@ -730,6 +814,145 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
           </div>
         </div>
       ) : null}
+
+      {/* MODAL 5: KESIMPULAN & RINGKASAN KMS BALITA (DARI INPUT POSYANDU) */}
+      {selectedGrowthMember ? (
+        <div className="family-modal-overlay" onClick={() => setSelectedGrowthMember(null)}>
+          <div className="family-modal-content growth-modal" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="modal-close" onClick={() => setSelectedGrowthMember(null)}>
+              <X size={20} />
+            </button>
+            <div className="growth-modal-head">
+              <span className="badge-kms">
+                <Baby size={14} /> BUKU KIA &amp; KMS DIGITAL
+              </span>
+              <h2>{selectedGrowthMember.full_name}</h2>
+              <p>Ringkasan pemeriksaan berkala dari Kader Posyandu</p>
+            </div>
+
+            {growthLoading ? (
+              <div className="family-loading" style={{ padding: '2rem' }}>
+                <div className="family-spinner" />
+                <p>Memuat rekam pertumbuhan balita…</p>
+              </div>
+            ) : growthSummary && growthSummary.has_records && growthSummary.latest_summary ? (
+              <div className="growth-summary-content">
+                {/* 1. Status Banner Kesimpulan */}
+                <div className={`growth-status-banner ${
+                  growthSummary.latest_summary.growth_status === 'NORMAL'
+                    ? 'status-green'
+                    : growthSummary.latest_summary.growth_status === 'UNDERWEIGHT'
+                    ? 'status-yellow'
+                    : 'status-red'
+                }`}>
+                  <div className="banner-top-row">
+                    {growthSummary.latest_summary.growth_status === 'NORMAL' ? (
+                      <>
+                        <CheckCircle2 size={22} />
+                        <span>Status Gizi Normal &amp; Sehat</span>
+                      </>
+                    ) : growthSummary.latest_summary.growth_status === 'RISK_STUNTING' ? (
+                      <>
+                        <AlertTriangle size={22} />
+                        <span>Risiko Stunting (Tinggi di Bawah Kurva)</span>
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle size={22} />
+                        <span>Perhatian Khusus Posyandu ({growthSummary.latest_summary.growth_status})</span>
+                      </>
+                    )}
+                  </div>
+                  <p className="banner-desc">
+                    {growthSummary.latest_summary.growth_status === 'NORMAL'
+                      ? 'Pertumbuhan berat dan tinggi badan berada di garis hijau standar WHO. Pertahankan pola makan bergizi seimbang.'
+                      : 'Hasil pengukuran berada di bawah rata-rata kurva acuan. Disarankan konsultasi dengan bidan desa/Puskesmas dan konsumsi makanan kaya protein hewani.'}
+                  </p>
+                  <div className="banner-date">
+                    <Calendar size={13} />
+                    <span>Ditimbang pada: {growthSummary.latest_summary.date} (Usia {growthSummary.latest_summary.age_months} Bulan)</span>
+                  </div>
+                </div>
+
+                {/* 2. Grid Timbangan Terakhir */}
+                <div className="growth-metrics-grid">
+                  <div className="metric-box">
+                    <span className="metric-title">Berat Badan</span>
+                    <span className="metric-val">{growthSummary.latest_summary.weight_kg}</span>
+                    <span className="metric-unit">kg</span>
+                    <div className="metric-sub">BB/U (WAZ: {growthSummary.latest_summary.waz_score})</div>
+                  </div>
+                  <div className="metric-box">
+                    <span className="metric-title">Tinggi Badan</span>
+                    <span className="metric-val">{growthSummary.latest_summary.height_cm}</span>
+                    <span className="metric-unit">cm</span>
+                    <div className="metric-sub">TB/U (HAZ: {growthSummary.latest_summary.haz_score})</div>
+                  </div>
+                  <div className="metric-box">
+                    <span className="metric-title">Lingkar Lengan</span>
+                    <span className="metric-val">{growthSummary.latest_summary.arm_circ_cm || '-'}</span>
+                    <span className="metric-unit">cm</span>
+                    <div className="metric-sub">LiLA Normal &gt; 11.5 cm</div>
+                  </div>
+                </div>
+
+                {/* 3. Vitamin A, PMT, dan Imunisasi */}
+                <div className="growth-interventions-row">
+                  {growthSummary.latest_summary.vitamin_a ? (
+                    <span className="intervention-pill">
+                      <Check size={14} /> Vitamin A Diberikan
+                    </span>
+                  ) : null}
+                  {growthSummary.latest_summary.pmt ? (
+                    <span className="intervention-pill">
+                      <Check size={14} /> PMT / Makanan Tambahan
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* 4. Catatan dari Meja Kader */}
+                {growthSummary.latest_summary.notes ? (
+                  <div className="kader-notes-box">
+                    <div className="kader-notes-title">
+                      <Activity size={14} /> Catatan &amp; Saran Kader Posyandu
+                    </div>
+                    <p>"{growthSummary.latest_summary.notes}"</p>
+                  </div>
+                ) : null}
+
+                {/* 5. Riwayat Kunjungan Posyandu */}
+                {growthSummary.history && growthSummary.history.length > 0 ? (
+                  <div className="growth-history-section">
+                    <h3>Riwayat Penimbangan ({growthSummary.total_checkups}x Hadir)</h3>
+                    <div className="growth-history-list">
+                      {growthSummary.history.map((hist: any, idx: number) => (
+                        <div key={idx} className="history-item">
+                          <span className="history-date">{hist.measurement_date} ({hist.age_in_months} bln)</span>
+                          <span className="history-stats">
+                            BB: <strong>{hist.weight_kg} kg</strong> · TB: <strong>{hist.height_cm} cm</strong>
+                          </span>
+                          <span className={`history-badge ${hist.growth_status === 'NORMAL' ? 'normal' : 'risk'}`}>
+                            {hist.growth_status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="growth-empty-state">
+                <Activity size={40} />
+                <p>Belum ada data penimbangan untuk anak ini.</p>
+                <p style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: '#94a3b8' }}>
+                  Kader Posyandu akan menginput hasil saat sesi penimbangan bulanan.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+
     </div>
   );
 }

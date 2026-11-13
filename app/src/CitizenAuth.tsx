@@ -34,7 +34,8 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
 
   const requestedForm = searchParams.get('lanjut') ?? '';
   const returnToForm = /^\/formulir(?:\/[a-zA-Z0-9_-]+)?(?:\?[^#]*)?$/.test(requestedForm);
-  if (session) return <Navigate to={isKader ? (returnToForm ? requestedForm : '/') : '/warga'} replace/>;
+  if (searchParams.get('mode') === 'pulihkan') return <PasswordRecovery session={session} client={client} friendlyError={friendlyError}/>;
+  if (session) return <Navigate to={isKader ? (returnToForm ? requestedForm : '/') : (searchParams.get('lanjut')==='/warga/qr'?'/warga/qr':'/warga')} replace/>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,75 +102,144 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
       <div className="citizen-auth-shade"/>
       <div className="citizen-auth-hero-content">
         <div className="citizen-auth-top">
-          {isKader ? <a className="citizen-auth-brand" href="https://warga.darabaru.online/warga" aria-label="DaraBaru, beranda"><img src="/assets/symbol.png" width="160" height="120" alt=""/><span>DaraBaru</span></a> : <Link className="citizen-auth-brand" to="/warga" aria-label="DaraBaru, beranda"><img src="/assets/symbol.png" width="160" height="120" alt=""/><span>DaraBaru</span></Link>}
-          {isKader ? <span className="citizen-auth-portal-name">PORTAL KADER</span> : <Link className="citizen-auth-back" to="/warga"><ArrowLeft size={17}/> Beranda</Link>}
+          <div className="citizen-auth-brand" aria-label="DaraBaru">
+            <img src="/assets/symbol.png" width="160" height="120" alt="Logo DaraBaru"/>
+            <span>DaraBaru</span>
+          </div>
+          <span className="citizen-auth-portal-name">{isKader ? 'PORTAL KADER' : 'PORTAL WARGA'}</span>
         </div>
         <div className="citizen-auth-intro">
-          <span>{isKader ? 'PENDAMPINGAN WARGA' : 'LAYANAN WARGA'}</span>
-          <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : mode === 'login' ? 'Selamat datang kembali' : mode === 'verify' ? 'Periksa email Anda' : 'Mulai bersama DaraBaru'}</h1>
-          <p>{isKader ? 'Masuk untuk melihat tugas kunjungan dan formulir Posyandu Anda.' : mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : mode === 'verify' ? 'Masukkan kode untuk mengaktifkan akun warga.' : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.'}</p>
+          <span>{isKader ? 'PORTAL KADER LAPANGAN' : 'LAYANAN WARGA'}</span>
+          <div key={mode} className="citizen-auth-intro-animated">
+            <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : mode === 'login' ? 'Selamat datang kembali' : mode === 'verify' ? 'Periksa email Anda' : 'Mulai bersama DaraBaru'}</h1>
+            <p>{isKader
+              ? 'Masuk untuk mencatat kunjungan ILP, memverifikasi warga, dan mengisi formulir posyandu.'
+              : (mode === 'login'
+                ? 'Masuk untuk melanjutkan layanan warga Anda.'
+                : mode === 'verify'
+                ? 'Masukkan kode untuk mengaktifkan akun warga.'
+                : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.')
+            }</p>
+          </div>
         </div>
       </div>
     </header>
 
     <section className="citizen-auth-sheet" aria-label={mode === 'login' ? 'Formulir masuk' : mode === 'verify' ? 'Verifikasi email' : 'Formulir daftar akun'}>
-      {!isKader && signupsEnabled ? <div className="citizen-auth-modes" role="group" aria-label="Pilih akses akun">
-        <button type="button" className={mode === 'login' ? 'selected' : ''} aria-pressed={mode === 'login'} onClick={() => changeMode('login')}>Masuk</button>
-        <button type="button" className={mode !== 'login' ? 'selected' : ''} aria-pressed={mode !== 'login'} onClick={() => changeMode('signup')}>Buat akun</button>
-      </div> : null}
-
-      <div className="citizen-auth-sheet-heading">
-        <h2>{isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk ke akun Anda' : mode === 'verify' ? 'Verifikasi email Anda' : 'Daftar akun Warga'}</h2>
-        <p>{isKader ? 'Gunakan email yang sudah diangkat menjadi Kader oleh Ketua Posyandu atau Admin DaraBaru.' : mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : mode === 'verify' ? <>Kode enam digit telah dikirim ke <strong>{otpEmail}</strong> dari noreply@darabaru.online.</> : 'Isi data dasar berikut. Identitas lengkap dapat dilengkapi setelah akun aktif.'}</p>
-      </div>
-
-      {mode === 'signup' ? (
-        <div style={{
-          background: '#eff6ff',
-          border: '1px solid #bfdbfe',
-          borderRadius: '14px',
-          padding: '10px 12px',
-          marginBottom: '1rem',
-          fontSize: '0.82rem',
-          color: '#1e3a8a',
-          display: 'flex',
-          gap: '8px',
-          alignItems: 'flex-start',
-          lineHeight: 1.45
-        }}>
-          <Info size={18} style={{flexShrink: 0, marginTop: '2px', color: '#2563eb'}}/>
-          <div>
-            <strong>Info Calon Kader Posyandu:</strong> Daftar sebagai <strong>Warga</strong> terlebih dahulu, lalu lengkapi <em>Pendaftaran Warga</em> &amp; <em>Kartu Keluarga</em> di <strong>warga.darabaru.online</strong>. Setelah identitas lengkap, Ketua Posyandu atau Admin DaraBaru akan mengangkat email Anda sebagai Kader.
-          </div>
+      {!isKader && signupsEnabled && mode !== 'verify' ? (
+        <div className={`citizen-auth-modes mode-${mode === 'signup' ? 'signup' : 'login'}`} role="group" aria-label="Pilih akses akun">
+          <div className="citizen-auth-modes-glider" aria-hidden="true" />
+          <button type="button" className={mode === 'login' ? 'selected' : ''} aria-pressed={mode === 'login'} onClick={() => changeMode('login')}>Masuk</button>
+          <button type="button" className={mode === 'signup' ? 'selected' : ''} aria-pressed={mode === 'signup'} onClick={() => changeMode('signup')}>Buat akun</button>
         </div>
       ) : null}
 
+      {mode === 'verify' ? (
+        <div className="citizen-auth-verify-nav">
+          <button type="button" onClick={() => { setMode('signup'); setMessage(''); setOtp(''); }} className="citizen-auth-back-action">
+            <ArrowLeft size={16}/> Ubah email atau kembali
+          </button>
+        </div>
+      ) : null}
+
+      <div key={mode} className="citizen-auth-sheet-heading citizen-auth-sheet-animated">
+        <h2>{isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk ke akun Anda' : mode === 'verify' ? 'Verifikasi email Anda' : 'Daftar akun Warga'}</h2>
+        <p>{isKader
+          ? 'Gunakan email dan kata sandi akun kader aktif Anda.'
+          : (mode === 'login'
+            ? 'Gunakan email dan kata sandi yang Anda daftarkan.'
+            : mode === 'verify'
+            ? <>Kode 6 digit telah dikirim ke <strong>{otpEmail || email}</strong>.</>
+            : 'Isi data dasar berikut. Identitas lengkap dapat dilengkapi setelah akun aktif.')
+        }</p>
+      </div>
+
       <form className="citizen-auth-form" onSubmit={submit}>
-        {mode === 'verify' ? <>
-          <label htmlFor="citizen-otp">Kode verifikasi email</label>
-          <input id="citizen-otp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required placeholder="6 digit kode OTP" value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}/>
-        </> : null}
-        {mode === 'signup' ? <>
-          <label htmlFor="citizen-name">Nama lengkap (sesuai KTP)</label>
-          <input id="citizen-name" required minLength={2} maxLength={120} autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)}/>
-        </> : null}
+        {mode === 'verify' ? (
+          <div key="field-verify" className="citizen-auth-field-animated citizen-auth-otp-box">
+            <label htmlFor="citizen-otp">Kode verifikasi (6 angka)</label>
+            <input
+              id="citizen-otp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              autoFocus
+              required
+              placeholder="· · · · · ·"
+              value={otp}
+              onChange={event => {
+                const cleaned = event.target.value.replace(/\D/g, '').slice(0, 6);
+                setOtp(cleaned);
+              }}
+            />
+            <span className="citizen-auth-otp-subtext">Ketik 6 digit angka dari kotak masuk atau spam email Anda</span>
+          </div>
+        ) : null}
+        {mode === 'signup' ? (
+          <div key="field-signup-name" className="citizen-auth-field-animated">
+            <label htmlFor="citizen-name">Nama lengkap (sesuai KTP)</label>
+            <input id="citizen-name" required minLength={2} maxLength={120} autoComplete="name" placeholder="Nama sesuai KTP" value={displayName} onChange={event => setDisplayName(event.target.value)}/>
+          </div>
+        ) : null}
         {mode !== 'verify' ? <>
           <label htmlFor="citizen-email">Email</label>
           <input id="citizen-email" type="email" inputMode="email" autoComplete="email" required placeholder="nama@email.com" value={email} onChange={event => setEmail(event.target.value)}/>
           <label htmlFor="citizen-password">Kata sandi</label>
           <div className="citizen-auth-password">
-            <input id="citizen-password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={10} required placeholder={mode === 'login' ? 'Masukkan kata sandi' : 'Minimal 10 karakter'} value={password} onChange={event => setPassword(event.target.value)}/>
+            <input id="citizen-password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'signup' ? 10 : undefined} required placeholder={mode === 'login' ? 'Masukkan kata sandi' : 'Minimal 10 karakter'} value={password} onChange={event => setPassword(event.target.value)}/>
             <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
           </div>
         </> : null}
         {message ? <p className="citizen-auth-message" role="status">{message}</p> : null}
-        <button className="citizen-auth-submit" type="submit" disabled={busy || !client || (mode === 'verify' && otp.length !== 6)}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : mode === 'verify' ? 'Verifikasi email' : 'Kirim OTP'} <ArrowRight size={18}/></button>
+        <button className="citizen-auth-submit" type="submit" disabled={busy || !client || (mode === 'verify' && otp.length !== 6)}>
+          <span key={mode} className="citizen-auth-btn-label">
+            {busy ? 'Memproses…' : isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk' : mode === 'verify' ? 'Verifikasi & Masuk' : 'Kirim OTP'} <ArrowRight size={18}/>
+          </span>
+        </button>
       </form>
 
+      {mode === 'login' && <p className="citizen-auth-resend"><Link to="/masuk?mode=pulihkan">Lupa kata sandi?</Link></p>}
       {mode === 'verify' ? <div className="citizen-auth-resend"><p>Belum menerima kode? Periksa juga folder spam.</p><button type="button" onClick={() => void resendOtp()} disabled={busy || resendSeconds > 0}>{resendSeconds > 0 ? `Kirim ulang dalam ${resendSeconds} detik` : 'Kirim ulang OTP'}</button></div> : null}
 
-      {isKader ? <div className="citizen-auth-kader-help"><strong>Belum punya akun kader?</strong><p>Daftar sebagai Warga terlebih dahulu. Setelah identitas lengkap, Ketua Posyandu atau Admin dapat mengangkat akun Anda menjadi Kader.</p><a href="https://warga.darabaru.online/masuk?mode=signup">Daftar di Portal Warga <ArrowRight size={16}/></a></div> : !signupsEnabled ? <p className="citizen-auth-unavailable">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p> : null}
+      {isKader ? <div className="citizen-auth-kader-help"><strong>Belum punya akun kader?</strong><p>Akun kader posyandu diangkat oleh Ketua Posyandu atau Kelurahan. Anda dapat mendaftarkan akun warga terlebih dahulu.</p><a href="https://warga.darabaru.online/masuk?mode=signup">Daftar Akun Warga <ArrowRight size={16}/></a></div> : !signupsEnabled ? <p className="citizen-auth-unavailable">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p> : null}
       <p className="citizen-auth-footnote">Dengan menggunakan layanan ini, Anda dapat membaca <Link to="/privasi">pemberitahuan privasi DaraBaru</Link>.</p>
     </section>
   </div>;
+}
+
+function PasswordRecovery({session,client,friendlyError}:Pick<Props,'session'|'client'|'friendlyError'>) {
+  const [email,setEmail]=useState('');
+  const [password,setPassword]=useState('');
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [done,setDone]=useState(false);
+  async function submit(e:FormEvent) {
+    e.preventDefault();
+    if (!client || busy) return;
+    setBusy(true); setMessage('');
+    try {
+      if (session) {
+        const {error}=await client.auth.updateUser({password});
+        if (error) throw error;
+        setPassword('');setDone(true);setMessage('Kata sandi berhasil diganti.');
+      } else {
+        const {error}=await client.auth.resetPasswordForEmail(email.trim(),{
+          redirectTo:window.location.origin+'/masuk?mode=pulihkan'
+        });
+        if (error) throw error;
+        setMessage('Jika email terdaftar, buka tautan pemulihan di kotak masuk atau folder spam.');
+      }
+    } catch(err) {setMessage(friendlyError(err));}
+    finally {setBusy(false);}
+  }
+  return <main className="citizen-auth"><section className="citizen-auth-sheet" style={{marginTop:'2rem'}}>
+    <h1>{session?'Ganti kata sandi':'Pulihkan akun'}</h1>
+    {!done && <form className="citizen-auth-form" onSubmit={submit}>
+      {session?<label>Kata sandi baru<input type="password" autoComplete="new-password" required minLength={12} placeholder="Minimal 12 karakter" value={password} onChange={e=>setPassword(e.target.value)}/></label>:
+      <label>Email terdaftar<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>}
+      <button className="citizen-auth-submit" disabled={!client||busy}>{busy?'Memproses…':session?'Simpan kata sandi':'Kirim tautan pemulihan'}</button>
+    </form>}
+    <p role="status">{message}</p><Link to="/masuk">{done?'Lanjut ke portal':'Kembali ke portal'}</Link>
+  </section></main>;
 }

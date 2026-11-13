@@ -72,7 +72,7 @@ export function KaderDashboard({
   }, []);
 
   // Dynamic Cadre Name & Wilayah
-  const displayName = session?.user?.user_metadata?.display_name || 'Russell';
+  const displayName = session?.user?.user_metadata?.display_name || 'Kader';
   const avatarUrl = session?.user?.user_metadata?.avatar_url ||
     (typeof window !== 'undefined' && session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null) ||
     '/assets/kader-portrait.png';
@@ -86,8 +86,8 @@ export function KaderDashboard({
   const monthName = months[today.getMonth()];
 
   const completedCount = tasks.filter(t => t.status === 'completed').length;
-  const assignedCount = tasks.length > 0 ? tasks.length : 12;
-  const verifiedCount = 248 + completedCount;
+  const assignedCount = tasks.length;
+  const verifiedCount = completedCount;
 
   return (
     <div className="kader-dash-root">
@@ -124,7 +124,7 @@ export function KaderDashboard({
 
             <div className="kader-hero-location">
               <MapPin size={12} style={{ flexShrink: 0 }} />
-              <span>Kel. Cipondoh Indah • Kec. Cipondoh</span>
+              <span>{Array.from(new Set(tasks.map(t=>t.area_code))).join(', ') || 'Wilayah mengikuti penugasan'}</span>
             </div>
 
             <p className="kader-hero-motto">
@@ -150,8 +150,7 @@ export function KaderDashboard({
             <Users size={16} />
           </div>
           <div className="kader-metric-number">{verifiedCount}</div>
-          <div className="kader-metric-label">Warga Terverifikasi</div>
-          <div className="kader-metric-trend">↑ 12%</div>
+          <div className="kader-metric-label">Kunjungan Selesai</div>
         </div>
 
         {/* Metric 2 */}
@@ -161,7 +160,6 @@ export function KaderDashboard({
           </div>
           <div className="kader-metric-number">{assignedCount}</div>
           <div className="kader-metric-label">Tugas Kunjungan</div>
-          <div className="kader-metric-trend">↑ 8%</div>
         </div>
 
         {/* Metric 3 */}
@@ -169,9 +167,8 @@ export function KaderDashboard({
           <div className="kader-metric-icon-wrap">
             <CheckCircle2 size={16} />
           </div>
-          <div className="kader-metric-number">98%</div>
+          <div className="kader-metric-number">{tasks.length ? Math.round(completedCount / tasks.length * 100)+'%' : '—'}</div>
           <div className="kader-metric-label">Tingkat Penyelesaian</div>
-          <div className="kader-metric-trend">↑ 2%</div>
         </div>
       </div>
 
@@ -221,172 +218,17 @@ export function KaderDashboard({
         </Link>
       </div>
 
-      {/* 4. SECTION: KUNJUNGAN HARI INI */}
-      <div className="kader-section">
-        <div className="kader-section-header">
-          <h2 className="kader-section-title">
-            <Calendar size={18} style={{ color: '#0b4ec8' }} />
-            <span>Kunjungan Hari Ini</span>
-          </h2>
-          <Link to="/posyandu" className="kader-section-link">
-            Lihat Semua <ChevronRight size={14} />
-          </Link>
-        </div>
-
-        <Link to="/posyandu" className="kader-agenda-card">
-          {/* Date Badge */}
-          <div className="kader-agenda-date-badge">
-            <span className="kader-agenda-date-day">{dayName}</span>
-            <span className="kader-agenda-date-num">{dateNum}</span>
-            <span className="kader-agenda-date-mon">{monthName}</span>
+      <section className="kader-section">
+        <h2 className="kader-section-title">Tugas kunjungan</h2>
+        {tasks.length===0 ? <p>Belum ada tugas kunjungan.</p> : tasks.map(task=><article className="kader-agenda-card" key={task.id}>
+          <div><strong>{task.full_name || 'Verifikasi warga'}</strong>
+            <p>{task.due_on} · {task.status==='completed'?'Selesai':'Ditugaskan'}</p>
+            {task.visit_address && <p>{task.visit_address}</p>}
           </div>
-
-          {/* Agenda Items */}
-          <div className="kader-agenda-items">
-            {/* Row 1 */}
-            <div className="kader-agenda-row">
-              <div className="kader-agenda-row-header">
-                <div className="kader-agenda-row-title">
-                  <div className="kader-agenda-dot" />
-                  <span>Posyandu Kasih Ibu RW 07</span>
-                </div>
-                <span className="kader-agenda-badge green">Terjadwal</span>
-              </div>
-              <div className="kader-agenda-meta">
-                <Users size={13} style={{ display: 'inline', verticalAlign: '-1px', marginRight: '4px', color: '#64748b' }} />
-                54 Sasaran Balita • 08.00 WIB
-              </div>
-            </div>
-
-            <div className="kader-agenda-divider" />
-
-            {/* Row 2 */}
-            <div className="kader-agenda-row">
-              <div className="kader-agenda-row-header">
-                <div className="kader-agenda-row-title">
-                  <div className="kader-agenda-dot" />
-                  <span>Verifikasi Keluarga Sejahtera</span>
-                </div>
-                <span className="kader-agenda-badge blue">Dalam Proses</span>
-              </div>
-              <div className="kader-agenda-meta">
-                <Users size={13} style={{ display: 'inline', verticalAlign: '-1px', marginRight: '4px', color: '#64748b' }} />
-                23 Warga • 10.30 WIB
-              </div>
-            </div>
-          </div>
-
-          <ChevronRight size={18} style={{ color: '#94a3b8', flexShrink: 0 }} />
-        </Link>
-      </div>
-
-      {/* 4B. SECTION: PETA WILAYAH & RUTE KUNJUNGAN (GOOGLE MAPS) */}
-      <div className="kader-section">
-        <div className="kader-section-header">
-          <h2 className="kader-section-title">
-            <MapPin size={18} style={{ color: '#0b4ec8' }} />
-            <span>Peta Rute Kunjungan Kader (RW 07)</span>
-          </h2>
-          <a
-            href="https://www.google.com/maps/dir/?api=1&destination=-6.185265,106.678120"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="kader-section-link"
-          >
-            Navigasi Rute <Navigation size={13} style={{ marginLeft: '2px' }} />
-          </a>
-        </div>
-
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          overflow: 'hidden',
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)'
-        }}>
-          <GoogleMapView
-            lat={-6.185265}
-            lng={106.678120}
-            zoom={16}
-            height={195}
-            title="Posyandu Kasih Ibu RW 07"
-            subtitle="Wilayah Tugas Kader RW 07 Cipondoh Indah"
-            interactive={true}
-            showDirectionsBtn={true}
-            photoUrl={posyanduPhoto}
-            markers={[
-              { lat: -6.1856, lng: 106.6784, title: 'RT 08 - Balita Ahmad', category: 'balita' },
-              { lat: -6.1848, lng: 106.6775, title: 'RT 05 - Ibu Siti (Bumil)', category: 'bumil' },
-              { lat: -6.1862, lng: 106.6790, title: 'RT 02 - Bpk. Subur (Lansia)', category: 'lansia' }
-            ]}
-          />
-          <div style={{
-            padding: '10px 14px',
-            background: '#f8fafc',
-            borderTop: '1px solid #f1f5f9',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            fontSize: '0.75rem',
-            color: '#64748b'
-          }}>
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444' }} /> Balai RW 07
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#3b82f6' }} /> 3 Titik Rumah Sasaran
-              </span>
-            </div>
-            <span style={{ fontWeight: 700, color: '#0b4ec8' }}>Kel. Cipondoh Indah</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 5. SECTION: PROGRAM UNGGULAN */}
-      <div className="kader-section">
-        <div className="kader-section-header">
-          <h2 className="kader-section-title">
-            <Star size={18} style={{ color: '#0b4ec8', fill: '#0b4ec8' }} />
-            <span>Program Unggulan</span>
-          </h2>
-          <Link to="/warga/program" className="kader-section-link">
-            Lihat Semua <ChevronRight size={14} />
-          </Link>
-        </div>
-
-        <div className="kader-program-banner">
-          <div className="kader-program-img-wrap">
-            <img
-              src="/assets/program-groceries.png"
-              alt="Sembako Murah"
-              className="kader-program-img"
-              onError={(e) => {
-                e.currentTarget.src = '/assets/delivery-clean.png';
-              }}
-            />
-          </div>
-
-          <div className="kader-program-content">
-            <h3 className="kader-program-title">Sembako Murah untuk Warga</h3>
-            <div className="kader-program-period">
-              <Calendar size={12} />
-              <span>Periode: 1 – 30 Nov 2026</span>
-            </div>
-            <Link to="/warga/program" className="kader-program-cta">
-              Ikut Program <ArrowRight size={12} />
-            </Link>
-          </div>
-        </div>
-
-        {/* Carousel Pagination Dots */}
-        <div className="kader-dots-row">
-          <div className="kader-dot active" />
-          <div className="kader-dot" />
-          <div className="kader-dot" />
-        </div>
-      </div>
-
+          {task.visit_address && <a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(task.visit_address)} target="_blank" rel="noopener noreferrer">Lihat alamat</a>}
+        </article>)}
+      </section>
+      <section className="kader-section"><Link className="kader-program-banner" to="/warga/program">Lihat katalog program</Link></section>
       {/* 6. SECTION: LAYANAN CEPAT (5 CAPSULE GRID BUTTONS) */}
       <div className="kader-section">
         <div className="kader-section-header">
@@ -404,7 +246,7 @@ export function KaderDashboard({
           >
             <div className="kader-quick-icon-wrap">
               <Megaphone size={19} />
-              <span className="kader-quick-badge-count">5</span>
+              
             </div>
             <span className="kader-quick-label">Pengaduan Warga</span>
           </Link>

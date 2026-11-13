@@ -1,0 +1,71 @@
+.form-library {box-sizing:border-box;width:100%;max-width:1000px;margin:auto;padding:20px 16px 90px;color:#142948}
+.form-library-head {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.form-library-head p,.form-library-tools a {display:flex;align-items:center;gap:7px}
+.form-library-head p {margin:0 0 4px;color:#48617f;font-size:.81rem;font-weight:600}
+.form-library h1 {font-size:1.65rem;letter-spacing:-.045em;margin:0}
+.form-options summary {cursor:pointer}
+.form-options > summary {color:#164983;padding:10px;border-radius:9px;background:#edf4ff;font-size:.81rem;font-weight:650}
+.form-options[open] {width:100%}
+.form-options > div {padding:12px;border:1px solid #d9e4f0;border-radius:10px}
+.form-options .unit-selector {display:grid;gap:4px;font-size:.83rem}
+.form-options select {font:inherit;padding:9px;border:1px solid #adbed1;border-radius:8px;width:100%}
+.form-library-tools {display:flex;gap:16px;margin:10px 0 16px}
+.form-library-tools a {min-height:36px;color:#124fa0;font-size:.84rem;font-weight:600}
+.form-library-tabs {display:flex;background:#eaf0f7;padding:4px;border-radius:12px}
+.form-library-tabs button {flex:1;border:0;background:transparent;color:#405572;border-radius:9px;min-height:40px;font:inherit;font-size:.87rem;font-weight:650;cursor:pointer}
+.form-library-tabs button[aria-pressed=true] {background:white;color:#094fa8;box-shadow:0 1px 4px #15385826}
+.form-library-tabs span {font-variant-numeric:tabular-nums;margin-left:4px}
+.form-library-search {display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #c9d7e6;border-radius:10px;background:white;margin:14px 0;color:#526d8a}
+.form-library-search:focus-within {outline:2px solid #366db0}
+.form-library-search input {padding:11px 0;width:100%;min-width:0;font:inherit;font-size:1rem;border:0;outline:0;background:transparent}
+.form-library .kader-form-compact-list {display:grid;gap:0;background:white;border:1px solid #dae4ee;border-radius:12px;overflow:hidden}
+.form-library .kader-form-item-card {box-shadow:none;margin:0;border:0;border-bottom:1px solid #e4eaf2;border-radius:0;padding:14px 12px}
+.form-library .kader-form-item-card:last-child {border-bottom:0}
+.form-library .kader-form-info {min-width:0}
+.form-library .kader-form-agency-tag {color:#48617f}
+
+.form-library .form-library-head {padding-bottom:18px;display:grid;grid-template-columns:minmax(0,1fr) auto}
+.form-library-tabs {margin-bottom:16px}
+.form-library-tools {padding-top:12px;border-top:1px solid #dbe4ed;margin-top:20px}
+.unit-options-trigger,.unit-options-sheet header button {border:1px solid #cbd9ec;background:white;color:#174986;border-radius:10px;min-height:42px;padding:0 12px;font-weight:650;cursor:pointer}
+.unit-options-sheet {box-sizing:border-box;width:min(460px,calc(100% - 24px));position:fixed;inset:0;max-height:calc(100dvh - 40px);margin:auto;padding:0;color:#152d4b;border:0;border-radius:18px;box-shadow:0 16px 50px #122f5326;overflow:hidden}
+.unit-options-sheet[open] {display:flex;flex-direction:column}
+.unit-options-body {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 18px 18px}
+html:has(.unit-options-sheet[open]) {overflow:hidden}
+.unit-options-sheet::backdrop {background:#10274866}
+.unit-options-sheet header {display:flex;align-items:center;justify-content:space-between;flex:none;padding:14px 18px;border-bottom:1px solid #dde5ef}
+.unit-options-sheet h2 {font-size:1.2rem;margin:0}
+.unit-options-sheet .unit-selector {display:grid;gap:6px;margin-bottom:16px}
+.unit-options-sheet select {font:inherit;padding:10px;max-width:100%;border:1px solid #c6d5e5;border-radius:8px}
+.unit-options-sheet .settings-section {border:0;border-top:1px solid #dce4ee;border-radius:0;margin:0;padding:0}
+.unit-options-sheet summary {padding:14px 0;cursor:pointer}
+.kader-account-trigger {border:0;background:transparent;color:white;display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.kader-account-trigger img {width:34px;height:34px;object-fit:cover;border-radius:50%;border:2px solid white}
+
+
+.kader-pwa-shell .pilot-workspace:has(.form-library) {
+  min-height:100vh !important;
+  min-height:100dvh !important;
+}
+@media (min-width:768px) {
+  .form-library .kader-form-compact-list {background:transparent;border:0;border-radius:0;overflow:visible}
+  .form-library .kader-form-item-card,
+  .form-library .kader-form-item-card:last-child {border:1px solid #dae4ee;border-radius:12px}
+}
+
+.header-dialog {position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 32px));max-height:calc(100dvh - 48px);padding:0;border:1px solid #d7e1ed;border-radius:18px;background:#fff;color:#172d4a;box-shadow:0 20px 60px #10284a33;overflow:hidden;box-sizing:border-box}
+.header-dialog[open] {display:flex;flex-direction:column}
+.header-dialog::backdrop {background:#122b4866}
+.header-dialog header {display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #e1e8f0;flex:none}
+.header-dialog h2 {font-size:1.1rem;margin:0}
+.header-dialog header button {display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:#edf3fa;color:#23466e;cursor:pointer}
+.header-dialog-body {padding:12px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.header-dialog-body > strong {display:block;padding:8px 12px;overflow-wrap:anywhere}
+.header-dialog-body > p {margin:16px 8px;color:#52677f}
+.header-dialog-body a,.header-dialog-body > button {display:flex;align-items:center;gap:12px;width:100%;padding:14px 12px;box-sizing:border-box;background:transparent;border:0;border-radius:8px;color:#23466e;font:inherit;text-align:left;cursor:pointer}
+.header-dialog-body a:hover,.header-dialog-body > button:hover {background:#edf4fc}
+.header-dialog-body small {display:block;margin-top:4px;color:#61768e}
+.header-dialog-body svg {flex-shrink:0}
+.kader-notification-trigger {position:relative;display:grid;place-items:center;min-width:40px;min-height:40px;border:0;border-radius:50%;background:#ffffff24;color:white;cursor:pointer}
+.kader-notification-trigger span {position:absolute;right:-4px;top:-4px;font-size:11px;background:#d92e44;color:white;border-radius:12px;padding:2px 5px}
+html:has(.header-dialog[open]) {overflow:hidden}

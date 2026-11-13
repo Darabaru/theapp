@@ -1,0 +1,111 @@
+
+/* Shared portal dimensions match the kader workspace and content. */
+.citizen-shell {background:#f1f5f9;min-height:100dvh}
+.citizen-shell .pilot-workspace {width:100%;max-width:1140px;min-height:100dvh;background:white;display:flex;flex-direction:column;box-shadow:none}
+.citizen-shell .pilot-workspace main {flex:1;min-width:0;padding-bottom:90px}
+.citizen-shell .pilot-page,.citizen-shell .family-page,.citizen-shell .citizen-home {box-sizing:border-box;width:100%;max-width:1000px;margin:0 auto;padding:20px 16px 24px}
+.citizen-shell .pilot-topbar,.citizen-shell:has(.citizen-home) .pilot-topbar {display:flex!important;height:60px;min-height:60px;padding:0 20px;background:#0752c9;position:sticky;top:0;z-index:75}
+.citizen-shell .pilot-bottom {width:min(100%,1140px);border-radius:0;height:calc(70px + env(safe-area-inset-bottom));box-sizing:border-box;box-shadow:0 -4px 15px #1738530d}
+.citizen-shell .pilot-bottom a.citizen-nav-qr {margin-top:0;flex:1;width:auto;height:50px;min-height:50px!important;border:0;border-radius:12px;box-shadow:none;background:transparent!important;color:#0753c9!important}
+.citizen-shell .pilot-bottom a.citizen-nav-qr span {display:block}
+.citizen-shell h1 {font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-.04em}
+.citizen-shell .page-heading,.citizen-shell .family-header {margin-bottom:20px}
+.citizen-shell .cards-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.citizen-shell .form-panel,.citizen-shell .information-card,.citizen-shell .status-card {padding:20px;min-width:0;border-radius:14px}
+.citizen-shell .live-row {display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.citizen-shell .status-card {display:block}
+.citizen-shell .citizen-registration-card > div:first-child {flex-wrap:wrap}
+.citizen-shell .citizen-registration-card > .form-panel {width:100%;box-sizing:border-box;max-width:460px;margin:16px auto!important;padding:18px!important}
+.citizen-shell .live-qr {max-width:100%;height:auto!important;aspect-ratio:1}
+.citizen-shell .status-card p,.citizen-shell .page-lead {line-height:1.6}
+.citizen-shell .family-empty-card {max-width:640px;margin:0 auto;padding:28px 20px}
+.citizen-shell .family-empty-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.citizen-shell .family-modal-overlay {padding:16px;box-sizing:border-box}
+.citizen-shell .family-modal-content {box-sizing:border-box;max-height:calc(100dvh - 32px);padding:24px;overscroll-behavior:contain}
+.citizen-shell .citizen-brand-row {display:none}
+.citizen-shell .citizen-hero {height:240px;border-radius:18px}
+.citizen-shell .citizen-greeting {margin:0;padding:32px 24px;max-width:440px}
+.citizen-shell .citizen-content {padding:16px 0 0}
+.citizen-shell .citizen-voucher {margin:0;min-height:120px;border-radius:16px;grid-template-columns:80px 1fr}
+.citizen-shell .citizen-voucher-mark {width:72px;height:72px}
+.citizen-shell .citizen-voucher-mark svg {width:38px;height:38px}
+.citizen-shell .citizen-actions {margin-top:16px}
+.citizen-shell .family-banner-pill {display:none}
+.citizen-shell .family-banner-text p {color:#d3dfed}
+.citizen-shell .citizen-carousel-dots {display:none}
+.citizen-shell:has(.citizen-auth) .pilot-workspace, .kader-pwa-shell:has(.citizen-auth) .pilot-workspace {max-width:100%!important;background:#f1f5f9!important}
+.citizen-shell:has(.citizen-auth) .pilot-topbar, .kader-pwa-shell:has(.citizen-auth) .pilot-topbar {display:none!important}
+.citizen-shell:has(.citizen-auth) main, .kader-pwa-shell:has(.citizen-auth) main {display:grid;align-items:center;padding:24px 16px;box-sizing:border-box}
+.citizen-shell .citizen-auth, .kader-pwa-shell .citizen-auth {width:100%!important;max-width:960px;min-height:0;margin:0 auto!important;display:grid;grid-template-columns:1fr 1fr;border:1px solid #d9e3ef;border-radius:20px;overflow:hidden;background:white;box-shadow:0 12px 40px #14365312;box-sizing:border-box}
+.citizen-shell .citizen-auth-hero, .kader-pwa-shell .citizen-auth-hero {height:auto;min-height:440px}
+.citizen-shell .citizen-auth-hero-content, .kader-pwa-shell .citizen-auth-hero-content {padding:24px;min-height:100%;box-sizing:border-box}
+.citizen-shell .citizen-auth-intro, .kader-pwa-shell .citizen-auth-intro {margin:auto 0;max-width:none;padding:30px 0}
+.citizen-shell .citizen-auth-intro > span, .kader-pwa-shell .citizen-auth-intro > span {display:none}
+.citizen-shell .citizen-auth-sheet, .kader-pwa-shell .citizen-auth-sheet {width:100%!important;max-width:100%!important;margin:0 auto!important;padding:28px 28px 32px!important;border:0;border-radius:0;box-shadow:none;box-sizing:border-box!important}
+.citizen-shell .citizen-auth-intro h1, .kader-pwa-shell .citizen-auth-intro h1 {font-size:30px!important}
+.citizen-shell .citizen-auth-form input, .kader-pwa-shell .citizen-auth-form input {font-size:16px!important}
+.citizen-shell .citizen-auth-sheet-heading p, .kader-pwa-shell .citizen-auth-sheet-heading p {line-height:1.6}
+.citizen-shell button,.citizen-shell a {transition:background-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.citizen-shell button:active {transform:translateY(1px)}
+.citizen-shell :focus-visible:not([tabindex="-1"]) {outline:2px solid #1260c8;outline-offset:3px}
+@media(min-width:768px) and (max-width:1023px) {
+ .citizen-shell .pilot-workspace,.citizen-shell .pilot-bottom {max-width:760px}
+}
+@media(min-width:1024px) and (max-width:1365px) {
+ .citizen-shell .pilot-workspace,.citizen-shell .pilot-bottom {max-width:980px}
+}
+@media(max-width:767px) {
+ .citizen-shell .cards-grid {grid-template-columns:1fr}
+ .citizen-shell .pilot-topbar {padding:0 12px}
+ .citizen-shell .citizen-auth, .kader-pwa-shell .citizen-auth {display:block!important;width:100%!important;max-width:540px!important;margin:0 auto!important}
+ .citizen-shell .citizen-auth-hero, .kader-pwa-shell .citizen-auth-hero {min-height:0;height:190px}
+ .citizen-shell .citizen-auth-hero-content, .kader-pwa-shell .citizen-auth-hero-content {padding:16px 20px}
+ .citizen-shell .citizen-auth-intro, .kader-pwa-shell .citizen-auth-intro {padding:16px 0 0}
+ .citizen-shell .citizen-auth-intro h1, .kader-pwa-shell .citizen-auth-intro h1 {font-size:26px!important}
+ .citizen-shell .citizen-auth-intro p, .kader-pwa-shell .citizen-auth-intro p {display:none}
+ .citizen-shell .citizen-auth-sheet, .kader-pwa-shell .citizen-auth-sheet {width:100%!important;max-width:100%!important;margin:0 auto!important;padding:20px 20px 24px!important;box-sizing:border-box!important}
+ .citizen-shell:has(.citizen-auth) main, .kader-pwa-shell:has(.citizen-auth) main {padding:12px}
+ .citizen-shell .family-grid {grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce) {
+ .citizen-shell * {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+.citizen-shell h1[tabindex="-1"]:focus {outline:none}
+.citizen-shell .pilot-topbar > div:first-child {min-width:0}
+.citizen-shell .pilot-topbar .top-logo img {height:28px!important}
+.citizen-shell .citizen-registration-card .live-qr {width:min(240px,100%)!important}
+.warga-records {width:100%;max-width:1000px;box-sizing:border-box;margin:auto;padding:24px 16px;color:#132c4b}
+.warga-records > h1 {margin:0 0 24px}
+.warga-records > h2 {margin:22px 0 10px;font-size:1.02rem}
+.warga-record {border:1px solid #d7e1ed;border-radius:14px;padding:18px;margin-bottom:12px;background:white}
+.warga-record-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.warga-record-head h3 {margin:0;font-size:1.12rem}
+.warga-record > p {color:#4a607a;font-size:.86rem;margin:6px 0;line-height:1.5}
+.warga-record-location {display:flex;align-items:center;gap:6px;text-transform:capitalize}
+.record-qr-trigger,.record-qr-body button {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:9px;font:inherit;font-weight:650;cursor:pointer}
+.record-qr-trigger {margin-top:12px;border:0;color:#fff;background:#0857c8}
+.record-qr-body {display:flex;align-items:center;flex-direction:column;text-align:center;gap:10px;overflow:auto;padding:20px}
+.record-qr-body img {display:block;width:min(260px,100%);height:auto;aspect-ratio:1}
+.record-qr-body p {margin:0;color:#4a607a}
+.record-qr-body button {color:#154d90;background:#f2f6fc;border:1px solid #c9d8eb}
+.warga-record details {margin-top:16px;border-top:1px solid #dce5ee;padding-top:12px}.warga-record summary {cursor:pointer;color:#315577;font-size:.86rem}
+.citizen-reader {max-width:480px;margin-inline:auto}
+.citizen-reader video {width:100%;display:block;border-radius:12px}
+.citizen-qr-page .qr-mode-switch button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.qr-workarea {margin-inline:auto;max-width:600px}
+.qr-reader-panel,.qr-empty {display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:20px;border:1px solid #d7e1ed;border-radius:16px;background:#fff}
+.qr-viewfinder {width:100%;aspect-ratio:4/3;position:relative;overflow:hidden;background:#14283e;border-radius:12px}
+.qr-video-host,.qr-video-host>div,.qr-video-host video {width:100%;height:100%}
+.qr-video-host video {object-fit:cover}
+.qr-frame {position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:48%;aspect-ratio:1;pointer-events:none}
+.qr-frame i {position:absolute;width:20px;height:20px;border:solid #fff;border-width:0}
+.qr-frame i:nth-child(1){top:0;left:0;border-width:3px 0 0 3px}
+.qr-frame i:nth-child(2){top:0;right:0;border-width:3px 3px 0 0}
+.qr-frame i:nth-child(3){bottom:0;left:0;border-width:0 0 3px 3px}
+.qr-frame i:nth-child(4){bottom:0;right:0;border-width:0 3px 3px 0}
+.qr-feedback h2,.qr-empty h2 {margin:0;font-size:1.05rem}
+.qr-feedback p,.qr-empty p {line-height:1.5;color:#485e77;margin:6px 0}
+.qr-state-icon {display:inline-grid;place-items:center;width:46px;height:46px;background:#eaf3ff;color:#0752b5;border-radius:12px;margin-bottom:8px}
+.qr-reader-panel .secondary-button,.qr-empty .secondary-button {min-height:44px}
+.citizen-shell .pilot-bottom .citizen-nav-qr[aria-current="page"] {background:#eaf2ff!important;color:#064bae!important}

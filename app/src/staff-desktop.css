@@ -1,0 +1,30 @@
+.staff-desktop.pilot-shell {display:grid;grid-template-columns:clamp(164px,17vw,244px) minmax(0,1fr)}
+.staff-desktop .pilot-sidebar {display:flex;overflow-y:auto}
+.staff-desktop .pilot-bottom,.staff-desktop .pilot-topbar .top-logo {display:none!important}
+.staff-desktop .pilot-topbar .top-title {flex-direction:row;align-items:center}
+.staff-desktop .portal-switcher {margin-top:24px;padding:18px 12px;border-top:1px solid #ffffff30;display:grid;gap:10px}
+.staff-desktop .portal-switcher span {font-size:.76rem;color:#c2d4ec}
+.staff-desktop .portal-switcher a {display:flex;align-items:center;gap:8px;color:white}
+.staff-desktop .pilot-page {width:100%;max-width:1500px;margin-inline:auto;padding:clamp(18px,2.6vw,44px);box-sizing:border-box}
+.staff-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.staff-metrics > div,.staff-queue {background:#fff;border:1px solid #d7e1ed;border-radius:12px}
+.staff-metrics > div {padding:16px 20px;display:grid;gap:6px}
+.staff-metrics span {font-size:.85rem;color:#43546b}
+.staff-metrics strong {font-size:1.75rem;color:#103d80;font-variant-numeric:tabular-nums}
+.staff-sections {display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #ccd9e8;margin:20px 0}
+.staff-sections a {padding:12px;color:#40516a;font-weight:600;border-bottom:3px solid transparent}
+.staff-sections a[aria-current] {color:#064dad;border-color:#065ac9}
+.staff-queue h2,.staff-queue > p {margin:0;padding:16px 20px}
+.staff-queue details {border-top:1px solid #dce4ef}
+.staff-queue summary {display:grid;grid-template-columns:minmax(130px,2fr) minmax(90px,1fr) 100px minmax(135px,1fr) 18px;align-items:center;gap:12px;padding:16px 20px;cursor:pointer;color:#344660}
+.staff-queue summary:hover,.staff-queue details[open] > summary {background:#f1f6fd}
+.staff-queue summary .badge {justify-self:start}
+.staff-queue details[open] > summary svg:last-child {transform:rotate(180deg)}
+.staff-queue details > .surface {margin:0;padding:20px;box-shadow:none;border:0;border-radius:0}
+.staff-desktop .live-actions {display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:980px){
+  .staff-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .staff-queue summary {grid-template-columns:1fr auto}
+  .staff-queue summary time,.staff-queue summary > span:not(.badge){display:none}
+  .staff-queue summary svg {display:none}
+}

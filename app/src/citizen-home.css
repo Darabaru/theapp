@@ -1,6 +1,4 @@
-/* DaraBaru citizen reference: civic blue, Monas photo, soft voucher layer.
-   ENERGY 2 / RHYTHM 3 / MOTION 1. The blue belongs to the brand and the
-   reference; movement is limited to focus and press feedback. */
+/* DaraBaru citizen reference: civic blue, Monas photo, modern card hierarchy */
 .citizen-shell{display:block!important;background:#eaf1fd;min-height:100vh}
 .citizen-shell .pilot-sidebar{display:none!important}
 .citizen-shell .pilot-workspace{max-width:560px;margin-inline:auto;min-height:100vh;background:#f7faff;box-shadow:0 10px 38px #072d6e1a}
@@ -18,89 +16,132 @@
 .citizen-home{font-family:'Plus Jakarta Sans',Inter,Arial,sans-serif;color:#0b1b48;min-width:0}
 .citizen-home *{box-sizing:border-box}
 .citizen-home h1,.citizen-home h2,.citizen-home h3,.citizen-home strong{color:inherit!important}
-.citizen-hero{height:363px;position:relative;overflow:hidden;background:#073c92;border-radius:0 0 2px 2px;color:#fff}
+
+/* Hero Banner */
+.citizen-hero{height:330px;position:relative;overflow:hidden;background:#073c92;border-radius:0 0 4px 4px;color:#fff}
 .citizen-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:56% center}
 .citizen-hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,#083987f5 0%,#0750aedd 48%,#064fa54a 100%),linear-gradient(180deg,#052d77d9 0%,transparent 55%,#062e7908 100%)}
-.citizen-brand-row{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:30px 27px 0}
+.citizen-brand-row{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:26px 24px 0}
 .citizen-brand-row .citizen-brand{display:flex;align-items:center;gap:8px;min-height:52px;max-width:240px;color:#fff}
-.citizen-brand-row .citizen-brand img{display:block;width:54px;height:48px;object-fit:contain;flex:none}
+.citizen-brand-row .citizen-brand img{display:block;width:52px;height:46px;object-fit:contain;flex:none}
 .citizen-brand-copy{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;white-space:nowrap}
 .citizen-brand-copy strong{font-size:22px;font-weight:800;letter-spacing:-.055em;line-height:1.1;color:#fff!important}
-.citizen-brand-copy small{font-size:9px;font-weight:600;line-height:1.3;color:#fff}
+.citizen-brand-copy small{font-size:9.5px;font-weight:600;line-height:1.3;color:#dbeafe}
 .citizen-header-action{width:44px;height:44px;display:grid;place-items:center;color:#fff;border-radius:50%;border:1px solid #ffffff63;background:#ffffff13}
-.citizen-greeting{position:relative;z-index:1;margin:73px 30px 0;max-width:310px}
-.citizen-greeting h1{font-size:clamp(28px,6vw,36px)!important;line-height:1.16!important;margin:0 0 12px!important;letter-spacing:-.05em!important;color:#fff!important}
-.citizen-greeting p{font-size:14px!important;line-height:1.5!important;color:#fff!important;max-width:270px;margin:0}
-.citizen-content{padding:0 20px 36px}
-.citizen-voucher{position:relative;z-index:2;margin-top:-85px;min-height:151px;padding:19px;display:grid;grid-template-columns:118px 1fr;align-items:center;gap:15px;border-radius:27px;background:linear-gradient(145deg,#fcfdff 0%,#e7f1ff 100%);border:2px solid #fff;box-shadow:0 11px 27px #123d831f,0 1px 2px #1137761c;color:#091a46}
-.citizen-voucher-mark{width:104px;height:104px;display:grid;place-items:center;border-radius:50%;background:#d5e6ff;color:#0057ce;transform:rotate(-10deg)}
-.citizen-voucher-mark svg{filter:drop-shadow(0 5px 4px #0f58c34d)}
-.citizen-voucher-copy h2{font-size:18px!important;line-height:1.2!important;letter-spacing:-.04em;margin:0 0 7px!important}
-.citizen-voucher-copy p{font-size:12px!important;line-height:1.35!important;color:#264277!important;margin:0 0 11px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.citizen-pill-cta{min-height:44px;width:max-content;display:inline-flex;align-items:center;gap:10px;padding:10px 15px;border-radius:100px;background:#0754ca;color:#fff!important;font-size:11px;font-weight:800;box-shadow:0 4px 9px #0754ca2e}
-.citizen-carousel-dots{height:28px;display:flex;justify-content:center;align-items:center}
-.citizen-carousel-dots span{width:19px;height:6px;border-radius:10px;background:#0754ca}
-.citizen-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:3px 0 27px}
-.citizen-actions a{min-height:104px;padding:13px 4px 9px;border:1px solid #e1e9f8;border-radius:17px;background:#fff;box-shadow:0 5px 13px #0c347412;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;text-align:center;color:#0754ca}
-.citizen-actions a span{font-size:10.5px;line-height:1.25;font-weight:700;color:#0d1c42}
-.citizen-section{margin-top:0;margin-bottom:26px}
-.citizen-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 2px 13px}
-.citizen-section-heading h2{font-size:17px!important;letter-spacing:-.04em!important;line-height:1.25!important;margin:0!important;color:#0b1b48!important}
-.citizen-section-heading>a{display:inline-flex;align-items:center;gap:4px;color:#0754ca;font-size:11px;font-weight:700;white-space:nowrap;min-height:44px}
-.citizen-feature{display:grid;grid-template-columns:43% 1fr;min-height:146px;overflow:hidden;border-radius:17px;background:#072a70;color:#fff;box-shadow:0 6px 14px #123d8318}
-.citizen-feature>img{width:100%;height:100%;min-height:146px;object-fit:cover;object-position:35% center}
-.citizen-feature>div{padding:16px 13px;display:flex;flex-direction:column;justify-content:center;min-width:0}
-.citizen-feature span{font-size:9px;letter-spacing:.08em;color:#a9cdff;font-weight:800}
-.citizen-feature h3{font-size:16px!important;line-height:1.26!important;margin:6px 0!important;color:#fff!important}
-.citizen-feature p{font-size:11px!important;line-height:1.4!important;color:#e1ebff!important;margin:0 0 8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.citizen-feature strong{display:inline-flex;gap:4px;align-items:center;font-size:10px;color:#fff!important}
-.citizen-status-card{min-height:77px;display:flex;align-items:center;gap:12px;padding:13px 14px;background:#fff;border:1px solid #e3eafb;border-radius:17px;box-shadow:0 5px 14px #10387512;color:#0d1c42}
-.citizen-status-icon{flex:0 0 43px;width:43px;height:43px;display:grid;place-items:center;border-radius:12px;background:#e6f0ff;color:#0754ca}
-.citizen-status-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
-.citizen-status-copy strong{font-size:12px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.citizen-status-copy small{font-size:10px;color:#61749b}
-.citizen-status-badge{font-size:9px;padding:6px 9px;max-width:105px;text-align:center;line-height:1.2;border-radius:12px;color:#15582e;background:#ddf5e8;font-weight:700}
-.citizen-status-badge.pending,.citizen-status-badge.assigned{color:#1154a4;background:#e4efff}
-.citizen-status-badge.needs_correction{color:#874b08;background:#fff0d5}
-.citizen-status-arrow{color:#0754ca;flex:none}
-.citizen-notice{padding:12px 15px;border-radius:12px;background:#fff4da;color:#694814;font-size:12px}
-.citizen-home a:focus-visible,.citizen-shell .pilot-bottom a:focus-visible{outline:3px solid #f9b64b;outline-offset:2px}
-.citizen-home a:active,.citizen-shell .pilot-bottom a:active{transform:scale(.97)}
+.citizen-greeting{position:relative;z-index:1;margin:65px 24px 0;max-width:320px}
+.citizen-greeting h1{font-size:clamp(26px,5.5vw,34px)!important;line-height:1.16!important;margin:0 0 8px!important;letter-spacing:-.05em!important;color:#fff!important}
+.citizen-greeting p{font-size:13.5px!important;line-height:1.45!important;color:#f1f5f9!important;max-width:280px;margin:0}
 
-.citizen-family-banner{display:block;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#ffffff;border-radius:20px;padding:20px 22px;text-decoration:none;box-shadow:0 8px 24px -4px rgba(15,23,42,0.18);transition:transform .2s ease,box-shadow .2s ease;margin-bottom:12px;border:1px solid rgba(255,255,255,0.08)}
+/* Content Area */
+.citizen-content{padding:20px 20px 36px;display:flex;flex-direction:column;gap:20px}
+
+/* Onboarding Banner */
+.citizen-onboarding-banner{background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px rgba(37,99,235,0.04)}
+.citizen-onboarding-header{display:flex;align-items:center;gap:8px;color:#1d4ed8;font-weight:800;font-size:0.82rem;letter-spacing:.03em;text-transform:uppercase}
+.citizen-onboarding-icon{color:#1d4ed8;flex-shrink:0}
+.citizen-onboarding-title{font-size:0.82rem;font-weight:800}
+.citizen-onboarding-text{margin:0;font-size:0.85rem;color:#1e3a8a;line-height:1.5}
+.citizen-onboarding-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.citizen-onboarding-btn{min-height:42px;box-sizing:border-box;padding:8px 15px;border-radius:10px;font-size:0.82rem;font-weight:750;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.citizen-onboarding-btn.primary{background:#0052cc;color:#ffffff}
+.citizen-onboarding-btn.primary:hover{background:#0041a3}
+.citizen-onboarding-btn.secondary{background:#ffffff;color:#0052cc;border:1px solid #bfdbfe}
+.citizen-onboarding-btn.secondary:hover{background:#f8fafc}
+
+/* 4 Quick Action Cards */
+.citizen-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}
+.citizen-action-item{min-height:96px;padding:14px 6px 10px;border:1px solid #e1e9f8;border-radius:18px;background:#ffffff;box-shadow:0 4px 12px rgba(12,52,116,0.06);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;text-align:center;color:#0052cc;text-decoration:none;transition:transform .15s ease,box-shadow .15s ease}
+.citizen-action-item:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(12,52,116,0.1)}
+.citizen-action-icon-wrap{width:42px;height:42px;border-radius:12px;background:#f0f6ff;display:grid;place-items:center;color:#0052cc}
+.citizen-action-item span{font-size:11px;line-height:1.25;font-weight:700;color:#0d1c42}
+
+/* Section Wrapper */
+.citizen-section{margin:0}
+.citizen-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 2px 10px}
+.citizen-section-heading h2{font-size:16px!important;font-weight:800!important;letter-spacing:-.03em!important;line-height:1.25!important;margin:0!important;color:#0f172a!important}
+.citizen-section-heading>a{display:inline-flex;align-items:center;gap:4px;color:#0052cc;font-size:12px;font-weight:750;white-space:nowrap;min-height:36px;text-decoration:none}
+.citizen-section-heading>a:hover{text-decoration:underline}
+
+/* Kartu Keluarga & Posyandu Banner */
+.citizen-family-banner{display:block;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#ffffff;border-radius:20px;padding:20px 22px;text-decoration:none;box-shadow:0 8px 24px -4px rgba(15,23,42,0.18);transition:transform .2s ease,box-shadow .2s ease;border:1px solid rgba(255,255,255,0.08)}
 .citizen-family-banner:hover{transform:translateY(-2px);box-shadow:0 12px 28px -4px rgba(15,23,42,0.25)}
-.family-banner-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.25);border:1px solid rgba(96,165,250,0.4);color:#93c5fd;font-size:10.5px;font-weight:700;letter-spacing:.05em;padding:4px 10px;border-radius:12px;margin-bottom:12px}
+.family-banner-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.22);border:1px solid rgba(96,165,250,0.35);color:#93c5fd;font-size:10px;font-weight:750;letter-spacing:.05em;padding:4px 10px;border-radius:10px;margin-bottom:12px}
 .family-banner-body{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.family-banner-text h3{font-size:18px;font-weight:700;margin:0 0 6px;color:#ffffff;letter-spacing:-.01em}
-.family-banner-text p{font-size:13px;color:#94a3b8;line-height:1.45;margin:0 0 14px;max-width:540px}
-.family-banner-cta{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#60a5fa}
-.family-banner-icon{width:64px;height:64px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:18px;display:flex;align-items:center;justify-content:center;color:#60a5fa;flex-shrink:0}
+.family-banner-text h3{font-size:17px;font-weight:800;margin:0 0 6px;color:#ffffff;letter-spacing:-.01em}
+.family-banner-text p{font-size:12.5px;color:#94a3b8;line-height:1.45;margin:0 0 12px;max-width:440px}
+.family-banner-cta{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:750;color:#60a5fa}
+.family-banner-icon{width:56px;height:56px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:16px;display:flex;align-items:center;justify-content:center;color:#60a5fa;flex-shrink:0}
+
+/* Posyandu Membership Card */
+.citizen-posyandu-card{background:#ffffff;border:1.5px solid #e2e8f0;border-radius:20px;padding:16px;box-shadow:0 4px 14px rgba(15,23,42,0.04);display:flex;flex-direction:column;gap:12px}
+.citizen-posyandu-msg{background:#f0fdf4;border:1px solid #86efac;color:#166534;padding:8px 12px;border-radius:10px;font-size:0.8rem;font-weight:600}
+.citizen-posyandu-item{background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s}
+.citizen-posyandu-item.active{background:#f0fdf4;border-color:#86efac}
+.citizen-posyandu-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.citizen-posyandu-badge{font-size:0.7rem;font-weight:800;color:#475569;background:#e2e8f0;padding:2px 8px;border-radius:999px;display:inline-block;margin-bottom:4px}
+.citizen-posyandu-name{margin:0;font-size:0.95rem;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:6px}
+.citizen-posyandu-btn{background:#0052cc;color:#ffffff;border:none;border-radius:999px;padding:7px 15px;font-size:0.78rem;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none;transition:background .15s}
+.citizen-posyandu-btn:hover{background:#0041a3}
+.citizen-posyandu-btn.subscribed{background:#ffffff;color:#166534;border:1.5px solid #16a34a}
+.citizen-posyandu-meta{font-size:0.8rem;color:#475569;display:flex;flex-direction:column;gap:4px}
+.citizen-posyandu-meta span{display:flex;align-items:center;gap:5px}
+.citizen-posyandu-meta span.open{color:#15803d;font-weight:600}
+.citizen-posyandu-meta span.closed{color:#b91c1c;font-weight:600}
+
+/* Posyandu Notifications & Events */
+.citizen-posyandu-notifs{margin-top:4px;background:#f0f7ff;border:1px solid #bfdbfe;border-radius:14px;padding:12px 14px}
+.citizen-posyandu-notif-title{display:flex;align-items:center;gap:6px;color:#1d4ed8;font-weight:800;font-size:0.78rem;letter-spacing:.02em;margin-bottom:8px;text-transform:uppercase}
+.citizen-event-item{background:#ffffff;border-radius:10px;padding:10px 12px;border-left:3px solid #16a34a;margin-bottom:6px}
+.citizen-event-date{font-size:0.72rem;font-weight:700;color:#15803d;display:flex;align-items:center;gap:4px}
+.citizen-event-item strong{display:block;font-size:0.85rem;color:#0f172a;margin-top:2px}
+.citizen-event-item p{margin:2px 0 0;font-size:0.78rem;color:#475569;line-height:1.4}
+.citizen-notif-item{background:#ffffff;border-radius:10px;padding:10px 12px;border-left:3px solid #0052cc;margin-top:6px}
+.citizen-notif-item strong{display:block;font-size:0.82rem;color:#0f172a}
+.citizen-notif-item p{margin:2px 0 0;font-size:0.78rem;color:#475569;line-height:1.4}
+
+/* Program Feature Banner */
+.citizen-feature{display:grid;grid-template-columns:40% 1fr;min-height:146px;overflow:hidden;border-radius:20px;background:#072a70;color:#fff;box-shadow:0 6px 18px rgba(18,61,131,0.12);text-decoration:none;transition:transform .15s}
+.citizen-feature:hover{transform:translateY(-2px)}
+.citizen-feature>img{width:100%;height:100%;min-height:146px;object-fit:cover;object-position:35% center}
+.citizen-feature>div{padding:18px 16px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.citizen-feature span{font-size:9.5px;letter-spacing:.08em;color:#93c5fd;font-weight:800}
+.citizen-feature h3{font-size:16px!important;line-height:1.25!important;margin:6px 0 4px!important;color:#fff!important;font-weight:800}
+.citizen-feature p{font-size:11.5px!important;line-height:1.45!important;color:#e1ebff!important;margin:0 0 10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.citizen-feature strong{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:#fff!important;font-weight:750}
+
+/* Status Card */
+.citizen-status-card{min-height:76px;display:flex;align-items:center;gap:12px;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 4px 14px rgba(15,23,42,0.04);color:#0d1c42;text-decoration:none;transition:transform .15s}
+.citizen-status-card:hover{transform:translateY(-2px)}
+.citizen-status-icon{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#eff6ff;color:#0052cc}
+.citizen-status-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.citizen-status-copy strong{font-size:13px!important;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#0f172a}
+.citizen-status-copy small{font-size:11px;color:#64748b}
+.citizen-status-badge{font-size:9.5px;padding:5px 9px;max-width:110px;text-align:center;line-height:1.2;border-radius:10px;color:#15803d;background:#dcfce7;font-weight:750}
+.citizen-status-badge.pending,.citizen-status-badge.assigned{color:#0284c7;background:#e0f2fe}
+.citizen-status-badge.needs_correction{color:#b45309;background:#fef3c7}
+.citizen-status-arrow{color:#0052cc;flex:none}
+
+.citizen-notice{padding:12px 16px;border-radius:12px;background:#fffbeb;color:#92400e;font-size:12px;line-height:1.5;margin:0}
+.citizen-home a:focus-visible,.citizen-shell .pilot-bottom a:focus-visible{outline:2px solid #0052cc;outline-offset:2px}
 
 @media (max-width:600px){
   .family-banner-icon{display:none}
-  .family-banner-text h3{font-size:16px}
-  .family-banner-text p{font-size:12px}
   .citizen-shell .pilot-workspace{box-shadow:none}
-  .citizen-hero{height:355px}
-  .citizen-brand-row{padding:23px 23px 0}
-  .citizen-greeting{margin:76px 26px 0}
-  .citizen-content{padding-inline:18px}
-  .citizen-voucher{grid-template-columns:104px 1fr;gap:10px;padding:15px;min-height:144px}
-  .citizen-voucher-mark{width:95px;height:95px}
+  .citizen-hero{height:310px}
+  .citizen-brand-row{padding:20px 18px 0}
+  .citizen-greeting{margin:58px 18px 0}
+  .citizen-content{padding-inline:16px}
 }
 @media (max-width:370px){
-  .citizen-hero{height:338px}
+  .citizen-hero{height:290px}
   .citizen-brand-row .citizen-brand{gap:5px}
-  .citizen-brand-row .citizen-brand img{width:47px;height:44px}
-  .citizen-brand-copy strong{font-size:20px}
+  .citizen-brand-row .citizen-brand img{width:44px;height:40px}
+  .citizen-brand-copy strong{font-size:19px}
   .citizen-brand-copy small{font-size:8px}
-  .citizen-greeting{margin-top:69px}
-  .citizen-content{padding-inline:13px}
-  .citizen-voucher{grid-template-columns:82px 1fr;padding:12px;border-radius:22px}
-  .citizen-voucher-mark{width:78px;height:78px}
-  .citizen-voucher-copy h2{font-size:15px!important}
+  .citizen-greeting{margin-top:50px}
+  .citizen-content{padding-inline:12px}
   .citizen-actions{gap:6px}
-  .citizen-actions a{min-height:95px}
+  .citizen-actions a{min-height:88px}
   .citizen-actions a span{font-size:9.5px}
 }
 @media (prefers-reduced-motion:reduce){.citizen-home a,.citizen-shell .pilot-bottom a{transition:none!important}}
