@@ -36,11 +36,32 @@ interface PosyanduUnit {
   google_maps_url?: string | null;
   photo_url?: string | null;
   photo_base64?: string | null;
+  open_days?: string[] | null;
+  open_time?: string | null;
+  close_time?: string | null;
+  is_open_now?: boolean | null;
+  gmaps_rating?: number | null;
+  gmaps_reviews_count?: number | null;
+  last_gmaps_synced_at?: string | null;
   target_sasaran?: {
     balita?: number;
     bumil?: number;
     lansia?: number;
   };
+}
+
+interface PosyanduEvent {
+  id: string;
+  posyandu_id: string;
+  title: string;
+  description?: string | null;
+  event_date: string;
+  start_time: string;
+  end_time: string;
+  location_note?: string | null;
+  event_type: string;
+  target_group: string;
+  status: string;
 }
 
 interface KaderMember {
@@ -86,9 +107,31 @@ export function PosyanduManager({
   const [loading, setLoading] = useState(true);
   const [posyandu, setPosyandu] = useState<PosyanduUnit | null>(null);
   const [kaders, setKaders] = useState<KaderMember[]>([]);
+  const [events, setEvents] = useState<PosyanduEvent[]>([]);
   const [stats, setStats] = useState<any>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Schedule & Open/Close state
+  const [formOpenDays, setFormOpenDays] = useState<string>('Selasa, Jumat');
+  const [formOpenTime, setFormOpenTime] = useState<string>('08:00');
+  const [formCloseTime, setFormCloseTime] = useState<string>('12:00');
+  const [formIsOpenNow, setFormIsOpenNow] = useState<boolean>(true);
+  const [syncingGmaps, setSyncingGmaps] = useState<boolean>(false);
+
+  // Create Posyandu Event modal state (Locked >= today)
+  const todayIso = new Date().toISOString().split('T')[0];
+  const tomorrowIso = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+  const [showEventModal, setShowEventModal] = useState(false);
+  const [evTitle, setEvTitle] = useState('');
+  const [evDesc, setEvDesc] = useState('');
+  const [evDate, setEvDate] = useState(tomorrowIso);
+  const [evStartTime, setEvStartTime] = useState('08:00');
+  const [evEndTime, setEvEndTime] = useState('12:00');
+  const [evLocation, setEvLocation] = useState('Balai Warga RW 07, Komplek Poris Indah');
+  const [evType, setEvType] = useState('ilp_bulanan');
+  const [evTargetGroup, setEvTargetGroup] = useState('semua');
+  const [savingEvent, setSavingEvent] = useState(false);
 
   // Posyandu Photo Upload state (Kader can replace photo with Google Maps / Balai Warga picture)
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -240,6 +283,7 @@ export function PosyanduManager({
       if (data && data.has_posyandu && data.unit) {
         setPosyandu(data.unit);
         setKaders(data.kaders || []);
+        setEvents(data.events || []);
         setStats(data.stats || {});
 
         setFormName(data.unit.name || '');
@@ -247,6 +291,10 @@ export function PosyanduManager({
         setFormRt(data.unit.rt || '');
         setFormAddress(data.unit.address || '');
         setFormSchedule(data.unit.operational_schedule || '');
+        setFormOpenDays(Array.isArray(data.unit.open_days) ? data.unit.open_days.join(', ') : 'Selasa, Jumat');
+        setFormOpenTime(data.unit.open_time || '08:00');
+        setFormCloseTime(data.unit.close_time || '12:00');
+        setFormIsOpenNow(data.unit.is_open_now ?? true);
         setFormBankName(data.unit.bank_name || 'Bank BJB');
         setFormBankAccount(data.unit.bank_account_number || '');
         setFormAccountHolder(data.unit.bank_account_holder || '');
@@ -310,13 +358,95 @@ export function PosyanduManager({
         }
       });
       if (error) throw error;
-      setMessage({ type: 'success', text: 'Profil Posyandu & Rekening BJB berhasil diperbarui!' });
+
+      const parsedDays = formOpenDays
+        .split(',')
+        .map(d => d.trim())
+        .filter(Boolean);
+
+      const { error: schedErr } = await client.rpc('update_posyandu_schedule_and_status', {
+        p_posyandu_id: posyandu.id,
+        p_open_days: parsedDays.length > 0 ? parsedDays : ['Selasa'],
+        p_open_time: formOpenTime || '08:00',
+        p_close_time: formCloseTime || '12:00',
+        p_is_open_now: formIsOpenNow,
+        p_operational_schedule: formSchedule,
+        p_confirm_gmaps_weekly_sync: false
+      });
+      if (schedErr) throw schedErr;
+
+      setMessage({ type: 'success', text: 'Profil Posyandu, Jadwal Buka/Tutup, & Rekening BJB berhasil diperbarui (Notifikasi terkirim ke Member Warga)!' });
       void loadData();
       switchTab('overview');
     } catch (err: any) {
       setMessage({ type: 'error', text: err.message || 'Gagal menyimpan profil posyandu' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleWeeklyGmapsSync = async () => {
+    if (!client || !posyandu) return;
+    setSyncingGmaps(true);
+    setMessage(null);
+    try {
+      const parsedDays = formOpenDays.split(',').map(d => d.trim()).filter(Boolean);
+      const { error } = await client.rpc('update_posyandu_schedule_and_status', {
+        p_posyandu_id: posyandu.id,
+        p_open_days: parsedDays.length > 0 ? parsedDays : ['Selasa'],
+        p_open_time: formOpenTime || '08:00',
+        p_close_time: formCloseTime || '12:00',
+        p_is_open_now: formIsOpenNow,
+        p_operational_schedule: formSchedule,
+        p_confirm_gmaps_weekly_sync: true
+      });
+      if (error) throw error;
+      setMessage({
+        type: 'success',
+        text: 'Konfirmasi Pembaruan Mingguan Google Maps & Foto Posyandu berhasil dicatat!'
+      });
+      void loadData();
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message || 'Gagal mencatat update mingguan Google Maps' });
+    } finally {
+      setSyncingGmaps(false);
+    }
+  };
+
+  const handleCreateEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!client || !posyandu) return;
+    if (evDate < todayIso) {
+      setMessage({ type: 'error', text: 'Tanggal acara tidak boleh sebelum hari ini (hari H).' });
+      return;
+    }
+    setSavingEvent(true);
+    setMessage(null);
+    try {
+      const { error } = await client.rpc('create_posyandu_event', {
+        p_posyandu_id: posyandu.id,
+        p_title: evTitle.trim(),
+        p_description: evDesc.trim() || 'Harap membawa Buku KIA/KMS dan KTP/QR Warga DaraBaru.',
+        p_event_date: evDate,
+        p_start_time: evStartTime || '08:00',
+        p_end_time: evEndTime || '12:00',
+        p_location_note: evLocation.trim() || posyandu.address,
+        p_event_type: evType,
+        p_target_group: evTargetGroup
+      });
+      if (error) throw error;
+      setShowEventModal(false);
+      setEvTitle('');
+      setEvDesc('');
+      setMessage({
+        type: 'success',
+        text: 'Acara Posyandu berhasil dibuat & notifikasi otomatis dikirim ke seluruh Warga yang mengikuti Posyandu ini!'
+      });
+      void loadData();
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message || 'Gagal membuat acara Posyandu' });
+    } finally {
+      setSavingEvent(false);
     }
   };
 
@@ -765,16 +895,163 @@ export function PosyanduManager({
             </a>
           </div>
 
-          {/* Row 2: Jadwal Operasional */}
+          {/* Row 2: Jadwal Operasional & Status Buka/Tutup */}
           <div className="place-detail-row">
             <Clock size={20} className="place-detail-icon" />
             <div className="place-detail-content">
-              <div className="place-detail-title">Jadwal Buka Pelayanan</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div className="place-detail-title">Jadwal Buka Pelayanan & Jam SPJ</div>
+                <span style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  color: (posyandu?.is_open_now ?? true) ? '#166534' : '#991b1b',
+                  background: (posyandu?.is_open_now ?? true) ? '#dcfce7' : '#fee2e2',
+                  padding: '2px 8px',
+                  borderRadius: '999px'
+                }}>
+                  {(posyandu?.is_open_now ?? true) ? '● BUKA SESUAI JADWAL' : '● TUTUP SEMENTARA'}
+                </span>
+              </div>
               <p className="place-detail-value" style={{ color: '#16a34a', fontWeight: 700 }}>
-                Buka • {posyandu?.operational_schedule || 'Setiap Selasa Minggu Kedua (08.00 - 12.00 WIB)'}
+                {Array.isArray(posyandu?.open_days) && posyandu.open_days.length > 0 ? `Hari: ${posyandu.open_days.join(', ')} • ` : ''}
+                Jam {posyandu?.open_time || '08:00'} - {posyandu?.close_time || '12:00'} WIB
               </p>
               <div className="place-detail-sub">
-                Pelayanan Penimbangan Balita, Pemeriksaan Ibu Hamil, & Lansia
+                {posyandu?.operational_schedule || 'Setiap Selasa Minggu Kedua (08.00 - 12.00 WIB)'} • {stats?.citizen_members_count ?? 0} Warga Mengikuti Notifikasi Posyandu
+              </div>
+            </div>
+          </div>
+
+          {/* Row 2B: Acara & Kegiatan Posyandu (Panel Ketua Posyandu) */}
+          <div className="place-detail-row" style={{ background: '#f0fdf4', borderLeft: '4px solid #16a34a' }}>
+            <Bookmark size={20} className="place-detail-icon" style={{ color: '#16a34a' }} />
+            <div className="place-detail-content">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div className="place-detail-title" style={{ color: '#166534', fontWeight: 800 }}>
+                  📅 Jadwal Acara & Kegiatan Posyandu ({events.length} Acara)
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEventModal(true)}
+                  style={{
+                    background: '#16a34a',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '999px',
+                    padding: '4px 12px',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}
+                >
+                  <Plus size={13} /> Buat Acara Baru
+                </button>
+              </div>
+              <p style={{ margin: '4px 0 8px', fontSize: '0.78rem', color: '#15803d', lineHeight: 1.4 }}>
+                Setiap acara yang dibuat oleh Ketua otomatis mengirim <strong>Notifikasi ke Akun Warga</strong> yang mengikuti Posyandu ini dan terhubung ke pengisian daftar hadir/formulir SPJ. (Tanggal acara wajib hari ini atau setelahnya).
+              </p>
+              {events.length === 0 ? (
+                <div style={{ fontSize: '0.78rem', color: '#475569', background: '#ffffff', padding: '8px 10px', borderRadius: '8px', border: '1px dashed #86efac' }}>
+                  Belum ada jadwal acara aktif. Klik <strong>+ Buat Acara Baru</strong> untuk menjadwalkan kegiatan Posyandu.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {events.slice(0, 4).map(ev => (
+                    <div
+                      key={ev.id}
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid #bbf7d0',
+                        borderRadius: '10px',
+                        padding: '8px 10px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '8px',
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <div>
+                        <strong style={{ display: 'block', fontSize: '0.84rem', color: '#0f172a' }}>{ev.title}</strong>
+                        <span style={{ fontSize: '0.74rem', color: '#475569' }}>
+                          📆 {new Date(ev.event_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} • ⏰ {ev.start_time} - {ev.end_time} WIB
+                        </span>
+                      </div>
+                      <Link
+                        to={`/formulir/kader_posyandu_ilp?event=${ev.id}&event_title=${encodeURIComponent(ev.title)}`}
+                        style={{
+                          background: '#eff6ff',
+                          color: '#0052cc',
+                          border: '1px solid #bfdbfe',
+                          borderRadius: '8px',
+                          padding: '4px 10px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        Isi Form Kehadiran →
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2C: Cek & Update Mingguan Google Maps & Foto Posyandu */}
+          <div className="place-detail-row" style={{ background: '#eff6ff', borderLeft: '4px solid #0284c7' }}>
+            <Globe size={20} className="place-detail-icon" style={{ color: '#0284c7' }} />
+            <div className="place-detail-content">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div className="place-detail-title" style={{ color: '#0369a1', fontWeight: 800 }}>
+                  🗺️ Sinkronisasi Mingguan Google Maps & Foto Posyandu
+                </div>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0369a1', background: '#e0f2fe', padding: '2px 8px', borderRadius: '999px' }}>
+                  Update Terakhir: {posyandu?.last_gmaps_synced_at ? new Date(posyandu.last_gmaps_synced_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Baru saja'}
+                </span>
+              </div>
+              <p style={{ margin: '4px 0 8px', fontSize: '0.78rem', color: '#0c4a6e', lineHeight: 1.4 }}>
+                Wajib diperiksa setiap minggu apakah ada perubahan foto, titik lokasi, atau jam operasional di Google Maps.
+              </p>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => void handleWeeklyGmapsSync()}
+                  disabled={syncingGmaps}
+                  style={{
+                    background: '#0284c7',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '5px 12px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {syncingGmaps ? 'Menyimpan…' : '✓ Konfirmasi Update Mingguan Maps & Foto'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  style={{
+                    background: '#ffffff',
+                    color: '#0284c7',
+                    border: '1px solid #7dd3fc',
+                    borderRadius: '8px',
+                    padding: '5px 12px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  📷 Perbarui Foto Balai
+                </button>
               </div>
             </div>
           </div>
@@ -1406,14 +1683,55 @@ export function PosyanduManager({
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>JADWAL BUKA</label>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>KETERANGAN JADWAL BUKA (NARASI SPJ)</label>
                   <input
                     type="text"
                     value={formSchedule}
                     onChange={(e) => setFormSchedule(e.target.value)}
-                    placeholder="Contoh: Setiap Selasa Minggu Kedua"
+                    placeholder="Contoh: Setiap Selasa Minggu Kedua (08.00 - 12.00 WIB)"
                     style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '10px', border: '1.5px solid #cbd5e1' }}
                   />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>HARI BUKA POSYANDU (PISAHKAN KOMA)</label>
+                  <input
+                    type="text"
+                    value={formOpenDays}
+                    onChange={(e) => setFormOpenDays(e.target.value)}
+                    placeholder="Contoh: Selasa, Jumat"
+                    style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '10px', border: '1.5px solid #cbd5e1' }}
+                  />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>JAM BUKA (SPJ)</label>
+                    <input
+                      type="time"
+                      value={formOpenTime}
+                      onChange={(e) => setFormOpenTime(e.target.value)}
+                      style={{ width: '100%', padding: '0.75rem 0.6rem', borderRadius: '10px', border: '1.5px solid #cbd5e1' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>JAM TUTUP (SPJ)</label>
+                    <input
+                      type="time"
+                      value={formCloseTime}
+                      onChange={(e) => setFormCloseTime(e.target.value)}
+                      style={{ width: '100%', padding: '0.75rem 0.6rem', borderRadius: '10px', border: '1.5px solid #cbd5e1' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>STATUS LAYANAN</label>
+                    <select
+                      value={formIsOpenNow ? 'open' : 'closed'}
+                      onChange={(e) => setFormIsOpenNow(e.target.value === 'open')}
+                      style={{ width: '100%', padding: '0.75rem 0.6rem', borderRadius: '10px', border: '1.5px solid #cbd5e1' }}
+                    >
+                      <option value="open">Buka Sesuai Jadwal</option>
+                      <option value="closed">Tutup Sementara</option>
+                    </select>
+                  </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <div>
@@ -1933,6 +2251,180 @@ export function PosyanduManager({
                   }}
                 >
                   {saving ? 'Menyimpan...' : 'Angkat & Simpan Kader'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL BUAT ACARA POSYANDU OLEH KETUA (WAJIB >= HARI H) */}
+      {showEventModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '1rem'
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '20px',
+              maxWidth: '480px',
+              width: '100%',
+              padding: '1.5rem',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
+            }}
+          >
+            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 800 }}>
+              📅 Buat Jadwal Acara Posyandu
+            </h3>
+            <p style={{ margin: '0 0 1rem', fontSize: '0.8rem', color: '#64748b', lineHeight: 1.4 }}>
+              Acara hanya dapat dijadwalkan untuk <strong>hari ini atau setelahnya</strong> (tidak dapat memilih tanggal yang sudah lewat). Notifikasi otomatis dikirim ke warga member Posyandu.
+            </p>
+
+            <form onSubmit={handleCreateEvent} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
+                  NAMA ACARA / KEGIATAN POSYANDU
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={evTitle}
+                  onChange={(e) => setEvTitle(e.target.value)}
+                  placeholder="Contoh: Penimbangan Balita, PMT & Cek Tensi Lansia"
+                  style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
+                    JENIS KEGIATAN
+                  </label>
+                  <select
+                    value={evType}
+                    onChange={(e) => setEvType(e.target.value)}
+                    style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                  >
+                    <option value="ilp_bulanan">Pelayanan ILP Bulanan</option>
+                    <option value="imunisasi">Imunisasi & Vitamin A</option>
+                    <option value="pmt">Pembagian PMT Gizi</option>
+                    <option value="penyuluhan">Penyuluhan Kesehatan</option>
+                    <option value="lainnya">Kegiatan Lainnya</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
+                    SASARAN UTAMA
+                  </label>
+                  <select
+                    value={evTargetGroup}
+                    onChange={(e) => setEvTargetGroup(e.target.value)}
+                    style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                  >
+                    <option value="semua">Semua Siklus Hidup</option>
+                    <option value="balita">Balita (0-59 Bulan)</option>
+                    <option value="bumil">Ibu Hamil & Menyusui</option>
+                    <option value="lansia">Dewasa & Lansia</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '0.6rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '3px' }}>
+                    TANGGAL (MIN HARI H)
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={todayIso}
+                    value={evDate}
+                    onChange={(e) => setEvDate(e.target.value)}
+                    style={{ width: '100%', padding: '0.65rem 0.6rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '3px' }}>
+                    JAM BUKA
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={evStartTime}
+                    onChange={(e) => setEvStartTime(e.target.value)}
+                    style={{ width: '100%', padding: '0.65rem 0.5rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '3px' }}>
+                    JAM SELESAI
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={evEndTime}
+                    onChange={(e) => setEvEndTime(e.target.value)}
+                    style={{ width: '100%', padding: '0.65rem 0.5rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
+                  LOKASI PELAKSANAAN
+                </label>
+                <input
+                  type="text"
+                  value={evLocation}
+                  onChange={(e) => setEvLocation(e.target.value)}
+                  style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
+                  PESAN UNTUK NOTIFIKASI WARGA (OPSIONAL)
+                </label>
+                <textarea
+                  rows={2}
+                  value={evDesc}
+                  onChange={(e) => setEvDesc(e.target.value)}
+                  placeholder="Contoh: Harap membawa Buku KIA/KMS dan QR Warga DaraBaru."
+                  style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowEventModal(false)}
+                  style={{ padding: '0.7rem 1.2rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontWeight: 600 }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEvent}
+                  style={{
+                    padding: '0.7rem 1.4rem',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: '#16a34a',
+                    color: '#ffffff',
+                    cursor: 'pointer',
+                    fontWeight: 700
+                  }}
+                >
+                  {savingEvent ? 'Menyimpan…' : 'Terbitkan Acara & Kirim Notif'}
                 </button>
               </div>
             </form>

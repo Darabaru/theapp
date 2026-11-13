@@ -1,13 +1,15 @@
-import {ArrowRight, Bell, ClipboardList, HeartHandshake, Home, QrCode, ShieldCheck, ShoppingBasket, Sparkles, TicketPercent} from 'lucide-react';
+import {useState, useEffect} from 'react';
+import {ArrowRight, Bell, Building2, Calendar, CheckCircle2, ClipboardList, Clock, HeartHandshake, Home, MapPin, QrCode, ShieldCheck, ShoppingBasket, Sparkles, TicketPercent} from 'lucide-react';
 import {Link} from 'react-router-dom';
-import type {Session} from '@supabase/supabase-js';
+import type {Session, SupabaseClient} from '@supabase/supabase-js';
 import {RoleModeSwitcher} from './components/RoleModeSwitcher';
 import './citizen-home.css';
 
 type Program = {id:string;title:string;benefit_description:string;status:string;total_quota:number;reserved_quota:number;fulfilled_quota:number;target_audience?:'warga'|'kader';claim_scope?:'per_user'|'per_household'};
-type Case = {id:string;full_name:string;status:'pending'|'assigned'|'needs_correction'|'verified';decision_note:string|null};
+type Case = {id:string;full_name:string;status:'pending'|'assigned'|'needs_correction'|'verified';decision_note:string|null;identity_confirmed_at?:string|null};
 type Props = {
   session:Session|null;
+  client?:SupabaseClient|null;
   programs:Program[];
   registrations:Case[];
   hasNotice:boolean;
@@ -20,13 +22,67 @@ const statusText:Record<Case['status'],string> = {
   needs_correction:'Perlu perbaikan',verified:'Terverifikasi',
 };
 
-export function CitizenHome({session,programs,registrations,hasNotice,isKader=false,isAdmin=false}:Props){
+export function CitizenHome({session,client,programs,registrations,hasNotice,isKader=false,isAdmin=false}:Props){
   const program=programs.find(item=>item.status==='published' && (item.target_audience ?? 'warga') === 'warga');
   const latest=registrations[0];
   const remaining=program?Math.max(0,program.total_quota-program.reserved_quota-program.fulfilled_quota):0;
   const name=typeof session?.user.user_metadata?.display_name==='string'
     ? session.user.user_metadata.display_name.trim().split(/\s+/)[0] : '';
   const next=latest?.status==='needs_correction'?`/warga/daftar?case=${latest.id}`:'/warga/status';
+
+  // Posyandu Membership & Notification Feed state
+  const [posyanduFeed, setPosyanduFeed] = useState<{
+    units: any[];
+    subscribed_posyandu_ids: string[];
+    notifications: any[];
+    upcoming_events: any[];
+  }>({ units: [], subscribed_posyandu_ids: [], notifications: [], upcoming_events: [] });
+  const [togglingPosyanduId, setTogglingPosyanduId] = useState<string>('');
+  const [posyanduMsg, setPosyanduMsg] = useState<string>('');
+
+  const loadPosyanduFeed = async () => {
+    if (!client) return;
+    try {
+      const { data, error } = await client.rpc('get_citizen_posyandu_feed');
+      if (!error && data) {
+        setPosyanduFeed({
+          units: data.units || [],
+          subscribed_posyandu_ids: data.subscribed_posyandu_ids || [],
+          notifications: data.notifications || [],
+          upcoming_events: data.upcoming_events || []
+        });
+      }
+    } catch (_) {
+      // ignore background feed errors
+    }
+  };
+
+  useEffect(() => {
+    void loadPosyanduFeed();
+  }, [client, session?.user.id]);
+
+  const handleTogglePosyandu = async (posyanduId: string, subscribe: boolean) => {
+    if (!client || !session) return;
+    setTogglingPosyanduId(posyanduId);
+    setPosyanduMsg('');
+    try {
+      const { error } = await client.rpc('toggle_citizen_posyandu_membership', {
+        p_posyandu_id: posyanduId,
+        p_subscribe: subscribe
+      });
+      if (error) throw error;
+      setPosyanduMsg(
+        subscribe
+          ? 'Berhasil mengikuti Posyandu! Anda kini akan menerima notifikasi jadwal buka/tutup & acara Posyandu.'
+          : 'Notifikasi Posyandu dinonaktifkan.'
+      );
+      await loadPosyanduFeed();
+    } catch (err: any) {
+      setPosyanduMsg(err.message || 'Gagal memperbarui keanggotaan Posyandu');
+    } finally {
+      setTogglingPosyanduId('');
+    }
+  };
   return <div className="citizen-home">
     <section className="citizen-hero" aria-labelledby="citizen-greeting">
       <img className="citizen-hero-photo" src="/assets/monas-hero.png" width="1536" height="1024" fetchPriority="high" alt="Monumen Nasional dan taman kota"/>
@@ -152,6 +208,167 @@ export function CitizenHome({session,programs,registrations,hasNotice,isKader=fa
           </div>
         </Link>
       </section>
+
+      {/* ALUR KEANGGOTAAN & NOTIFIKASI JADWAL/ACARA POSYANDU */}
+      {posyanduFeed.units.length > 0 && (
+        <section className="citizen-section" aria-labelledby="posyandu-member-heading">
+          <div className="citizen-section-heading">
+            <h2 id="posyandu-member-heading">Keanggotaan &amp; Notifikasi Posyandu</h2>
+            <span style={{fontSize: '0.74rem', fontWeight: 700, color: '#0052cc'}}>Bebas Pilih Lintas RW</span>
+          </div>
+
+          <div style={{
+            background: '#ffffff',
+            border: '1.5px solid #dbeafe',
+            borderRadius: '18px',
+            padding: '1.1rem',
+            boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.85rem'
+          }}>
+            <p style={{margin: 0, fontSize: '0.8rem', color: '#475569', lineHeight: 1.45}}>
+              Tidak semua warga yang diverifikasi otomatis mengikuti kegiatan Posyandu. Jika Anda ingin menjadi <strong>Member Posyandu</strong> (termasuk lintas RW), aktifkan tombol <strong>Ikuti Posyandu</strong> di bawah agar mendapat <strong>Notifikasi Jadwal Buka/Tutup &amp; Acara Posyandu</strong>.
+            </p>
+
+            {posyanduMsg && (
+              <div style={{
+                background: '#f0fdf4',
+                border: '1px solid #86efac',
+                color: '#166534',
+                padding: '8px 12px',
+                borderRadius: '10px',
+                fontSize: '0.78rem',
+                fontWeight: 600
+              }}>
+                {posyanduMsg}
+              </div>
+            )}
+
+            {posyanduFeed.units.map((u: any, idx: number) => {
+              const isSubscribed = posyanduFeed.subscribed_posyandu_ids.includes(u.id);
+              return (
+                <div
+                  key={u.id}
+                  style={{
+                    background: isSubscribed ? '#f0fdf4' : '#f8fafc',
+                    border: `1.5px solid ${isSubscribed ? '#86efac' : '#e2e8f0'}`,
+                    borderRadius: '14px',
+                    padding: '0.9rem 1rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px'
+                  }}
+                >
+                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap'}}>
+                    <div>
+                      <span style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 800,
+                        color: idx === 0 ? '#0052cc' : '#475569',
+                        background: idx === 0 ? '#dbeafe' : '#e2e8f0',
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        display: 'inline-block',
+                        marginBottom: '4px'
+                      }}>
+                        {idx === 0 ? '★ REKOMENDASI UTAMA LINGKUNGAN ANDA' : `RW ${u.rw}`}
+                      </span>
+                      <h3 style={{margin: 0, fontSize: '0.96rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px'}}>
+                        <Building2 size={16} color="#0052cc"/> {u.name}
+                      </h3>
+                    </div>
+
+                    {session ? (
+                      <button
+                        type="button"
+                        disabled={togglingPosyanduId === u.id}
+                        onClick={() => void handleTogglePosyandu(u.id, !isSubscribed)}
+                        style={{
+                          background: isSubscribed ? '#ffffff' : '#0052cc',
+                          color: isSubscribed ? '#166534' : '#ffffff',
+                          border: isSubscribed ? '1.5px solid #16a34a' : 'none',
+                          borderRadius: '999px',
+                          padding: '6px 14px',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px'
+                        }}
+                      >
+                        {isSubscribed ? <><CheckCircle2 size={14}/> Member Aktif (Notif ON)</> : <><Bell size={14}/> Ikuti / Jadi Member Posyandu</>}
+                      </button>
+                    ) : (
+                      <Link
+                        to="/masuk"
+                        style={{
+                          background: '#0052cc',
+                          color: '#ffffff',
+                          borderRadius: '999px',
+                          padding: '6px 12px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          textDecoration: 'none'
+                        }}
+                      >
+                        Masuk untuk Ikuti
+                      </Link>
+                    )}
+                  </div>
+
+                  <div style={{fontSize: '0.78rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: '3px'}}>
+                    <span style={{display: 'flex', alignItems: 'center', gap: '5px'}}>
+                      <MapPin size={13} color="#64748b"/> {u.address} (RW {u.rw} / {u.subdistrict})
+                    </span>
+                    <span style={{display: 'flex', alignItems: 'center', gap: '5px', color: (u.is_open_now ?? true) ? '#15803d' : '#b91c1c', fontWeight: 600}}>
+                      <Clock size={13}/> {(u.is_open_now ?? true) ? 'Buka Sesuai Jadwal' : 'Tutup Sementara'} • {Array.isArray(u.open_days) ? u.open_days.join(', ') : 'Selasa'} ({u.open_time || '08:00'} - {u.close_time || '12:00'} WIB)
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* KOTAK NOTIFIKASI POSYANDU (Hanya keluar jika Warga sudah mengikuti Posyandu) */}
+            {posyanduFeed.subscribed_posyandu_ids.length > 0 && (
+              <div style={{
+                marginTop: '0.25rem',
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                borderRadius: '14px',
+                padding: '0.85rem 1rem'
+              }}>
+                <div style={{display: 'flex', alignItems: 'center', gap: '6px', color: '#1d4ed8', fontWeight: 800, fontSize: '0.8rem', marginBottom: '0.5rem'}}>
+                  <Bell size={15}/>
+                  <span>NOTIFIKASI JADWAL &amp; ACARA POSYANDU ANDA</span>
+                </div>
+
+                {posyanduFeed.upcoming_events.length > 0 && (
+                  <div style={{display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: posyanduFeed.notifications.length > 0 ? '8px' : 0}}>
+                    {posyanduFeed.upcoming_events.map((ev: any) => (
+                      <div key={ev.id} style={{background: '#ffffff', borderRadius: '10px', padding: '8px 10px', borderLeft: '3px solid #16a34a'}}>
+                        <div style={{fontSize: '0.7rem', fontWeight: 700, color: '#15803d', display: 'flex', alignItems: 'center', gap: '4px'}}>
+                          <Calendar size={12}/> ACARA MENDATANG • {new Date(ev.event_date).toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'})} ({ev.start_time} - {ev.end_time} WIB)
+                        </div>
+                        <strong style={{display: 'block', fontSize: '0.84rem', color: '#0f172a', marginTop: '2px'}}>{ev.title}</strong>
+                        {ev.description ? <p style={{margin: '2px 0 0', fontSize: '0.76rem', color: '#475569'}}>{ev.description}</p> : null}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {posyanduFeed.notifications.slice(0, 3).map((notif: any) => (
+                  <div key={notif.id} style={{background: '#ffffff', borderRadius: '10px', padding: '8px 10px', marginTop: '6px', borderLeft: '3px solid #0052cc'}}>
+                    <strong style={{display: 'block', fontSize: '0.8rem', color: '#0f172a'}}>{notif.title}</strong>
+                    <p style={{margin: '2px 0 0', fontSize: '0.75rem', color: '#475569', lineHeight: 1.4}}>{notif.body}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="citizen-section" aria-labelledby="citizen-program-title">
         <div className="citizen-section-heading"><h2 id="citizen-program-title">Program &amp; Informasi</h2><Link to="/warga/program">Lihat Semua <ArrowRight size={16}/></Link></div>

@@ -774,10 +774,12 @@ function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) 
   </div></Page>;
 }
 
-function ProgramPage({programs,claims,session,refresh}:{programs:Program[];claims:Claim[];session:Session|null;refresh:()=>Promise<void>}) {
+function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,refresh}:{programs:Program[];claims:Claim[];registrations?:Registration[];session:Session|null;isAdmin?:boolean;refresh:()=>Promise<void>}) {
   const [claiming,setClaiming]=useState('');
   const [message,setMessage]=useState('');
   const navigate=useNavigate();
+
+  const isVerifiedCitizen = isAdmin || registrations.some(r => r.status === 'verified' || Boolean(r.identity_confirmed_at));
 
   async function apply(programId:string) {
     if(!session){navigate('/masuk');return;}
@@ -795,6 +797,24 @@ function ProgramPage({programs,claims,session,refresh}:{programs:Program[];claim
   const wargaPrograms = programs.filter(p => (p.target_audience ?? 'warga') === 'warga');
 
   return <Page eyebrow="Program Bantuan Warga" title="Katalog program aktif"><p className="page-lead">Pilih program bantuan sesuai kebutuhan keluarga Anda. Satu akun email dan satu Kartu Keluarga memiliki kuota yang sama (tidak menjadi ganda meskipun Anda juga bertugas sebagai Kader).</p>
+    {session && !isVerifiedCitizen ? (
+      <div style={{
+        background: '#fffbeb',
+        border: '1.5px solid #fde68a',
+        borderRadius: '14px',
+        padding: '0.9rem 1.1rem',
+        marginBottom: '1rem',
+        color: '#92400e',
+        fontSize: '0.84rem',
+        lineHeight: 1.5
+      }}>
+        <strong>🔒 Syarat Klaim Promosi Warga: Wajib Terverifikasi Resmi oleh Kader</strong>
+        <p style={{margin: '4px 0 0'}}>
+          Klaim promosi dan bantuan warga baru terbuka setelah pendaftaran identitas Anda diverifikasi tatap muka (scan QR) oleh Kader Posyandu.{' '}
+          <Link to="/warga/status" style={{color: '#b45309', fontWeight: 700}}>Lihat Status &amp; QR Verifikasi Anda →</Link>
+        </p>
+      </div>
+    ) : null}
     {message?<Alert>{message}</Alert>:null}
     <div className="cards-grid">{wargaPrograms.map(p=>{
       const sisa=Math.max(0, p.total_quota - (p.reserved_quota + p.fulfilled_quota));
@@ -811,7 +831,9 @@ function ProgramPage({programs,claims,session,refresh}:{programs:Program[];claim
         <div className="live-note"><strong>Kriteria Penerima:</strong><p>{p.eligibility_text}</p></div>
         <p className="live-muted">Sisa kuota: <strong>{sisa} dari {p.total_quota} {p.benefit_unit_label}</strong></p>
         {myClaim?<div className="live-notice-preview"><strong>Klaim Diajukan (1 Email = 1 Kuota)</strong><p>Status: {myClaim.status}</p><Link to="/warga/status">Lihat status klaim</Link></div>:
-          <button className="primary-button" type="button" disabled={sisa<=0||claiming===p.id} onClick={()=>void apply(p.id)}>{claiming===p.id?'Mengajukan…':'Ajukan klaim bantuan'} <ArrowRight size={17}/></button>}
+          <button className="primary-button" type="button" disabled={sisa<=0||claiming===p.id||(Boolean(session)&&!isVerifiedCitizen)} onClick={()=>void apply(p.id)}>
+            {claiming===p.id?'Mengajukan…':(session&&!isVerifiedCitizen)?'Menunggu Verifikasi Resmi Kader':'Ajukan klaim bantuan'} <ArrowRight size={17}/>
+          </button>}
       </div>;
     })}</div>
   </Page>;
@@ -852,11 +874,12 @@ function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=
   const issue = useCallback(async () => {
     try {
       setLoading(true); setError('');setImage('');setExpires('');
-      const token=await rpc<string>('issue_case_qr',{p_registration_id:item.id});
+      const [issued]=await rpc<{token:string;expires_at:string}[]>('issue_case_qr_v2',{p_registration_id:item.id});
+      const token=issued.token;
       const QRCode=(await import('qrcode')).default;
       const kaderOrigin=window.location.hostname.endsWith('darabaru.online')?'https://kader.darabaru.online':window.location.origin;
       setImage(await QRCode.toDataURL(`${kaderOrigin}/verifikasi?token=${encodeURIComponent(token)}`,{width:320,margin:4}));
-      setExpires(new Date(Date.now()+10*60_000).toLocaleTimeString('id-ID'));
+      setExpires(new Date(issued.expires_at).toLocaleTimeString('id-ID'));
     } catch(cause){
       setError(friendly(cause));
     } finally {
@@ -920,6 +943,8 @@ function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=
       </div>
     );
   }
+
+  if(item.status!=='assigned')return <p>QR tersedia setelah kader ditugaskan.</p>;
 
   return <>
     <button className="record-qr-trigger" type="button" aria-haspopup="dialog" onClick={()=>{dialog.current?.showModal();if(!loading)void issue()}}><QrCode size={18}/>Tampilkan QR</button>
@@ -1680,25 +1705,27 @@ function KaderPage({session,tasks,programs=[],claims=[],refresh,isKader,isAdmin}
                 padding: '1.15rem',
                 boxShadow: '0 6px 18px rgba(0, 82, 204, 0.08)'
               }}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem'}}>
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '6px'}}>
                   <span style={{fontSize: '0.7rem', fontWeight: 800, color: '#0052cc', background: '#eff6ff', padding: '3px 9px', borderRadius: '999px'}}>
                     KHUSUS AKUN KADER AKTIF
                   </span>
-                  <span style={{fontSize: '0.72rem', color: '#64748b', fontWeight: 600}}>
-                    Tidak tampil di Portal Warga
+                  <span style={{fontSize: '0.72rem', color: '#1e40af', fontWeight: 700, background: '#dbeafe', padding: '2px 8px', borderRadius: '999px'}}>
+                    KPI Salesman: {tasks.filter(t => t.status === 'completed').length} / 5 Warga Terverifikasi
                   </span>
                 </div>
                 {claimMsg ? <Alert>{claimMsg}</Alert> : null}
                 {kaderOnlyPrograms.map(prog => {
                   const sisa = Math.max(0, prog.total_quota - (prog.reserved_quota + prog.fulfilled_quota));
                   const myClaim = claims.find(c => c.program_id === prog.id);
+                  const verifiedCitizenCount = tasks.filter(t => t.status === 'completed').length;
+                  const kpiMet = isAdmin || verifiedCitizenCount >= 5;
                   return (
                     <div key={prog.id} style={{marginTop: '0.5rem'}}>
                       <h3 style={{margin: '0 0 4px', fontSize: '1rem', fontWeight: 800, color: '#0f172a'}}>{prog.title}</h3>
                       <p style={{margin: '0 0 8px', fontSize: '0.82rem', color: '#475569', lineHeight: 1.45}}>{prog.benefit_description}</p>
                       <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px'}}>
                         <span style={{fontSize: '0.76rem', color: '#64748b'}}>
-                          Sisa kuota: <strong>{sisa}/{prog.total_quota} {prog.benefit_unit_label}</strong>
+                          Sisa kuota: <strong>{sisa}/{prog.total_quota} {prog.benefit_unit_label}</strong> · Syarat: Min. 5 Warga Terverifikasi
                         </span>
                         {myClaim ? (
                           <span className="badge green">Sudah Diklaim ({myClaim.status})</span>
@@ -1706,11 +1733,15 @@ function KaderPage({session,tasks,programs=[],claims=[],refresh,isKader,isAdmin}
                           <button
                             type="button"
                             className="primary-button"
-                            disabled={sisa <= 0 || claimingId === prog.id}
+                            disabled={sisa <= 0 || claimingId === prog.id || !kpiMet}
                             onClick={() => void handleClaimKaderVoucher(prog.id)}
                             style={{padding: '0.5rem 1rem', fontSize: '0.8rem'}}
                           >
-                            {claimingId === prog.id ? 'Mengeklaim…' : 'Klaim Voucher Khusus Kader'}
+                            {claimingId === prog.id
+                              ? 'Mengeklaim…'
+                              : !kpiMet
+                              ? `Verifikasi ${Math.max(0, 5 - verifiedCitizenCount)} Warga Lagi untuk Klaim`
+                              : 'Klaim Voucher Khusus Kader'}
                           </button>
                         )}
                       </div>
@@ -2260,7 +2291,52 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
     requestGps();
   }, [requestGps]);
 
-  if(!template)return <Page eyebrow="Formulir Kader" title="Formulir Tidak Ditemukan"><p>Pilih dari <Link to="/formulir">katalog formulir</Link>.</p></Page>;
+  if (!template) {
+    return (
+      <div className="pilot-page" style={{ paddingBottom: '140px' }}>
+        <div className="kader-form-container" style={{
+          maxWidth: '840px',
+          margin: '0 auto',
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          padding: '24px 20px'
+        }}>
+          <div>
+            <Link
+              to="/formulir"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                color: '#0052cc',
+                textDecoration: 'none',
+                padding: '6px 14px',
+                borderRadius: '10px',
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe'
+              }}
+            >
+              <ArrowLeft size={15}/> Kembali ke Katalog Formulir
+            </Link>
+          </div>
+          <div className="surface information-card" style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
+            <FileText size={36} style={{ color: '#94a3b8', margin: '0 auto 10px', display: 'block' }}/>
+            <h3 style={{ margin: '0 0 6px', color: '#0f172a' }}>Formulir Sedang Dimuat atau Tidak Ditemukan</h3>
+            <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0 0 1.25rem' }}>
+              Formulir dengan kode <code>{id}</code> belum tersedia atau sedang disiapkan di Posyandu ini.
+            </p>
+            <Link to="/formulir" className="primary-button" style={{ display: 'inline-block', fontSize: '0.85rem' }}>
+              Buka Katalog Formulir
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const selectedTask=tasks.find(t=>t.id===selectedTaskId);
 
@@ -2285,8 +2361,11 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
     if(!session||!client)return;
     setBusy(true);setMessage('');
     try {
+      const eventIdParam = params.get('event');
+      const eventTitleParam = params.get('event_title');
       const citizenLabel = selectedTask?.full_name ?? (manualCitizenName.trim() || 'Warga');
       const summaryParts:string[]=[`[Warga: ${citizenLabel}]`];
+      if (eventTitleParam) summaryParts.push(`[Acara: ${eventTitleParam}]`);
       template!.schema_json.sections.forEach(sec=>{
         sec.fields.forEach(f=>{
           if(answers[f.key]) summaryParts.push(`${f.label}: ${answers[f.key]}`);
@@ -2296,7 +2375,7 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
       const summaryText=summaryParts.join(' · ') || 'Laporan formulir kader';
 
       const payload: Record<string, unknown> = {
-        unit_id: unitId,
+        unit_id: unitId || '7483b2a9-5939-4da1-b6cb-2756ac8a5185',
         template_id: template!.id,
         kader_user_id: session.user.id,
         responses: answers,
@@ -2310,6 +2389,10 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
         gps_accuracy: gpsCoords?.accuracy ?? null,
         photo_captured_at: photoBase64 ? new Date().toISOString() : null
       };
+
+      if (eventIdParam) {
+        payload.event_id = eventIdParam;
+      }
 
       if (selectedTask) {
         payload.task_id = selectedTask.id;
@@ -3429,14 +3512,14 @@ function App(){
             <Route path="/formulir" element={
               session ? (
                 isKader ? (
-                  <UnitForms catalogLayout templates={data.templates} rpc={rpc}>{(forms,unit,controls)=><KaderFormulirPage controls={controls} unitName={unit?.name??"Formulir kader"} templates={forms} submissions={data.submissions.filter(row=>!row.unit_id || row.unit_id===unit?.id)}/>}</UnitForms>
+                  <UnitForms catalogLayout templates={data.templates} rpc={rpc}>{(forms,unit,controls)=><KaderFormulirPage controls={controls} unitName={unit?.name??"Posyandu Kasih Ibu RW 07"} templates={forms.length > 0 ? forms : data.templates} submissions={data.submissions.filter(row=>!row.unit_id || row.unit_id===unit?.id)}/>}</UnitForms>
                 ) : <NotKaderNotice session={session}/>
               ) : <FormLoginRedirect/>
             }/>
             <Route path="/formulir/:id" element={
               session ? (
                 isKader ? (
-                  <UnitForms hideControls templates={data.templates} rpc={rpc}>{(forms,unit)=><KaderFormFillPage unitId={unit?.id??""} templates={forms} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>}</UnitForms>
+                  <UnitForms hideControls templates={data.templates} rpc={rpc}>{(forms,unit)=><KaderFormFillPage unitId={unit?.id??"7483b2a9-5939-4da1-b6cb-2756ac8a5185"} templates={data.templates.length > 0 ? data.templates : forms} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>}</UnitForms>
                 ) : <NotKaderNotice session={session}/>
               ) : <FormLoginRedirect/>
             }/>
@@ -3459,9 +3542,9 @@ function App(){
             }/>
 
             {/* Warga routes */}
-            <Route path="/warga" element={<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/>}/>
+            <Route path="/warga" element={<CitizenHome session={session} client={client} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/>}/>
             <Route path="/warga/keluarga" element={session ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
-            <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
+            <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} session={session} isAdmin={isAdmin} refresh={refresh}/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/qr" element={session?<CitizenQr>
               <CitizenVerificationCodes items={data.registrations.filter(item=>item.owner_user_id===session.user.id)} refresh={refresh}/>
