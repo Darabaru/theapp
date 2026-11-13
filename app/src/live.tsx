@@ -1715,20 +1715,39 @@ function KaderPage({session,tasks,programs=[],claims=[],refresh,isKader,isAdmin}
             isAdmin={isAdmin}
           />
           {kaderOnlyPrograms.length > 0 ? (
-            <div style={{maxWidth: '560px', margin: '-1rem auto 6.5rem', padding: '0 1rem'}}>
+            <div style={{ maxWidth: '560px', margin: '0.75rem auto 6.5rem', padding: '0 1rem' }}>
               <div style={{
                 background: '#ffffff',
-                border: '1.5px solid #bfdbfe',
-                borderRadius: '18px',
-                padding: '1.15rem',
-                boxShadow: '0 6px 18px rgba(0, 82, 204, 0.08)'
+                border: '1px solid #bfdbfe',
+                borderRadius: '16px',
+                padding: '1.25rem',
+                boxShadow: '0 4px 16px rgba(0, 82, 204, 0.06)'
               }}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '6px'}}>
-                  <span style={{fontSize: '0.7rem', fontWeight: 800, color: '#0052cc', background: '#eff6ff', padding: '3px 9px', borderRadius: '999px'}}>
-                    KHUSUS AKUN KADER AKTIF
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '8px' }}>
+                  <span style={{
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    color: '#0052cc',
+                    background: '#eff6ff',
+                    border: '1px solid #dbeafe',
+                    padding: '3px 10px',
+                    borderRadius: '999px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px'
+                  }}>
+                    <Gift size={13} />
+                    Khusus Akun Kader Aktif
                   </span>
-                  <span style={{fontSize: '0.72rem', color: '#1e40af', fontWeight: 700, background: '#dbeafe', padding: '2px 8px', borderRadius: '999px'}}>
-                    KPI Salesman: {tasks.filter(t => t.status === 'completed').length} / 5 Warga Terverifikasi
+                  <span style={{
+                    fontSize: '0.74rem',
+                    color: '#1e40af',
+                    fontWeight: 600,
+                    background: '#dbeafe',
+                    padding: '3px 10px',
+                    borderRadius: '999px'
+                  }}>
+                    Verifikasi: {tasks.filter(t => t.status === 'completed').length} / 5 Warga
                   </span>
                 </div>
                 {claimMsg ? <Alert>{claimMsg}</Alert> : null}
@@ -1737,23 +1756,68 @@ function KaderPage({session,tasks,programs=[],claims=[],refresh,isKader,isAdmin}
                   const myClaim = claims.find(c => c.program_id === prog.id);
                   const verifiedCitizenCount = tasks.filter(t => t.status === 'completed').length;
                   const kpiMet = isAdmin || verifiedCitizenCount >= 5;
+                  const progressPct = Math.min(100, Math.round((verifiedCitizenCount / 5) * 100));
+
                   return (
-                    <div key={prog.id} style={{marginTop: '0.5rem'}}>
-                      <h3 style={{margin: '0 0 4px', fontSize: '1rem', fontWeight: 800, color: '#0f172a'}}>{prog.title}</h3>
-                      <p style={{margin: '0 0 8px', fontSize: '0.82rem', color: '#475569', lineHeight: 1.45}}>{prog.benefit_description}</p>
-                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px'}}>
-                        <span style={{fontSize: '0.76rem', color: '#64748b'}}>
-                          Sisa kuota: <strong>{sisa}/{prog.total_quota} {prog.benefit_unit_label}</strong> · Syarat: Min. 5 Warga Terverifikasi
-                        </span>
+                    <div key={prog.id} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div>
+                        <h3 style={{ margin: '0 0 4px', fontSize: '1rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.35 }}>
+                          {prog.title}
+                        </h3>
+                        <p style={{ margin: 0, fontSize: '0.82rem', color: '#475569', lineHeight: 1.5 }}>
+                          {prog.benefit_description}
+                        </p>
+                      </div>
+
+                      <div style={{
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '10px 12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px'
+                      }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', color: '#64748b', flexWrap: 'wrap', gap: '6px' }}>
+                          <span>Sisa kuota: <strong style={{ color: '#0f172a' }}>{sisa}/{prog.total_quota} {prog.benefit_unit_label}</strong></span>
+                          <span>Syarat: <strong style={{ color: kpiMet ? '#16a34a' : '#0052cc' }}>Min. 5 Warga ({verifiedCitizenCount}/5)</strong></span>
+                        </div>
+                        <div style={{ width: '100%', height: '5px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                          <div style={{ width: `${progressPct}%`, height: '100%', background: kpiMet ? '#16a34a' : '#0052cc', borderRadius: '999px', transition: 'width 0.3s ease' }} />
+                        </div>
+                      </div>
+
+                      <div>
                         {myClaim ? (
-                          <span className="badge green">Sudah Diklaim ({myClaim.status})</span>
+                          <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            background: '#dcfce7',
+                            color: '#166534',
+                            border: '1px solid #86efac',
+                            padding: '8px 14px',
+                            borderRadius: '10px',
+                            fontSize: '0.82rem',
+                            fontWeight: 600
+                          }}>
+                            <CheckCircle2 size={16} /> Sudah Diklaim ({myClaim.status})
+                          </div>
                         ) : (
                           <button
                             type="button"
                             className="primary-button"
                             disabled={sisa <= 0 || claimingId === prog.id || !kpiMet}
                             onClick={() => void handleClaimKaderVoucher(prog.id)}
-                            style={{padding: '0.5rem 1rem', fontSize: '0.8rem'}}
+                            style={{
+                              width: '100%',
+                              padding: '10px 16px',
+                              fontSize: '0.85rem',
+                              fontWeight: 600,
+                              borderRadius: '10px',
+                              cursor: (sisa <= 0 || claimingId === prog.id || !kpiMet) ? 'not-allowed' : 'pointer',
+                              opacity: (!kpiMet || sisa <= 0) ? 0.75 : 1
+                            }}
                           >
                             {claimingId === prog.id
                               ? 'Mengeklaim…'
@@ -3284,10 +3348,10 @@ function StaffManager({kaders,candidates,refresh}:{kaders:Kader[];candidates:Can
           marginBottom: '1.25rem'
         }}>
           <strong style={{display: 'block', color: '#92400e', fontSize: '0.92rem', marginBottom: '0.4rem'}}>
-            ⚠️ Antrean Evaluasi Penonaktifan Kader oleh Ketua Posyandu ({deactivations.length})
+            Antrean Evaluasi Penonaktifan Kader oleh Ketua Posyandu ({deactivations.length})
           </strong>
           <p style={{margin: '0 0 0.75rem', fontSize: '0.82rem', color: '#78350f'}}>
-            Karena Kader merupakan ujung tombak (salesman lapangan) DaraBaru, setiap penonaktifan oleh Ketua Posyandu wajib diverifikasi alasannya dan diputuskan oleh Staff DaraBaru:
+            Kader merupakan ujung tombak lapangan Posyandu. Setiap permohonan penonaktifan oleh Ketua Posyandu wajib diverifikasi alasannya dan diputuskan oleh Tim DaraBaru:
           </p>
           <div style={{display: 'flex', flexDirection: 'column', gap: '0.75rem'}}>
             {deactivations.map((req) => (
@@ -3305,7 +3369,7 @@ function StaffManager({kaders,candidates,refresh}:{kaders:Kader[];candidates:Can
                     </span>
                   </div>
                   <div style={{textAlign: 'right', fontSize: '0.76rem', color: '#0052cc', fontWeight: 700}}>
-                    <span>Track Record Salesman: {req.referred_warga_count} Warga Referral · {req.completed_tasks_count} Kunjungan Selesai</span>
+                    <span>Kinerja Kader: {req.referred_warga_count} Warga Referral · {req.completed_tasks_count} Kunjungan Selesai</span>
                   </div>
                 </div>
                 <div style={{
