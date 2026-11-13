@@ -14,11 +14,13 @@ import './pilot.css';
 import './pilot-poster.css';
 import './live.css';
 import {CitizenHome} from './CitizenHome';
+import {CitizenVerificationPanel} from './CitizenVerificationPanel';
 import {CitizenAuth} from './CitizenAuth';
 import {CitizenFamily} from './CitizenFamily';
 import {AccountProfile} from './AccountProfile';
 import {PosyanduManager} from './PosyanduManager';
 import {KaderDashboard} from './KaderDashboard';
+import {VerificationQueue} from './VerificationQueue';
 import {RoleModeSwitcher, buildCrossPortalUrl} from './components/RoleModeSwitcher';
 import {GoogleMapView} from './components/GoogleMapView';
 
@@ -47,7 +49,7 @@ export function getPortalMode(): PortalMode {
   if (host.startsWith('staff.') || host.startsWith('admin.') || host.includes('staff-')) return 'staff';
   if (host.startsWith('warga.') || host.includes('warga-')) return 'warga';
   const path = window.location.pathname.toLowerCase();
-  if (path.startsWith('/kader') || path.startsWith('/formulir') || path.startsWith('/posyandu')) return 'kader';
+  if (path.startsWith('/kader') || path.startsWith('/formulir') || path.startsWith('/posyandu') || path.startsWith('/verifikasi')) return 'kader';
   if (path.startsWith('/admin')) return 'staff';
   if (path.startsWith('/warga')) return 'warga';
   try {
@@ -102,6 +104,7 @@ type KaderFormTemplate = {
 
 type KaderFormSubmission = {
   id: string;
+  followup_needed?: boolean;
   template_id: string;
   summary_text: string;
   submitted_at: string;
@@ -243,8 +246,9 @@ function Shell({children,session,roles,portal,isKader,isAdmin}:{children:ReactNo
     if (portal === 'kader') {
       return [
         {to:'/',label:'Beranda',icon:Home},
+        {to:'/verifikasi',label:'Verifikasi',icon:ClipboardCheck},
         {to:'/formulir',label:'Formulir',icon:ClipboardList},
-        {to:'/posyandu',label:'Posyandu & SPJ',icon:Building2},
+        {to:'/posyandu',label:'Posyandu',icon:Building2},
         {to:session?'/akun':'/masuk',label:'Akun',icon:Settings},
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
@@ -783,6 +787,7 @@ function MyStatus({items,claims,programs,refresh}:{items:Registration[];claims:C
         <div><span className="eyebrow">{item.area_code}</span><h2>{item.full_name}</h2><p>{item.person_type==='child'?`Anak melalui ${item.guardian_name}`:'Pendaftaran diri sendiri'} · {new Date(item.created_at).toLocaleDateString('id-ID')}</p></div>
         <Status value={item.status}/>
       </div>
+      <CitizenVerificationPanel status={item.identity_confirmed_at?'verified':item.status} areaCode={item.area_code} caseId={item.id}/>
       <CaseQr item={item} refresh={refresh}/>
     </div>)}</div>}
 
@@ -799,17 +804,14 @@ function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=
   const [expires,setExpires]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(false);
-  const issuedRef = useRef<string|null>(null);
-
   const issue = useCallback(async () => {
-    if (issuedRef.current === item.id) return;
     try {
-      setLoading(true); setError('');
+      setLoading(true); setError('');setImage('');setExpires('');
       const token=await rpc<string>('issue_case_qr',{p_registration_id:item.id});
       const QRCode=(await import('qrcode')).default;
-      setImage(await QRCode.toDataURL(`${window.location.origin}/kader?token=${token}`,{width:280,margin:2}));
+      const kaderOrigin=window.location.hostname.endsWith('darabaru.online')?'https://kader.darabaru.online':window.location.origin;
+      setImage(await QRCode.toDataURL(`${kaderOrigin}/verifikasi?token=${encodeURIComponent(token)}`,{width:280,margin:2}));
       setExpires(new Date(Date.now()+10*60_000).toLocaleTimeString('id-ID'));
-      issuedRef.current = item.id;
     } catch(cause){
       setError(friendly(cause));
     } finally {
@@ -1628,6 +1630,17 @@ function KaderPage({session,tasks,refresh,isKader,isAdmin}:{session:Session|null
       )}
     </div>
   );
+}
+
+function VerificationPage({tasks,refresh}:{tasks:Task[];refresh:(background?:boolean)=>Promise<void>}) {
+  const [params,setParams]=useSearchParams();
+  const token=params.get('token');
+  const [scannerOpen,setScannerOpen]=useState(!!token);
+  useEffect(()=>{if(token)setScannerOpen(true)},[token]);
+  const closeScanner=()=>{setScannerOpen(false);if(token)setParams({},{replace:true})};
+  return scannerOpen
+    ? <div className="verification-page"><button className="verification-text-action" type="button" onClick={closeScanner}>Kembali ke tugas</button><IdentityScanner refresh={refresh} onDone={closeScanner}/></div>
+    : <VerificationQueue tasks={tasks} onScan={()=>setScannerOpen(true)}/>;
 }
 
 function TaskCard({task}:{task:Task}) {
@@ -3366,6 +3379,11 @@ function App(){
             <Route path="/kader/formulir" element={<Navigate to="/formulir" replace/>}/>
             <Route path="/kader/formulir/:id" element={<KaderFormRedirect/>}/>
             <Route path="/kader/posyandu" element={<Navigate to="/posyandu" replace/>}/>
+
+            <Route path="/verifikasi" element={session ? isKader
+              ? <VerificationPage tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} refresh={refresh}/>
+              : <NotKaderNotice session={session}/>
+              : <Navigate to="/masuk" replace/>}/>
 
             {/* 4 Core Kader Menu routes (clean direct URLs) */}
             <Route path="/formulir" element={
