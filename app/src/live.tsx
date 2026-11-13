@@ -3393,7 +3393,7 @@ function App(){
             }/>
 
             {/* Auth page */}
-            <Route path="/masuk" element={portal==='kader'?<AuthPage session={session} portal={portal}/>:portal==='staff'?<AuthPage session={session} portal={portal}/>:<CitizenAuth session={session} client={client} signupsEnabled={signupsEnabled} friendlyError={friendly}/>}/>
+            <Route path="/masuk" element={portal==='staff'?<AuthPage session={session} portal={portal}/>:<CitizenAuth portal={portal==='kader'?'kader':'warga'} session={session} client={client} signupsEnabled={signupsEnabled} friendlyError={friendly}/>}/>
 
             {/* Role denial pages */}
             <Route path="/akses-ditolak" element={

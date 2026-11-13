@@ -46,3 +46,18 @@
   .citizen-auth-sheet{max-width:510px;margin-inline:auto}
 }
 @media(prefers-reduced-motion:reduce){.citizen-auth button,.citizen-auth a{transition:none!important}}
+
+/* The two public login surfaces share controls; the kader portal keeps its own identity. */
+.citizen-shell:has(.citizen-auth) .pilot-bottom,.kader-pwa-shell:has(.citizen-auth) .pilot-bottom{display:none!important}
+.citizen-shell:has(.citizen-auth) .pilot-workspace main,.kader-pwa-shell:has(.citizen-auth) .pilot-workspace main{padding-bottom:32px!important}
+.kader-pwa-shell:has(.citizen-auth) .pilot-topbar{display:none!important}
+.kader-pwa-shell:has(.citizen-auth) .pilot-workspace{width:min(100%,560px)!important;max-width:560px!important;min-height:100dvh!important;background:#f7faff!important;box-shadow:0 10px 38px #072d6e1a!important}
+.citizen-auth-kader .citizen-auth-hero{height:298px}
+.citizen-auth-kader .citizen-auth-shade{background:linear-gradient(90deg,#072c70f7 0%,#06449ae8 58%,#0750a96e 100%),linear-gradient(180deg,#052d77d9,transparent 78%)}
+.citizen-auth-portal-name{display:inline-flex;align-items:center;min-height:44px;color:#dbeaff;font-size:10px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.citizen-auth-kader .citizen-auth-sheet{margin-top:-29px}
+.citizen-auth-kader-help{margin-top:22px;padding:16px 17px;border-radius:15px;background:#edf4ff;border:1px solid #d5e5fb;color:#153464}
+.citizen-auth-kader-help strong{display:block;font-size:13px;color:#113167!important}
+.citizen-auth-kader-help p{margin:5px 0 10px;font-size:11px;line-height:1.5;color:#536b92!important}
+.citizen-auth-kader-help a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#0754ca;font-size:12px;font-weight:800}
+@media(max-width:370px){.citizen-auth-kader .citizen-auth-hero{height:282px}.citizen-auth-portal-name{font-size:9px}}

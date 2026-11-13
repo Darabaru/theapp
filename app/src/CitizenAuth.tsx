@@ -1,18 +1,21 @@
 import {useState, type FormEvent} from 'react';
 import {ArrowLeft, ArrowRight, Eye, EyeOff, Info} from 'lucide-react';
-import {Link, Navigate} from 'react-router-dom';
+import {Link, Navigate, useSearchParams} from 'react-router-dom';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
 import './citizen-auth.css';
 
 type Props = {
+  portal?: 'warga' | 'kader';
   session: Session | null;
   client: SupabaseClient | null;
   signupsEnabled: boolean;
   friendlyError: (error: unknown) => string;
 };
 
-export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Props) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, friendlyError}: Props) {
+  const [searchParams] = useSearchParams();
+  const isKader = portal === 'kader';
+  const [mode, setMode] = useState<'login' | 'signup'>(!isKader && searchParams.get('mode') === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -20,7 +23,7 @@ export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Pr
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
-  if (session) return <Navigate to="/warga" replace/>;
+  if (session) return <Navigate to={isKader ? '/' : '/warga'} replace/>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,32 +59,32 @@ export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Pr
     setShowPassword(false);
   }
 
-  return <div className="citizen-auth">
+  return <div className={`citizen-auth${isKader ? ' citizen-auth-kader' : ''}`}>
     <header className="citizen-auth-hero">
       <img className="citizen-auth-photo" src="/assets/monas-hero.png" width="1536" height="1024" fetchPriority="high" alt=""/>
       <div className="citizen-auth-shade"/>
       <div className="citizen-auth-hero-content">
         <div className="citizen-auth-top">
-          <Link className="citizen-auth-brand" to="/warga" aria-label="DaraBaru, beranda"><img src="/assets/symbol.png" width="160" height="120" alt=""/><span>DaraBaru</span></Link>
-          <Link className="citizen-auth-back" to="/warga"><ArrowLeft size={17}/> Beranda</Link>
+          {isKader ? <a className="citizen-auth-brand" href="https://warga.darabaru.online/warga" aria-label="DaraBaru, beranda"><img src="/assets/symbol.png" width="160" height="120" alt=""/><span>DaraBaru</span></a> : <Link className="citizen-auth-brand" to="/warga" aria-label="DaraBaru, beranda"><img src="/assets/symbol.png" width="160" height="120" alt=""/><span>DaraBaru</span></Link>}
+          {isKader ? <span className="citizen-auth-portal-name">PORTAL KADER</span> : <Link className="citizen-auth-back" to="/warga"><ArrowLeft size={17}/> Beranda</Link>}
         </div>
         <div className="citizen-auth-intro">
-          <span>LAYANAN WARGA</span>
-          <h1 tabIndex={-1}>{mode === 'login' ? 'Selamat datang kembali' : 'Mulai bersama DaraBaru'}</h1>
-          <p>{mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.'}</p>
+          <span>{isKader ? 'PENDAMPINGAN WARGA' : 'LAYANAN WARGA'}</span>
+          <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : mode === 'login' ? 'Selamat datang kembali' : 'Mulai bersama DaraBaru'}</h1>
+          <p>{isKader ? 'Masuk untuk melihat tugas kunjungan dan formulir Posyandu Anda.' : mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.'}</p>
         </div>
       </div>
     </header>
 
     <section className="citizen-auth-sheet" aria-label={mode === 'login' ? 'Formulir masuk' : 'Formulir daftar akun'}>
-      {signupsEnabled ? <div className="citizen-auth-modes" role="group" aria-label="Pilih akses akun">
+      {!isKader && signupsEnabled ? <div className="citizen-auth-modes" role="group" aria-label="Pilih akses akun">
         <button type="button" className={mode === 'login' ? 'selected' : ''} aria-pressed={mode === 'login'} onClick={() => changeMode('login')}>Masuk</button>
         <button type="button" className={mode === 'signup' ? 'selected' : ''} aria-pressed={mode === 'signup'} onClick={() => changeMode('signup')}>Buat akun</button>
       </div> : null}
 
       <div className="citizen-auth-sheet-heading">
-        <h2>{mode === 'login' ? 'Masuk ke akun Anda' : 'Daftar akun Warga'}</h2>
-        <p>{mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : 'Semua pengguna mendaftar sebagai Warga terlebih dahulu dan wajib melengkapi identitas di Portal Warga.'}</p>
+        <h2>{isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk ke akun Anda' : 'Daftar akun Warga'}</h2>
+        <p>{isKader ? 'Gunakan email yang sudah diangkat menjadi Kader oleh Ketua Posyandu atau Admin DaraBaru.' : mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : 'Semua pengguna mendaftar sebagai Warga terlebih dahulu dan wajib melengkapi identitas di Portal Warga.'}</p>
       </div>
 
       {mode === 'signup' ? (
@@ -121,7 +124,7 @@ export function CitizenAuth({session, client, signupsEnabled, friendlyError}: Pr
         <button className="citizen-auth-submit" type="submit" disabled={busy || !client}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : 'Buat akun Warga'} <ArrowRight size={18}/></button>
       </form>
 
-      {!signupsEnabled ? <p className="citizen-auth-unavailable">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p> : null}
+      {isKader ? <div className="citizen-auth-kader-help"><strong>Belum punya akun kader?</strong><p>Daftar sebagai Warga terlebih dahulu. Setelah identitas lengkap, Ketua Posyandu atau Admin dapat mengangkat akun Anda menjadi Kader.</p><a href="https://warga.darabaru.online/masuk?mode=signup">Daftar di Portal Warga <ArrowRight size={16}/></a></div> : !signupsEnabled ? <p className="citizen-auth-unavailable">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p> : null}
       <p className="citizen-auth-footnote">Dengan menggunakan layanan ini, Anda dapat membaca <Link to="/privasi">pemberitahuan privasi DaraBaru</Link>.</p>
     </section>
   </div>;
