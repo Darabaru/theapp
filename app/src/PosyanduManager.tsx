@@ -119,6 +119,12 @@ export function PosyanduManager({
   const [formIsOpenNow, setFormIsOpenNow] = useState<boolean>(true);
   const [syncingGmaps, setSyncingGmaps] = useState<boolean>(false);
 
+  // Weekly Google Maps Rating & Reviews Update
+  const [showRatingModal, setShowRatingModal] = useState<boolean>(false);
+  const [editRatingVal, setEditRatingVal] = useState<number>(5.0);
+  const [editReviewsVal, setEditReviewsVal] = useState<number>(28);
+  const [updatingRating, setUpdatingRating] = useState<boolean>(false);
+
   // Create Posyandu Event modal state (Locked >= today)
   const todayIso = new Date().toISOString().split('T')[0];
   const tomorrowIso = new Date(Date.now() + 86400000).toISOString().split('T')[0];
@@ -301,6 +307,12 @@ export function PosyanduManager({
         setFormLeaderName(data.unit.leader_name || '');
         setFormLeaderPhone(data.unit.leader_phone || '');
         setFormLeaderEmail(data.unit.leader_email || '');
+        if (data.unit.gmaps_rating !== undefined && data.unit.gmaps_rating !== null) {
+          setEditRatingVal(Number(data.unit.gmaps_rating));
+        }
+        if (data.unit.gmaps_reviews_count !== undefined && data.unit.gmaps_reviews_count !== null) {
+          setEditReviewsVal(Number(data.unit.gmaps_reviews_count));
+        }
         if (data.unit.target_sasaran) {
           setFormBalita(data.unit.target_sasaran.balita ?? 54);
           setFormBumil(data.unit.target_sasaran.bumil ?? 12);
@@ -410,6 +422,31 @@ export function PosyanduManager({
       setMessage({ type: 'error', text: err.message || 'Gagal mencatat update mingguan Google Maps' });
     } finally {
       setSyncingGmaps(false);
+    }
+  };
+
+  const handleUpdateWeeklyRating = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!client || !posyandu) return;
+    setUpdatingRating(true);
+    setMessage(null);
+    try {
+      const { error } = await client.rpc('update_posyandu_weekly_gmaps_rating', {
+        p_posyandu_id: posyandu.id,
+        p_gmaps_rating: Number(editRatingVal),
+        p_gmaps_reviews_count: Number(editReviewsVal)
+      });
+      if (error) throw error;
+      setMessage({
+        type: 'success',
+        text: `Rating Google Maps mingguan berhasil diperbarui menjadi ${Number(editRatingVal).toFixed(1)} Bintang (${editReviewsVal} ulasan)! Notifikasi disiarkan ke warga member.`
+      });
+      setShowRatingModal(false);
+      void loadData();
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message || 'Gagal memperbarui rating mingguan' });
+    } finally {
+      setUpdatingRating(false);
     }
   };
 
@@ -696,17 +733,49 @@ export function PosyanduManager({
           <span>Anda mengelola Profil Posyandu ini (Ketua & Pengurus)</span>
         </div>
 
-        {/* Rating & Classification */}
-        <div className="place-rating-row">
-          <span className="place-rating-score">5.0</span>
+        {/* Rating & Classification (Bisa diubah per minggu oleh Ketua Posyandu / Pengelola) */}
+        <div className="place-rating-row" style={{ alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+          <span className="place-rating-score">
+            {Number(posyandu?.gmaps_rating ?? 5.0).toFixed(1)}
+          </span>
           <div className="place-stars">
             {[1, 2, 3, 4, 5].map((s) => (
-              <Star key={s} size={13} fill="#f59e0b" color="#f59e0b" />
+              <Star
+                key={s}
+                size={13}
+                fill={s <= Math.round(Number(posyandu?.gmaps_rating ?? 5.0)) ? '#f59e0b' : '#cbd5e1'}
+                color={s <= Math.round(Number(posyandu?.gmaps_rating ?? 5.0)) ? '#f59e0b' : '#cbd5e1'}
+              />
             ))}
           </div>
           <span>(Strata {posyandu?.strata?.toUpperCase() || 'MANDIRI'})</span>
           <span>• Posyandu Siklus Hidup (ILP)</span>
-          <span>• <strong className="place-status-open">Buka Hari Ini</strong></span>
+          <span>• <strong className="place-status-open">{(posyandu?.is_open_now ?? true) ? 'Buka Hari Ini' : 'Tutup Sementara'}</strong></span>
+          <button
+            type="button"
+            onClick={() => {
+              setEditRatingVal(Number(posyandu?.gmaps_rating ?? 5.0));
+              setEditReviewsVal(Number(posyandu?.gmaps_reviews_count ?? 28));
+              setShowRatingModal(true);
+            }}
+            title="Ubah Rating Google Maps Mingguan"
+            style={{
+              background: '#eff6ff',
+              color: '#0052cc',
+              border: '1px solid #bfdbfe',
+              borderRadius: '999px',
+              padding: '2px 8px',
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+              marginLeft: '4px'
+            }}
+          >
+            ⭐ Ubah Rating Mingguan
+          </button>
         </div>
       </div>
 
@@ -1019,6 +1088,26 @@ export function PosyanduManager({
                 Wajib diperiksa setiap minggu apakah ada perubahan foto, titik lokasi, atau jam operasional di Google Maps.
               </p>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditRatingVal(Number(posyandu?.gmaps_rating ?? 5.0));
+                    setEditReviewsVal(Number(posyandu?.gmaps_reviews_count ?? 28));
+                    setShowRatingModal(true);
+                  }}
+                  style={{
+                    background: '#f59e0b',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '5px 12px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  ⭐ Update Rating Mingguan ({Number(posyandu?.gmaps_rating ?? 5.0).toFixed(1)}★)
+                </button>
                 <button
                   type="button"
                   onClick={() => void handleWeeklyGmapsSync()}
@@ -2425,6 +2514,118 @@ export function PosyanduManager({
                   }}
                 >
                   {savingEvent ? 'Menyimpan…' : 'Terbitkan Acara & Kirim Notif'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL UBAH RATING MINGGUAN GOOGLE MAPS */}
+      {showRatingModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '1rem'
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '20px',
+              maxWidth: '440px',
+              width: '100%',
+              padding: '1.5rem',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
+            }}
+          >
+            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 800 }}>
+              ⭐ Update Rating Google Maps Mingguan
+            </h3>
+            <p style={{ margin: '0 0 1rem', fontSize: '0.8rem', color: '#64748b', lineHeight: 1.4 }}>
+              Sesuai ketentuan, rating diubah per minggu berdasarkan ulasan riil warga di Google Maps. Nilai ini akan tampil langsung di header profil Posyandu.
+            </p>
+
+            <form onSubmit={handleUpdateWeeklyRating} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
+                  NILAI RATING GOOGLE MAPS (1.0 - 5.0)
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="1.0"
+                    max="5.0"
+                    required
+                    value={editRatingVal}
+                    onChange={(e) => setEditRatingVal(Number(e.target.value))}
+                    style={{
+                      width: '120px',
+                      padding: '0.7rem 0.9rem',
+                      borderRadius: '8px',
+                      border: '1.5px solid #cbd5e1',
+                      fontSize: '1.1rem',
+                      fontWeight: 800,
+                      textAlign: 'center'
+                    }}
+                  />
+                  <div className="place-stars" style={{ display: 'flex', gap: '3px' }}>
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        size={20}
+                        fill={s <= Math.round(Number(editRatingVal)) ? '#f59e0b' : '#cbd5e1'}
+                        color={s <= Math.round(Number(editRatingVal)) ? '#f59e0b' : '#cbd5e1'}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
+                  JUMLAH ULASAN / REVIEW WARGA DI GOOGLE MAPS
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={editReviewsVal}
+                  onChange={(e) => setEditReviewsVal(Number(e.target.value))}
+                  placeholder="Contoh: 28 ulasan"
+                  style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowRatingModal(false)}
+                  style={{ padding: '0.7rem 1.2rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontWeight: 600 }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingRating}
+                  style={{
+                    padding: '0.7rem 1.4rem',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: '#0052cc',
+                    color: '#ffffff',
+                    cursor: 'pointer',
+                    fontWeight: 700
+                  }}
+                >
+                  {updatingRating ? 'Menyimpan…' : 'Simpan Rating Mingguan'}
                 </button>
               </div>
             </form>
