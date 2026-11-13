@@ -260,7 +260,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
       <div className="family-page">
         <div className="family-loading">
           <div className="family-spinner" />
-          <p>Memuat profil keluarga dan QR Warga…</p>
+          <p>Memuat profil keluarga dan QR Posyandu…</p>
         </div>
       </div>
     );
@@ -276,7 +276,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
         </Link>
         <div className="family-header-content">
           <span className="family-kicker">KARTU KELUARGA &amp; RUMAH</span>
-          <h1>Profil Keluarga &amp; QR Warga</h1>
+          <h1>Profil Keluarga &amp; QR Posyandu</h1>
           <p>Satu akun untuk seluruh anggota rumah. Tunjukkan QR saat Posyandu tanpa antre Meja 1 manual.</p>
         </div>
       </header>
@@ -387,7 +387,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
             <div className="section-title-row">
               <div>
                 <h2>Anggota Keluarga ({members.length})</h2>
-                <p>Ketuk anggota untuk menampilkan QR Warga Posyandu.</p>
+                <p>Ketuk anggota untuk menampilkan QR kehadiran Posyandu. QR ini tidak dipakai untuk verifikasi identitas atau mengambil bantuan.</p>
               </div>
               <button type="button" className="family-btn-primary add-member-btn" onClick={() => setShowMemberModal(true)}>
                 <UserPlus size={16} /> Tambah Anggota
@@ -431,7 +431,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                     title="Tampilkan QR Posyandu"
                   >
                     <QrCode size={18} />
-                    <span>QR Warga</span>
+                    <span>QR Posyandu</span>
                   </button>
                 </div>
               ))}

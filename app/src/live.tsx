@@ -14,8 +14,11 @@ import './pilot.css';
 import './pilot-poster.css';
 import './live.css';
 import {CitizenHome} from './CitizenHome';
+import {CitizenQrHub} from './CitizenQrHub';
 import {CitizenVerificationPanel} from './CitizenVerificationPanel';
 import {CitizenAuth} from './CitizenAuth';
+import {PasswordRecovery} from './PasswordRecovery';
+import {PASSWORD_HELP,passwordPolicyError} from './passwordPolicy';
 import {CitizenFamily} from './CitizenFamily';
 import {AccountProfile} from './AccountProfile';
 import {PosyanduManager} from './PosyanduManager';
@@ -400,7 +403,7 @@ function Shell({children,session,roles,portal,isKader,isAdmin}:{children:ReactNo
       {portal==='warga'?<>
         <NavLink to="/warga" end><Home size={20}/><span>Beranda</span></NavLink>
         <NavLink to={session?'/warga/keluarga':'/masuk'}><UsersRound size={20}/><span>Keluarga</span></NavLink>
-        <Link className="citizen-nav-qr" to={session?'/warga/keluarga':'/masuk'} aria-label="QR Posyandu Warga"><QrCode size={24}/><span>QR</span></Link>
+        <Link className="citizen-nav-qr" to={session?'/warga/qr':'/masuk'} aria-label="Pilih QR Warga"><QrCode size={24}/><span>QR</span></Link>
         <NavLink to="/warga/program"><Gift size={20}/><span>Program</span></NavLink>
         <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Status</span></NavLink>
       </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/'||item.to==='/warga'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
@@ -634,13 +637,13 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
 }
 
 function AccountPage({session,refresh,isKader,isAdmin,portal}:{session:Session|null;refresh:()=>Promise<void>;isKader?:boolean;isAdmin?:boolean;portal?:PortalMode}) {
-  const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+  const [password,setPassword]=useState('');const [oldPassword,setOldPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
   const [factorId,setFactorId]=useState('');const [qr,setQr]=useState('');const [code,setCode]=useState('');
   const [verifiedFactor,setVerifiedFactor]=useState('');const [aal,setAal]=useState('');
   useEffect(()=>{if(!client)return;void Promise.all([client.auth.mfa.listFactors(),client.auth.mfa.getAuthenticatorAssuranceLevel()]).then(([factors,level])=>{
     setVerifiedFactor(factors.data?.totp?.[0]?.id??'');setAal(level.data?.currentLevel??'');
   })},[]);
-  async function changePassword(event:FormEvent){event.preventDefault();if(!client)return;setBusy(true);setMessage('');try{const {error}=await client.auth.updateUser({password});if(error)throw error;setPassword('');setMessage('Kata sandi berhasil diganti.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
+  async function changePassword(event:FormEvent){event.preventDefault();if(!client)return;const invalid=passwordPolicyError(password);if(invalid){setMessage(invalid);return}if(password!==confirmPassword){setMessage('Konfirmasi kata sandi tidak sama.');return}setBusy(true);setMessage('');try{const {error}=await client.auth.updateUser({current_password:oldPassword,password});if(error)throw error;setOldPassword('');setPassword('');setConfirmPassword('');setMessage('Kata sandi berhasil diganti.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function enroll(){if(!client)return;setBusy(true);setMessage('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'DaraBaru'});if(error)throw error;setFactorId(data.id);setQr(data.totp.qr_code)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
   return <Page eyebrow="Profil Akun" title="Akun saya">
@@ -669,7 +672,10 @@ function AccountPage({session,refresh,isKader,isAdmin,portal}:{session:Session|n
         <SettingsSection title="Kata sandi" description="Perbarui kata sandi akun">
           <div className="surface form-panel" style={{border: 'none', background: 'transparent', padding: '0.5rem 0 0'}}>
             <form onSubmit={changePassword}>
-              <label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 12 karakter"/></label>
+              <label>Kata sandi lama<input type="password" autoComplete="current-password" required value={oldPassword} onChange={e=>setOldPassword(e.target.value)}/></label>
+              <label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={8} maxLength={15} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+              <p className="live-muted">{PASSWORD_HELP}</p>
+              <label>Konfirmasi kata sandi baru<input type="password" autoComplete="new-password" minLength={8} maxLength={15} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label>
               <button className="primary-button" disabled={busy} type="submit" style={{marginTop: '0.5rem'}}>Simpan kata sandi baru</button>
             </form>
           </div>
@@ -707,13 +713,14 @@ function PrivacyPage({notice}:{notice:Notice|null}) {return <Page eyebrow="Pembe
 
 function StaffVerificationRequired(){return <Page eyebrow="Keamanan Petugas" title="Verifikasi dua langkah diperlukan"><div className="surface form-panel live-narrow"><p>Data warga dan tugas kader hanya dapat dibuka setelah Anda memverifikasi sesi dengan aplikasi autentikator.</p><Link className="primary-button" to="/akun">Buka keamanan akun <ArrowRight size={17}/></Link></div></Page>}
 
-function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {
+function RegistrationForm({data,refresh,session}:{data:Data;refresh:()=>Promise<void>;session:Session}) {
   const [params]=useSearchParams();
   const navigate=useNavigate();
   const existing=data.registrations.find(item=>item.id===params.get('case')&&item.status==='needs_correction');
   const [name,setName]=useState(existing?.full_name??'');const [type,setType]=useState<'adult'|'child'>(existing?.person_type??'adult');const [guardian,setGuardian]=useState(existing?.guardian_name??'');
   const [phone,setPhone]=useState(existing?.contact_phone??'+62');const [address,setAddress]=useState(existing?.visit_address??'');const [area,setArea]=useState(existing?.area_code??'cipondoh-indah');const [consent,setConsent]=useState(false);
-  const [referral,setReferral]=useState(params.get('ref')?.toUpperCase() ?? '');
+  const signupReferral=typeof session.user.user_metadata?.referral_code==='string'?session.user.user_metadata.referral_code:'';
+  const [referral,setReferral]=useState((params.get('ref')??signupReferral).toUpperCase());
   const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
   async function submit(event:FormEvent) {
     event.preventDefault();if(!data.notice||!consent)return;
@@ -737,7 +744,7 @@ function RegistrationForm({data,refresh}:{data:Data;refresh:()=>Promise<void>}) 
       <label>Nomor telepon aktif / WhatsApp (format internasional)<input type="tel" required pattern="\+[1-9][0-9]{7,14}" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+6281234567890"/></label>
       <label>Alamat kunjungan rumah (RT, RW, no rumah)<textarea required minLength={10} maxLength={500} rows={3} value={address} onChange={e=>setAddress(e.target.value)}/></label>
       <label>Wilayah layanan<select required value={area} onChange={e=>setArea(e.target.value)}>{villages.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
-      <label>Kode Referral Kader (Opsional)<input value={referral} onChange={e=>setReferral(e.target.value.toUpperCase())} placeholder="Contoh: KADER01 (jika didampingi kader lapangan)"/></label>
+      <label>Kode referral dari pembuatan akun (opsional)<input value={referral} onChange={e=>setReferral(e.target.value.toUpperCase())} maxLength={32} placeholder="Kosongkan bila tidak memiliki kode"/></label>
       {data.notice?<><div className="live-notice-preview"><strong>{data.notice.title}</strong><p>{data.notice.body.split('\n')[0]}</p><Link to="/privasi">Baca pemberitahuan lengkap</Link></div>
         <label className="checkline"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>Saya memahami pemberitahuan privasi versi {data.notice.version}{type==='child'?' dan menyatakan diri sebagai orang tua/wali yang berwenang':''}.</span></label></>:null}
       {message?<Alert>{message}</Alert>:null}<button className="primary-button" type="submit" disabled={busy||!data.notice||villages.length===0}>{busy?'Menyimpan…':existing?'Kirim perbaikan':'Kirim pendaftaran & Tampilkan Barcode'} <ArrowRight size={17}/></button></form>
@@ -807,20 +814,21 @@ function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=
   const issue = useCallback(async () => {
     try {
       setLoading(true); setError('');setImage('');setExpires('');
-      const token=await rpc<string>('issue_case_qr',{p_registration_id:item.id});
+      const issued=await rpc<{token:string;expires_at:string}[]>('issue_case_qr_v2',{p_registration_id:item.id});
+      const {token,expires_at}=issued[0];
       const QRCode=(await import('qrcode')).default;
       const kaderOrigin=window.location.hostname.endsWith('darabaru.online')?'https://kader.darabaru.online':window.location.origin;
       setImage(await QRCode.toDataURL(`${kaderOrigin}/verifikasi?token=${encodeURIComponent(token)}`,{width:280,margin:2}));
-      setExpires(new Date(Date.now()+10*60_000).toLocaleTimeString('id-ID'));
+      setExpires(new Date(expires_at).toLocaleTimeString('id-ID'));
     } catch(cause){
-      setError(friendly(cause));
+      setError(cause instanceof Error && /Assigned case required/i.test(cause.message)?'QR belum tersedia. Tunggu pendamping menerima penugasan Anda.':friendly(cause));
     } finally {
       setLoading(false);
     }
   },[item.id]);
 
   useEffect(()=>{
-    if (item.status==='assigned' || item.status==='pending') {
+    if (item.status==='assigned') {
       void issue();
     }
   },[item.status, issue]);
@@ -848,11 +856,11 @@ function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=
         <div style={{display:'inline-flex', padding:'1rem', borderRadius:'50%', background:'#dcfce7', color:'#16a34a', marginBottom:'0.75rem'}}>
           <CheckCircle2 size={46} strokeWidth={2.5}/>
         </div>
-        <h2 style={{color:'#14532d', marginBottom:'0.35rem'}}>Identitas Terverifikasi! 🎉</h2>
+        <h2 style={{color:'#14532d', marginBottom:'0.35rem'}}>{item.status==='verified'?'Identitas terverifikasi':'Pemeriksaan identitas selesai'}</h2>
         <p style={{color:'#166534', maxWidth:'420px', margin:'0 auto 1rem'}}>
-          Kader Anda telah memverifikasi data dan KTP Anda secara tatap muka. Pendaftaran Anda kini resmi dan aktif.
+          {item.status==='verified'?'Pendaftaran Anda telah disetujui oleh tim DaraBaru.':'Kader telah memeriksa identitas Anda secara tatap muka. Tim DaraBaru akan meninjau hasilnya.'}
         </p>
-        <span className="badge green">Terverifikasi Resmi ✅</span>
+        <span className="badge green">{item.status==='verified'?'Terverifikasi':'Menunggu peninjauan'}</span>
       </div>
     );
   }
@@ -882,11 +890,13 @@ function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=
     );
   }
 
+  if(item.status==='pending')return <div className="surface form-panel" style={{marginTop:'1rem'}}><h3>QR verifikasi identitas</h3><p>QR akan tersedia setelah pendamping ditugaskan untuk pendaftaran Anda.</p></div>;
+
   return (
     <div className="surface form-panel" style={{textAlign:'center', border:'1.5px solid #bfdbfe', background:'#f8fbff', padding:'1.75rem', marginTop:'1rem'}}>
       <div style={{display:'inline-flex', alignItems:'center', gap:'0.5rem', padding:'0.35rem 0.9rem', borderRadius:'9999px', background:'#eff6ff', color:'#1d4ed8', fontSize:'0.78rem', fontWeight:700, marginBottom:'1rem'}}>
         <span style={{width:'8px', height:'8px', borderRadius:'50%', background:'#3b82f6'}}/>
-        KODE BARCODE VERIFIKASI KADER
+        QR VERIFIKASI IDENTITAS
       </div>
       <h3 style={{fontSize:'1.15rem', marginBottom:'0.35rem'}}>Tunjukkan Barcode Ini ke Kader</h3>
       <p style={{fontSize:'0.88rem', color:'#475569', maxWidth:'380px', margin:'0 auto 1.25rem'}}>
@@ -3412,6 +3422,8 @@ function App(){
 
             {/* Auth page */}
             <Route path="/masuk" element={portal==='staff'?<AuthPage session={session} portal={portal}/>:<CitizenAuth portal={portal==='kader'?'kader':'warga'} session={session} client={client} signupsEnabled={signupsEnabled} friendlyError={friendly}/>}/>
+            <Route path="/lupa-password" element={<PasswordRecovery client={client} session={session}/>}/>
+            <Route path="/atur-ulang-password" element={<PasswordRecovery client={client} session={session}/>}/>
 
             {/* Role denial pages */}
             <Route path="/akses-ditolak" element={
@@ -3421,8 +3433,9 @@ function App(){
             {/* Warga routes */}
             <Route path="/warga" element={<CitizenHome session={session} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/>}/>
             <Route path="/warga/keluarga" element={session ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
+            <Route path="/warga/qr" element={session ? <CitizenQrHub registrations={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/program" element={<ProgramPage programs={data.programs} claims={data.claims} session={session} refresh={refresh}/>}/>
-            <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh} session={session}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
 
             {/* Admin / Staff routes */}

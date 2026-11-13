@@ -128,7 +128,7 @@ export function CitizenHome({session,programs,registrations,hasNotice,isKader=fa
       <nav className="citizen-actions" aria-label="Layanan cepat">
         <Link to="/warga/program"><ShoppingBasket size={27}/><span>Program<br/>Bantuan</span></Link>
         <Link to={session?'/warga/keluarga':'/masuk'}><Home size={27}/><span>Rumah &amp;<br/>Keluarga</span></Link>
-        <Link to={session?'/warga/keluarga':'/masuk'}><QrCode size={27}/><span>QR Warga<br/>Posyandu</span></Link>
+        <Link to={session?'/warga/qr':'/masuk'}><QrCode size={27}/><span>Pilih<br/>QR Warga</span></Link>
         <Link to={session?'/warga/status':'/masuk'}><ShieldCheck size={27}/><span>Status<br/>Layanan</span></Link>
       </nav>
 

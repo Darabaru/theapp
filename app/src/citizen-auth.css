@@ -66,3 +66,13 @@
 .citizen-auth-resend p{margin:0 0 5px;color:#627595!important;font-size:12px}
 .citizen-auth-resend button{min-height:44px;padding:8px 12px;border:0;background:transparent;color:#0754ca;font:800 12px 'Plus Jakarta Sans',Arial,sans-serif}
 .citizen-auth-resend button:disabled{color:#7688a9;cursor:default}
+.citizen-auth-password-help{margin:7px 0 0;color:#425c82!important;font-size:11px;line-height:1.5}
+.citizen-auth-forgot{margin:14px 0 0;text-align:center}.citizen-auth-forgot a{display:inline-flex;align-items:center;min-height:44px;color:#0754ca;font-size:12px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.citizen-auth-referral-note{display:flex;gap:11px;align-items:flex-start;margin:14px 0 0;padding:14px 15px;border:1px solid #c7dcfa;border-radius:15px;background:#eef5ff;color:#12428a}
+.citizen-auth-referral-note svg{flex:none;margin-top:2px}
+.citizen-auth-referral-note p{margin:0;font-size:13px;line-height:1.55}
+.citizen-auth-step-back{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:9px;border:0;background:transparent;color:#0754ca;font:700 12px 'Plus Jakarta Sans',Arial,sans-serif}
+.citizen-auth-sheet{animation:auth-enter .35s ease-out both}
+@keyframes auth-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:600px){.citizen-auth:not(.citizen-auth-kader){max-width:560px;min-height:100dvh;margin-inline:auto;background:#f7faff;box-shadow:0 10px 38px #072d6e1a}.citizen-auth-hero-content{padding-inline:30px}.citizen-auth-sheet{margin-inline:24px}}
+@media(prefers-reduced-motion:reduce){.citizen-auth-sheet{animation:none}}

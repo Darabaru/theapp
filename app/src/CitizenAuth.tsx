@@ -2,6 +2,7 @@ import {useEffect, useState, type FormEvent} from 'react';
 import {ArrowLeft, ArrowRight, Eye, EyeOff, Info} from 'lucide-react';
 import {Link, Navigate, useSearchParams} from 'react-router-dom';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
+import {PASSWORD_HELP,passwordPolicyError} from './passwordPolicy';
 import './citizen-auth.css';
 
 type Props = {
@@ -15,13 +16,15 @@ type Props = {
 export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, friendlyError}: Props) {
   const [searchParams] = useSearchParams();
   const isKader = portal === 'kader';
-  const [mode, setMode] = useState<'login' | 'signup' | 'verify'>(!isKader && searchParams.get('mode') === 'signup' ? 'signup' : 'login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'referral' | 'verify'>(!isKader && searchParams.get('mode') === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [referralCode, setReferralCode] = useState(searchParams.get('ref')?.trim().toUpperCase() ?? '');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(searchParams.get('reset')==='berhasil'?'Kata sandi berhasil diganti. Silakan masuk.':'');
   const [otp, setOtp] = useState('');
   const [otpEmail, setOtpEmail] = useState('');
   const [resendSeconds, setResendSeconds] = useState(0);
@@ -48,12 +51,17 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
         setMessage('Email berhasil diverifikasi. Anda dapat melanjutkan ke layanan warga.');
         setMode('login');
       } else if (mode === 'signup') {
+        const policyError=passwordPolicyError(password);
+        if(policyError) throw new Error(policyError);
+        if(password!==confirmPassword) throw new Error('Konfirmasi kata sandi tidak sama.');
+        setMode('referral');
+      } else if (mode === 'referral') {
         const {error} = await client.auth.signUp({
           email: email.trim(),
           password,
           options: {
             emailRedirectTo: window.location.origin + '/masuk',
-            data: {display_name: displayName.trim(), registration_intent: 'warga'},
+            data: {display_name: displayName.trim(), registration_intent: 'warga', referral_code: referralCode.trim().toUpperCase() || null},
           },
         });
         if (error) throw error;
@@ -77,6 +85,8 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
     setMode(next);
     setMessage('');
     setShowPassword(false);
+    setPassword('');
+    setConfirmPassword('');
   }
 
   async function resendOtp() {
@@ -106,21 +116,21 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
         </div>
         <div className="citizen-auth-intro">
           <span>{isKader ? 'PENDAMPINGAN WARGA' : 'LAYANAN WARGA'}</span>
-          <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : mode === 'login' ? 'Selamat datang kembali' : mode === 'verify' ? 'Periksa email Anda' : 'Mulai bersama DaraBaru'}</h1>
-          <p>{isKader ? 'Masuk untuk melihat tugas kunjungan dan formulir Posyandu Anda.' : mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : mode === 'verify' ? 'Masukkan kode untuk mengaktifkan akun warga.' : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.'}</p>
+          <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : mode === 'login' ? 'Selamat datang kembali' : mode === 'verify' ? 'Periksa email Anda' : mode === 'referral' ? 'Periksa kode referral' : 'Mulai bersama DaraBaru'}</h1>
+          <p>{isKader ? 'Masuk untuk melihat tugas kunjungan dan formulir Posyandu Anda.' : mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : mode === 'verify' ? 'Masukkan kode untuk mengaktifkan akun warga.' : mode === 'referral' ? 'Pastikan pilihan pendamping verifikasi Anda sudah benar.' : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.'}</p>
         </div>
       </div>
     </header>
 
-    <section className="citizen-auth-sheet" aria-label={mode === 'login' ? 'Formulir masuk' : mode === 'verify' ? 'Verifikasi email' : 'Formulir daftar akun'}>
-      {!isKader && signupsEnabled ? <div className="citizen-auth-modes" role="group" aria-label="Pilih akses akun">
+    <section className="citizen-auth-sheet" aria-label={mode === 'login' ? 'Formulir masuk' : mode === 'verify' ? 'Verifikasi email' : mode === 'referral' ? 'Konfirmasi kode referral' : 'Formulir daftar akun'}>
+      {!isKader && signupsEnabled && (mode==='login'||mode==='signup') ? <div className="citizen-auth-modes" role="group" aria-label="Pilih akses akun">
         <button type="button" className={mode === 'login' ? 'selected' : ''} aria-pressed={mode === 'login'} onClick={() => changeMode('login')}>Masuk</button>
         <button type="button" className={mode !== 'login' ? 'selected' : ''} aria-pressed={mode !== 'login'} onClick={() => changeMode('signup')}>Buat akun</button>
       </div> : null}
 
       <div className="citizen-auth-sheet-heading">
-        <h2>{isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk ke akun Anda' : mode === 'verify' ? 'Verifikasi email Anda' : 'Daftar akun Warga'}</h2>
-        <p>{isKader ? 'Gunakan email yang sudah diangkat menjadi Kader oleh Ketua Posyandu atau Admin DaraBaru.' : mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : mode === 'verify' ? <>Kode enam digit telah dikirim ke <strong>{otpEmail}</strong> dari noreply@darabaru.online.</> : 'Isi data dasar berikut. Identitas lengkap dapat dilengkapi setelah akun aktif.'}</p>
+        <h2>{isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk ke akun Anda' : mode === 'verify' ? 'Verifikasi email Anda' : mode === 'referral' ? referralCode.trim() ? 'Lanjut dengan kode referral?' : 'Yakin tidak memasukkan kode referral?' : 'Daftar akun Warga'}</h2>
+        <p>{isKader ? 'Gunakan email yang sudah diangkat menjadi Kader oleh Ketua Posyandu atau Admin DaraBaru.' : mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : mode === 'verify' ? <>Kode enam digit telah dikirim ke <strong>{otpEmail}</strong> dari noreply@darabaru.online.</> : mode === 'referral' ? referralCode.trim() ? <>Kode <strong>{referralCode.trim().toUpperCase()}</strong> akan dicatat pada pendaftaran Anda. Petugas DaraBaru akan memeriksa kecocokannya saat verifikasi identitas.</> : 'Jika tidak memasukkan kode referral, pendaftaran identitas Anda akan diverifikasi oleh kader yang bertugas di wilayah Anda.' : 'Isi data dasar berikut. Identitas lengkap dapat dilengkapi setelah akun aktif.'}</p>
       </div>
 
       {mode === 'signup' ? (
@@ -158,13 +168,20 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
           <input id="citizen-email" type="email" inputMode="email" autoComplete="email" required placeholder="nama@email.com" value={email} onChange={event => setEmail(event.target.value)}/>
           <label htmlFor="citizen-password">Kata sandi</label>
           <div className="citizen-auth-password">
-            <input id="citizen-password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={10} required placeholder={mode === 'login' ? 'Masukkan kata sandi' : 'Minimal 10 karakter'} value={password} onChange={event => setPassword(event.target.value)}/>
+            <input id="citizen-password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode==='signup'?8:undefined} maxLength={mode==='signup'?15:undefined} required placeholder={mode === 'login' ? 'Masukkan kata sandi' : 'Buat kata sandi'} value={password} onChange={event => setPassword(event.target.value)}/>
             <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
           </div>
+          {mode==='signup'?<><p className="citizen-auth-password-help">{PASSWORD_HELP}</p><label htmlFor="citizen-confirm-password">Konfirmasi kata sandi</label><input id="citizen-confirm-password" type="password" autoComplete="new-password" minLength={8} maxLength={15} required value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></>:null}
         </> : null}
+        {mode==='signup'?<><label htmlFor="citizen-referral">Kode referral (opsional)</label><input id="citizen-referral" type="text" maxLength={32} autoCapitalize="characters" autoComplete="off" placeholder="Isi jika Anda mempunyai kode" value={referralCode} onChange={event=>setReferralCode(event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g,''))}/><p className="citizen-auth-password-help">Kode dari warga terverifikasi atau kader pendamping. Anda dapat melanjutkan tanpa kode.</p></>:null}
+        {mode==='referral'?<div className="citizen-auth-referral-note"><Info size={20}/><p>{referralCode.trim() ? 'Kode referral ini akan dibawa ke formulir identitas. Verifikasi tetap memerlukan pertemuan langsung, pemindaian QR, dan foto bersama.' : 'Tanpa kode, kader setempat akan menerima permintaan verifikasi setelah data identitas Anda lengkap.'}</p></div>:null}
         {message ? <p className="citizen-auth-message" role="status">{message}</p> : null}
-        <button className="citizen-auth-submit" type="submit" disabled={busy || !client || (mode === 'verify' && otp.length !== 6)}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : mode === 'verify' ? 'Verifikasi email' : 'Kirim OTP'} <ArrowRight size={18}/></button>
+        <button className="citizen-auth-submit" type="submit" disabled={busy || !client || (mode === 'verify' && otp.length !== 6)}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : mode === 'verify' ? 'Verifikasi email' : mode === 'referral' ? 'Ya, kirim OTP' : 'Lanjut'} <ArrowRight size={18}/></button>
       </form>
+
+      {mode==='referral'?<button className="citizen-auth-step-back" type="button" onClick={()=>{setMode('signup');setMessage('')}}><ArrowLeft size={16}/> Ubah kode referral</button>:null}
+
+      {mode==='login'?<p className="citizen-auth-forgot"><Link to="/lupa-password">Lupa kata sandi?</Link></p>:null}
 
       {mode === 'verify' ? <div className="citizen-auth-resend"><p>Belum menerima kode? Periksa juga folder spam.</p><button type="button" onClick={() => void resendOtp()} disabled={busy || resendSeconds > 0}>{resendSeconds > 0 ? `Kirim ulang dalam ${resendSeconds} detik` : 'Kirim ulang OTP'}</button></div> : null}
 
