@@ -1,3 +1,4 @@
+import {BankLogo} from './components/BankLogo';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
@@ -52,6 +53,8 @@ interface KaderMember {
   role: string;
   sk_number?: string;
   status: string;
+  deactivation_reason?: string | null;
+  deactivation_requested_at?: string | null;
 }
 
 export function PosyanduManager({
@@ -350,15 +353,30 @@ export function PosyanduManager({
   };
 
   const handleDeleteKader = async (id: string, name: string) => {
-    if (!window.confirm(`Yakin ingin menghapus kader ${name}?`)) return;
+    const reason = window.prompt(
+      `Ajukan penonaktifan Kader ${name} kepada Tim Staff DaraBaru.\n\nKarena Kader merupakan ujung tombak lapangan, tuliskan alasan penonaktifan secara jelas (minimal 5 karakter):`,
+      'Sudah tidak aktif bertugas di lapangan / pindah domisili'
+    );
+    if (!reason || reason.trim().length < 5) {
+      if (reason !== null) {
+        alert('Wajib mengisi alasan penonaktifan minimal 5 karakter untuk diverifikasi oleh Staff DaraBaru.');
+      }
+      return;
+    }
     if (!client) return;
     try {
-      const { error } = await client.rpc('delete_posyandu_kader_member', { p_member_id: id });
+      const { error } = await client.rpc('request_kader_deactivation', {
+        p_member_id: id,
+        p_reason: reason.trim()
+      });
       if (error) throw error;
-      setMessage({ type: 'success', text: `Kader ${name} berhasil dihapus.` });
+      setMessage({
+        type: 'success',
+        text: `Pengajuan penonaktifan Kader ${name} beserta alasannya telah dikirim ke Staff DaraBaru untuk diverifikasi.`
+      });
       void loadData();
     } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Gagal menghapus kader' });
+      setMessage({ type: 'error', text: err.message || 'Gagal mengajukan penonaktifan kader' });
     }
   };
 
@@ -765,9 +783,10 @@ export function PosyanduManager({
           <div className="place-detail-row">
             <CreditCard size={20} className="place-detail-icon" />
             <div className="place-detail-content">
-              <div className="place-detail-title">Rekening Bank BJB Operasional</div>
+              <div className="place-detail-title">Rekening operasional</div>
+              <BankLogo name={posyandu?.bank_name || "Bank BJB"}/>
               <p className="place-detail-value" style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#0b4ec8' }}>
-                {posyandu?.bank_name || 'Bank BJB'} - {posyandu?.bank_account_number || '0113705468101'}
+                {posyandu?.bank_account_number || '0113705468101'}
               </p>
               <div className="place-detail-sub">
                 a.n <strong>{posyandu?.bank_account_holder || 'POSYANDU KASIH IBU RW 07'}</strong> (Kas Resmi Posyandu)
@@ -1285,10 +1304,23 @@ export function PosyanduManager({
                       </div>
                     </div>
 
-                    <span className={`badge ${k.role === 'ketua' ? 'green' : k.role === 'sekretaris' ? 'blue' : k.role === 'bendahara' ? 'amber' : 'blue'}`}>
-                      {k.role === 'ketua' ? 'Ketua' : k.role === 'sekretaris' ? 'Sekretaris' : k.role === 'bendahara' ? 'Bendahara' : 'Kader'}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                      <span className={`badge ${k.role === 'ketua' ? 'green' : k.role === 'sekretaris' ? 'blue' : k.role === 'bendahara' ? 'amber' : 'blue'}`}>
+                        {k.role === 'ketua' ? 'Ketua' : k.role === 'sekretaris' ? 'Sekretaris' : k.role === 'bendahara' ? 'Bendahara' : 'Kader'}
+                      </span>
+                      {k.status === 'pending_deactivation' ? (
+                        <span style={{ fontSize: '0.68rem', fontWeight: 700, background: '#fef3c7', color: '#b45309', padding: '2px 7px', borderRadius: '999px', border: '1px solid #fde68a' }}>
+                          Menunggu Verifikasi DaraBaru
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
+
+                  {k.status === 'pending_deactivation' && k.deactivation_reason ? (
+                    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '6px 10px', fontSize: '0.76rem', color: '#92400e' }}>
+                      <strong>Alasan Penonaktifan (Sedang Diverifikasi Staff DaraBaru):</strong> {k.deactivation_reason}
+                    </div>
+                  ) : null}
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '8px' }}>
                     <a
@@ -1335,12 +1367,12 @@ export function PosyanduManager({
                       <Edit3 size={15} />
                     </button>
 
-                    {k.role !== 'ketua' && (
+                    {k.role !== 'ketua' && k.status !== 'pending_deactivation' && (
                       <button
                         type="button"
                         onClick={() => handleDeleteKader(k.id, k.full_name)}
                         style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '6px 10px', cursor: 'pointer', color: '#dc2626' }}
-                        title="Hapus Kader"
+                        title="Ajukan Nonaktifkan Kader ke Staff DaraBaru"
                       >
                         <Trash2 size={15} />
                       </button>

@@ -4,7 +4,7 @@ import type {Session} from '@supabase/supabase-js';
 import {RoleModeSwitcher} from './components/RoleModeSwitcher';
 import './citizen-home.css';
 
-type Program = {id:string;title:string;benefit_description:string;status:string;total_quota:number;reserved_quota:number;fulfilled_quota:number};
+type Program = {id:string;title:string;benefit_description:string;status:string;total_quota:number;reserved_quota:number;fulfilled_quota:number;target_audience?:'warga'|'kader';claim_scope?:'per_user'|'per_household'};
 type Case = {id:string;full_name:string;status:'pending'|'assigned'|'needs_correction'|'verified';decision_note:string|null};
 type Props = {
   session:Session|null;
@@ -21,7 +21,7 @@ const statusText:Record<Case['status'],string> = {
 };
 
 export function CitizenHome({session,programs,registrations,hasNotice,isKader=false,isAdmin=false}:Props){
-  const program=programs.find(item=>item.status==='published');
+  const program=programs.find(item=>item.status==='published' && (item.target_audience ?? 'warga') === 'warga');
   const latest=registrations[0];
   const remaining=program?Math.max(0,program.total_quota-program.reserved_quota-program.fulfilled_quota):0;
   const name=typeof session?.user.user_metadata?.display_name==='string'
@@ -128,7 +128,7 @@ export function CitizenHome({session,programs,registrations,hasNotice,isKader=fa
       <nav className="citizen-actions" aria-label="Layanan cepat">
         <Link to="/warga/program"><ShoppingBasket size={27}/><span>Program<br/>Bantuan</span></Link>
         <Link to={session?'/warga/keluarga':'/masuk'}><Home size={27}/><span>Rumah &amp;<br/>Keluarga</span></Link>
-        <Link to={session?'/warga/keluarga':'/masuk'}><QrCode size={27}/><span>QR Warga<br/>Posyandu</span></Link>
+        <Link to={session?'/warga/qr':'/masuk?lanjut=/warga/qr'}><QrCode size={27}/><span>Pindai atau<br/>tampilkan QR</span></Link>
         <Link to={session?'/warga/status':'/masuk'}><ShieldCheck size={27}/><span>Status<br/>Layanan</span></Link>
       </nav>
 
