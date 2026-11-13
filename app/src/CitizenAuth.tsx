@@ -1,4 +1,4 @@
-import {useState, type FormEvent} from 'react';
+import {useEffect, useState, type FormEvent} from 'react';
 import {ArrowLeft, ArrowRight, Eye, EyeOff, Info} from 'lucide-react';
 import {Link, Navigate, useSearchParams} from 'react-router-dom';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
@@ -15,15 +15,26 @@ type Props = {
 export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, friendlyError}: Props) {
   const [searchParams] = useSearchParams();
   const isKader = portal === 'kader';
-  const [mode, setMode] = useState<'login' | 'signup'>(!isKader && searchParams.get('mode') === 'signup' ? 'signup' : 'login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'verify'>(!isKader && searchParams.get('mode') === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpEmail, setOtpEmail] = useState('');
+  const [resendSeconds, setResendSeconds] = useState(0);
 
-  if (session) return <Navigate to={isKader ? '/' : '/warga'} replace/>;
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setTimeout(() => setResendSeconds(seconds => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendSeconds]);
+
+  const requestedForm = searchParams.get('lanjut') ?? '';
+  const returnToForm = /^\/formulir(?:\/[a-zA-Z0-9_-]+)?(?:\?[^#]*)?$/.test(requestedForm);
+  if (session) return <Navigate to={isKader ? (returnToForm ? requestedForm : '/') : '/warga'} replace/>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,7 +42,12 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
     setBusy(true);
     setMessage('');
     try {
-      if (mode === 'signup') {
+      if (mode === 'verify') {
+        const {error} = await client.auth.verifyOtp({email: otpEmail, token: otp.trim(), type: 'email'});
+        if (error) throw error;
+        setMessage('Email berhasil diverifikasi. Anda dapat melanjutkan ke layanan warga.');
+        setMode('login');
+      } else if (mode === 'signup') {
         const {error} = await client.auth.signUp({
           email: email.trim(),
           password,
@@ -41,13 +57,17 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
           },
         });
         if (error) throw error;
-        setMessage('Periksa email verifikasi yang dikirimkan, lalu masuk kembali untuk melengkapi data identitas warga Anda.');
+        setOtpEmail(email.trim());
+        setOtp('');
+        setResendSeconds(60);
+        setMode('verify');
       } else {
         const {error} = await client.auth.signInWithPassword({email: email.trim(), password});
         if (error) throw error;
       }
     } catch (error) {
-      setMessage(friendlyError(error));
+      const detail = error instanceof Error ? error.message : '';
+      setMessage(mode === 'verify' && /token|otp|expired|invalid/i.test(detail) ? 'Kode OTP salah atau kedaluwarsa. Periksa email atau kirim kode baru.' : friendlyError(error));
     } finally {
       setBusy(false);
     }
@@ -57,6 +77,22 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
     setMode(next);
     setMessage('');
     setShowPassword(false);
+  }
+
+  async function resendOtp() {
+    if (!client || !otpEmail || resendSeconds > 0) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const {error} = await client.auth.resend({type: 'signup', email: otpEmail});
+      if (error) throw error;
+      setResendSeconds(60);
+      setMessage('Kode baru telah dikirim. Periksa kotak masuk dan folder spam.');
+    } catch (error) {
+      setMessage(friendlyError(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <div className={`citizen-auth${isKader ? ' citizen-auth-kader' : ''}`}>
@@ -70,21 +106,21 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
         </div>
         <div className="citizen-auth-intro">
           <span>{isKader ? 'PENDAMPINGAN WARGA' : 'LAYANAN WARGA'}</span>
-          <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : mode === 'login' ? 'Selamat datang kembali' : 'Mulai bersama DaraBaru'}</h1>
-          <p>{isKader ? 'Masuk untuk melihat tugas kunjungan dan formulir Posyandu Anda.' : mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.'}</p>
+          <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : mode === 'login' ? 'Selamat datang kembali' : mode === 'verify' ? 'Periksa email Anda' : 'Mulai bersama DaraBaru'}</h1>
+          <p>{isKader ? 'Masuk untuk melihat tugas kunjungan dan formulir Posyandu Anda.' : mode === 'login' ? 'Masuk untuk melanjutkan layanan warga Anda.' : mode === 'verify' ? 'Masukkan kode untuk mengaktifkan akun warga.' : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.'}</p>
         </div>
       </div>
     </header>
 
-    <section className="citizen-auth-sheet" aria-label={mode === 'login' ? 'Formulir masuk' : 'Formulir daftar akun'}>
+    <section className="citizen-auth-sheet" aria-label={mode === 'login' ? 'Formulir masuk' : mode === 'verify' ? 'Verifikasi email' : 'Formulir daftar akun'}>
       {!isKader && signupsEnabled ? <div className="citizen-auth-modes" role="group" aria-label="Pilih akses akun">
         <button type="button" className={mode === 'login' ? 'selected' : ''} aria-pressed={mode === 'login'} onClick={() => changeMode('login')}>Masuk</button>
-        <button type="button" className={mode === 'signup' ? 'selected' : ''} aria-pressed={mode === 'signup'} onClick={() => changeMode('signup')}>Buat akun</button>
+        <button type="button" className={mode !== 'login' ? 'selected' : ''} aria-pressed={mode !== 'login'} onClick={() => changeMode('signup')}>Buat akun</button>
       </div> : null}
 
       <div className="citizen-auth-sheet-heading">
-        <h2>{isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk ke akun Anda' : 'Daftar akun Warga'}</h2>
-        <p>{isKader ? 'Gunakan email yang sudah diangkat menjadi Kader oleh Ketua Posyandu atau Admin DaraBaru.' : mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : 'Semua pengguna mendaftar sebagai Warga terlebih dahulu dan wajib melengkapi identitas di Portal Warga.'}</p>
+        <h2>{isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk ke akun Anda' : mode === 'verify' ? 'Verifikasi email Anda' : 'Daftar akun Warga'}</h2>
+        <p>{isKader ? 'Gunakan email yang sudah diangkat menjadi Kader oleh Ketua Posyandu atau Admin DaraBaru.' : mode === 'login' ? 'Gunakan email dan kata sandi yang Anda daftarkan.' : mode === 'verify' ? <>Kode enam digit telah dikirim ke <strong>{otpEmail}</strong> dari noreply@darabaru.online.</> : 'Isi data dasar berikut. Identitas lengkap dapat dilengkapi setelah akun aktif.'}</p>
       </div>
 
       {mode === 'signup' ? (
@@ -109,20 +145,28 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
       ) : null}
 
       <form className="citizen-auth-form" onSubmit={submit}>
+        {mode === 'verify' ? <>
+          <label htmlFor="citizen-otp">Kode verifikasi email</label>
+          <input id="citizen-otp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required placeholder="6 digit kode OTP" value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}/>
+        </> : null}
         {mode === 'signup' ? <>
           <label htmlFor="citizen-name">Nama lengkap (sesuai KTP)</label>
           <input id="citizen-name" required minLength={2} maxLength={120} autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)}/>
         </> : null}
-        <label htmlFor="citizen-email">Email</label>
-        <input id="citizen-email" type="email" inputMode="email" autoComplete="email" required placeholder="nama@email.com" value={email} onChange={event => setEmail(event.target.value)}/>
-        <label htmlFor="citizen-password">Kata sandi</label>
-        <div className="citizen-auth-password">
-          <input id="citizen-password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={10} required placeholder={mode === 'login' ? 'Masukkan kata sandi' : 'Minimal 10 karakter'} value={password} onChange={event => setPassword(event.target.value)}/>
-          <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
-        </div>
+        {mode !== 'verify' ? <>
+          <label htmlFor="citizen-email">Email</label>
+          <input id="citizen-email" type="email" inputMode="email" autoComplete="email" required placeholder="nama@email.com" value={email} onChange={event => setEmail(event.target.value)}/>
+          <label htmlFor="citizen-password">Kata sandi</label>
+          <div className="citizen-auth-password">
+            <input id="citizen-password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={10} required placeholder={mode === 'login' ? 'Masukkan kata sandi' : 'Minimal 10 karakter'} value={password} onChange={event => setPassword(event.target.value)}/>
+            <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
+          </div>
+        </> : null}
         {message ? <p className="citizen-auth-message" role="status">{message}</p> : null}
-        <button className="citizen-auth-submit" type="submit" disabled={busy || !client}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : 'Buat akun Warga'} <ArrowRight size={18}/></button>
+        <button className="citizen-auth-submit" type="submit" disabled={busy || !client || (mode === 'verify' && otp.length !== 6)}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : mode === 'verify' ? 'Verifikasi email' : 'Kirim OTP'} <ArrowRight size={18}/></button>
       </form>
+
+      {mode === 'verify' ? <div className="citizen-auth-resend"><p>Belum menerima kode? Periksa juga folder spam.</p><button type="button" onClick={() => void resendOtp()} disabled={busy || resendSeconds > 0}>{resendSeconds > 0 ? `Kirim ulang dalam ${resendSeconds} detik` : 'Kirim ulang OTP'}</button></div> : null}
 
       {isKader ? <div className="citizen-auth-kader-help"><strong>Belum punya akun kader?</strong><p>Daftar sebagai Warga terlebih dahulu. Setelah identitas lengkap, Ketua Posyandu atau Admin dapat mengangkat akun Anda menjadi Kader.</p><a href="https://warga.darabaru.online/masuk?mode=signup">Daftar di Portal Warga <ArrowRight size={16}/></a></div> : !signupsEnabled ? <p className="citizen-auth-unavailable">Pendaftaran akun umum dibuka setelah layanan email verifikasi aktif.</p> : null}
       <p className="citizen-auth-footnote">Dengan menggunakan layanan ini, Anda dapat membaca <Link to="/privasi">pemberitahuan privasi DaraBaru</Link>.</p>

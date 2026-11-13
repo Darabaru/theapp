@@ -61,3 +61,8 @@
 .citizen-auth-kader-help p{margin:5px 0 10px;font-size:11px;line-height:1.5;color:#536b92!important}
 .citizen-auth-kader-help a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#0754ca;font-size:12px;font-weight:800}
 @media(max-width:370px){.citizen-auth-kader .citizen-auth-hero{height:282px}.citizen-auth-portal-name{font-size:9px}}
+.citizen-auth-form #citizen-otp{font-size:25px!important;font-weight:800!important;letter-spacing:.32em!important;text-align:center;font-variant-numeric:tabular-nums}
+.citizen-auth-resend{margin-top:20px;text-align:center}
+.citizen-auth-resend p{margin:0 0 5px;color:#627595!important;font-size:12px}
+.citizen-auth-resend button{min-height:44px;padding:8px 12px;border:0;background:transparent;color:#0754ca;font:800 12px 'Plus Jakarta Sans',Arial,sans-serif}
+.citizen-auth-resend button:disabled{color:#7688a9;cursor:default}
