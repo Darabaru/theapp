@@ -1071,81 +1071,41 @@ export function PosyanduManager({
           </div>
 
           {/* Row 2B: Acara & Kegiatan Posyandu (Panel Ketua Posyandu) */}
-          <div className="place-detail-row place-detail-card-row" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+          <div className="place-detail-row">
             <div className="place-detail-icon-box">
-              <Calendar size={20} className="place-detail-icon" style={{ color: '#16a34a' }} />
+              <Calendar size={20} className="place-detail-icon" />
             </div>
             <div className="place-detail-content">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div className="place-detail-title" style={{ color: '#166534', fontWeight: 700, fontSize: '0.88rem' }}>
-                  Jadwal Acara &amp; Kegiatan Posyandu ({events.length} Acara)
-                </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <div className="place-detail-title">Jadwal Acara &amp; Kegiatan</div>
                 <button
                   type="button"
                   onClick={() => setShowEventModal(true)}
-                  style={{
-                    background: '#16a34a',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '6px 14px',
-                    fontSize: '0.76rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px'
-                  }}
+                  className="place-detail-action-btn"
                 >
-                  <Plus size={14} /> Buat Acara Baru
+                  <Plus size={13} /> Buat Acara
                 </button>
               </div>
-              <p style={{ margin: '6px 0 10px', fontSize: '0.8rem', color: '#15803d', lineHeight: 1.45 }}>
-                Setiap acara yang dibuat oleh Ketua otomatis mengirim notifikasi ke akun warga yang mengikuti Posyandu ini dan terhubung ke pengisian daftar hadir atau formulir SPJ.
-              </p>
+
               {events.length === 0 ? (
-                <div style={{ fontSize: '0.8rem', color: '#475569', background: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px dashed #86efac' }}>
-                  Belum ada jadwal acara aktif. Klik tombol <strong>Buat Acara Baru</strong> untuk menjadwalkan kegiatan Posyandu.
-                </div>
+                <p className="place-detail-sub" style={{ margin: '4px 0 0' }}>
+                  Belum ada jadwal acara aktif.
+                </p>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {events.slice(0, 4).map(ev => (
-                    <div
-                      key={ev.id}
-                      style={{
-                        background: '#ffffff',
-                        border: '1px solid #bbf7d0',
-                        borderRadius: '10px',
-                        padding: '10px 12px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '10px',
-                        flexWrap: 'wrap'
-                      }}
-                    >
-                      <div>
-                        <strong style={{ display: 'block', fontSize: '0.85rem', color: '#0f172a' }}>{ev.title}</strong>
-                        <span style={{ fontSize: '0.75rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '3px' }}>
-                          <Calendar size={13} color="#64748b" />
-                          {new Date(ev.event_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} • {ev.start_time} - {ev.end_time} WIB
+                <div className="place-event-compact-list">
+                  {events.slice(0, 3).map(ev => (
+                    <div key={ev.id} className="place-event-compact-item">
+                      <div className="place-event-info">
+                        <span className="place-event-title">{ev.title}</span>
+                        <span className="place-event-date">
+                          {new Date(ev.event_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })} • {ev.start_time} - {ev.end_time} WIB
                         </span>
                       </div>
                       <Link
                         to={`/formulir/kader_posyandu_ilp?event=${ev.id}&event_title=${encodeURIComponent(ev.title)}`}
-                        style={{
-                          background: '#eff6ff',
-                          color: '#0052cc',
-                          border: '1px solid #bfdbfe',
-                          borderRadius: '8px',
-                          padding: '6px 12px',
-                          fontSize: '0.74rem',
-                          fontWeight: 600,
-                          textDecoration: 'none',
-                          whiteSpace: 'nowrap'
-                        }}
+                        className="place-event-link-btn"
                       >
-                        Isi Form Kehadiran →
+                        Isi Presensi →
                       </Link>
                     </div>
                   ))}
@@ -1203,32 +1163,29 @@ export function PosyanduManager({
             </div>
           </div>
 
-          {/* Row 6: Kumpulan Berkas Formulir Masuk (SPJ Hub) */}
+          {/* Row 6: Koleksi Berkas Formulir Terisi (SPJ Hub) */}
           <div
-            className="place-detail-row"
-            style={{ cursor: 'pointer', background: '#f8fbff', borderRadius: '12px', padding: '1rem', margin: '0.4rem 0', border: '1px solid #dbeafe', transition: 'background 0.2s' }}
+            className="place-detail-row place-detail-interactive-row"
             onClick={() => switchTab('spj')}
-            title="Klik untuk membuka tab Layanan & SPJ"
+            role="button"
+            tabIndex={0}
+            title="Buka tab Layanan dan SPJ"
           >
             <div className="place-detail-icon-box">
-              <FileText size={20} className="place-detail-icon" style={{ color: '#0052cc' }} />
+              <FileText size={20} className="place-detail-icon" />
             </div>
             <div className="place-detail-content">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div className="place-detail-title" style={{ color: '#0052cc', fontWeight: 600 }}>
-                  Koleksi Berkas Formulir Terisi ({submissions.length} Berkas)
-                </div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#0052cc', background: '#e0edff', padding: '3px 10px', borderRadius: '999px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <div className="place-detail-title">Koleksi Berkas Formulir Terisi</div>
+                <span className="place-action-chip">
                   Buka SPJ →
                 </span>
               </div>
-              <p className="place-detail-value" style={{ fontSize: '0.86rem', marginTop: '2px', color: '#1e293b' }}>
-                {submissions.length > 0
-                  ? `${submissions.length} formulir telah terkumpul dan siap digabungkan untuk cetak SPJ dan arsip Google Drive.`
-                  : 'Belum ada berkas formulir terisi. Isi formulir lapangan untuk mengumpulkan berkas SPJ.'}
+              <p className="place-detail-value">
+                {submissions.length > 0 ? `${submissions.length} berkas terisi` : 'Belum ada berkas formulir'}
               </p>
-              <div className="place-detail-sub" style={{ color: '#64748b' }}>
-                ILP Balita/Lansia, STBM Sanitasi, SPM Pendidikan, TPK Stunting, DTKS Bansos
+              <div className="place-detail-sub">
+                Arsip digital laporan layanan dan rekap SPJ bulanan
               </div>
             </div>
           </div>

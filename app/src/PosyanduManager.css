@@ -420,6 +420,119 @@
   border-bottom: 1px solid #bbf7d0;
 }
 
+/* Event compact list & items */
+.place-detail-action-btn {
+  background: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.place-detail-action-btn:hover {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.place-event-compact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.place-event-compact-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.place-event-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.place-event-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.place-event-date {
+  font-size: 0.74rem;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.place-event-link-btn {
+  background: #eff6ff;
+  color: #0052cc;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.place-event-link-btn:hover {
+  background: #dbeafe;
+}
+
+/* Interactive Detail Row (e.g. SPJ Hub link) */
+.place-detail-interactive-row {
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 0.75rem 0.5rem;
+  margin: 0.1rem -0.5rem;
+  transition: background 0.15s ease;
+}
+
+.place-detail-interactive-row:hover {
+  background: #f8fafc;
+}
+
+.place-action-chip {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #0052cc;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  padding: 3px 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.15s ease;
+}
+
+.place-action-chip:hover {
+  background: #dbeafe;
+}
+
 .place-detail-content {
   flex: 1;
   min-width: 0;
