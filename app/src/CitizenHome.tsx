@@ -122,19 +122,12 @@ export function CitizenHome({session,client,programs,registrations,hasNotice,isK
         {/* Banner Panduan Lengkapi Identitas Warga */}
         {session && !latest ? (
           <section className="citizen-onboarding-banner" aria-label="Lengkapi identitas warga">
-            <div className="citizen-onboarding-header">
-              <ShieldCheck size={20} className="citizen-onboarding-icon"/>
-              <span className="citizen-onboarding-title">Langkah Wajib Warga</span>
-            </div>
-            <p className="citizen-onboarding-text">
-              Lengkapi <strong>Identitas Warga</strong> dan <strong>Kartu Keluarga &amp; Rumah</strong> di bawah ini agar data Anda terverifikasi resmi oleh pengurus lingkungan.
-            </p>
             <div className="citizen-onboarding-actions">
               <Link to="/warga/daftar" className="citizen-onboarding-btn primary">
-                1. Isi Identitas Warga <ArrowRight size={14}/>
+                <ShieldCheck size={16}/> 1. Isi Identitas Warga <ArrowRight size={14}/>
               </Link>
               <Link to="/warga/keluarga" className="citizen-onboarding-btn secondary">
-                2. Isi Kartu Keluarga &amp; NIK <ArrowRight size={14}/>
+                <Home size={16}/> 2. Isi Kartu Keluarga &amp; NIK <ArrowRight size={14}/>
               </Link>
             </div>
           </section>
@@ -170,22 +163,14 @@ export function CitizenHome({session,client,programs,registrations,hasNotice,isK
 
         {/* Kartu Keluarga & QR Posyandu Feature Banner */}
         <section className="citizen-section" aria-labelledby="family-card-heading">
-          <div className="citizen-section-heading">
-            <h2 id="family-card-heading">Kartu Keluarga &amp; Posyandu Digital</h2>
-            <Link to={session ? '/warga/keluarga' : '/masuk'}>Buka Rumah <ArrowRight size={15}/></Link>
-          </div>
           <Link className="citizen-family-banner" to={session ? '/warga/keluarga' : '/masuk'}>
-            <div className="family-banner-badge">
-              <Sparkles size={13}/> SINKRONISASI KELUARGA &amp; QR MEJA 1 OTOMATIS
-            </div>
             <div className="family-banner-body">
               <div className="family-banner-text">
-                <h3>Profil Rumah &amp; QR Warga Posyandu</h3>
-                <p>Daftarkan Nomor KK dan anggota keluarga (balita, ibu hamil, lansia) untuk hadir di Posyandu tanpa antrean manual.</p>
-                <span className="family-banner-cta">Kelola Kartu Keluarga &amp; QR <ArrowRight size={14}/></span>
+                <h3>Profil Rumah &amp; QR Posyandu</h3>
+                <span className="family-banner-cta">Kelola KK &amp; QR <ArrowRight size={14}/></span>
               </div>
               <div className="family-banner-icon">
-                <QrCode size={40} strokeWidth={1.8}/>
+                <QrCode size={36} strokeWidth={1.8}/>
               </div>
             </div>
           </Link>

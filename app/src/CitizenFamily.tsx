@@ -340,9 +340,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
           <span>Kembali ke Beranda</span>
         </Link>
         <div className="family-header-content">
-          <span className="family-kicker">KARTU KELUARGA &amp; RUMAH</span>
           <h1>Profil Keluarga &amp; QR Warga</h1>
-          <p>Kelola rumah dan anggota keluarga Anda.</p>
         </div>
       </header>
 
@@ -373,11 +371,8 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
           <div className="family-empty-icon">
             <Home size={40} />
           </div>
-          <h2>Buat atau Gabung ke Rumah Keluarga</h2>
-          <p>
-            Daftarkan Nomor Kartu Keluarga (KK) dan alamat rumah Anda, atau masukkan Kode Rumah jika ada anggota keluarga lain yang sudah mendaftarkan rumah ini di DaraBaru.
-          </p>
-          <div className="family-empty-actions">
+          <h2>Rumah &amp; Kartu Keluarga</h2>
+          <div className="family-empty-actions" style={{marginTop: '1rem'}}>
             <button type="button" className="family-btn-primary" onClick={() => setShowHouseModal(true)}>
               <Plus size={18} /> Buat Rumah &amp; Kartu Keluarga
             </button>
