@@ -6,7 +6,7 @@ import {
   ArrowLeft, Search, Share2, MoreVertical, CheckCircle2, ShieldCheck,
   Star, Phone, Navigation, Bookmark, Globe, MapPin, Clock, CreditCard,
   Printer, Send, Users, Edit3, Trash2, Plus, MessageCircle, AlertCircle,
-  Building2, Save, FileText, Check, Camera, Upload
+  Building2, Save, FileText, Check, Camera, Upload, Calendar, RefreshCw
 } from 'lucide-react';
 import { GoogleMapView } from './components/GoogleMapView';
 import './PosyanduManager.css';
@@ -748,7 +748,7 @@ export function PosyanduManager({
               />
             ))}
           </div>
-          <span>(Strata {posyandu?.strata?.toUpperCase() || 'MANDIRI'})</span>
+          <span>(Strata {posyandu?.strata ? (posyandu.strata.charAt(0).toUpperCase() + posyandu.strata.slice(1).toLowerCase()) : 'Mandiri'})</span>
           <span>• Posyandu Siklus Hidup (ILP)</span>
           <span>• <strong className="place-status-open">{(posyandu?.is_open_now ?? true) ? 'Buka Hari Ini' : 'Tutup Sementara'}</strong></span>
           <button
@@ -766,15 +766,16 @@ export function PosyanduManager({
               borderRadius: '999px',
               padding: '2px 8px',
               fontSize: '0.68rem',
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '3px',
+              gap: '4px',
               marginLeft: '4px'
             }}
           >
-            ⭐ Ubah Rating Mingguan
+            <Star size={11} fill="#0052cc" color="#0052cc" />
+            <span>Ubah Rating Mingguan</span>
           </button>
         </div>
       </div>
@@ -932,9 +933,11 @@ export function PosyanduManager({
         <div className="place-detail-list">
           {/* Row 1: Lokasi & Wilayah Kerja */}
           <div className="place-detail-row">
-            <MapPin size={20} className="place-detail-icon" />
+            <div className="place-detail-icon-box">
+              <MapPin size={20} className="place-detail-icon" />
+            </div>
             <div className="place-detail-content">
-              <div className="place-detail-title">Lokasi & Wilayah Kerja</div>
+              <div className="place-detail-title">Lokasi &amp; Wilayah Kerja</div>
               <p className="place-detail-value">
                 {posyandu?.address || 'Balai Warga RW 07, Jl. Durian Raya Komplek Poris Indah'}
               </p>
@@ -966,22 +969,24 @@ export function PosyanduManager({
 
           {/* Row 2: Jadwal Operasional & Status Buka/Tutup */}
           <div className="place-detail-row">
-            <Clock size={20} className="place-detail-icon" />
+            <div className="place-detail-icon-box">
+              <Clock size={20} className="place-detail-icon" />
+            </div>
             <div className="place-detail-content">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div className="place-detail-title">Jadwal Buka Pelayanan & Jam SPJ</div>
+                <div className="place-detail-title">Jadwal Buka Pelayanan &amp; Jam SPJ</div>
                 <span style={{
                   fontSize: '0.7rem',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   color: (posyandu?.is_open_now ?? true) ? '#166534' : '#991b1b',
                   background: (posyandu?.is_open_now ?? true) ? '#dcfce7' : '#fee2e2',
                   padding: '2px 8px',
                   borderRadius: '999px'
                 }}>
-                  {(posyandu?.is_open_now ?? true) ? '● BUKA SESUAI JADWAL' : '● TUTUP SEMENTARA'}
+                  {(posyandu?.is_open_now ?? true) ? 'Buka Sesuai Jadwal' : 'Tutup Sementara'}
                 </span>
               </div>
-              <p className="place-detail-value" style={{ color: '#16a34a', fontWeight: 700 }}>
+              <p className="place-detail-value" style={{ color: '#16a34a', fontWeight: 600 }}>
                 {Array.isArray(posyandu?.open_days) && posyandu.open_days.length > 0 ? `Hari: ${posyandu.open_days.join(', ')} • ` : ''}
                 Jam {posyandu?.open_time || '08:00'} - {posyandu?.close_time || '12:00'} WIB
               </p>
@@ -992,12 +997,14 @@ export function PosyanduManager({
           </div>
 
           {/* Row 2B: Acara & Kegiatan Posyandu (Panel Ketua Posyandu) */}
-          <div className="place-detail-row" style={{ background: '#f0fdf4', borderLeft: '4px solid #16a34a' }}>
-            <Bookmark size={20} className="place-detail-icon" style={{ color: '#16a34a' }} />
+          <div className="place-detail-row place-detail-card-row" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+            <div className="place-detail-icon-box">
+              <Calendar size={20} className="place-detail-icon" style={{ color: '#16a34a' }} />
+            </div>
             <div className="place-detail-content">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div className="place-detail-title" style={{ color: '#166534', fontWeight: 800 }}>
-                  📅 Jadwal Acara & Kegiatan Posyandu ({events.length} Acara)
+                <div className="place-detail-title" style={{ color: '#166534', fontWeight: 700, fontSize: '0.88rem' }}>
+                  Jadwal Acara &amp; Kegiatan Posyandu ({events.length} Acara)
                 </div>
                 <button
                   type="button"
@@ -1009,7 +1016,7 @@ export function PosyanduManager({
                     borderRadius: '999px',
                     padding: '4px 12px',
                     fontSize: '0.74rem',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     cursor: 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1019,12 +1026,12 @@ export function PosyanduManager({
                   <Plus size={13} /> Buat Acara Baru
                 </button>
               </div>
-              <p style={{ margin: '4px 0 8px', fontSize: '0.78rem', color: '#15803d', lineHeight: 1.4 }}>
-                Setiap acara yang dibuat oleh Ketua otomatis mengirim <strong>Notifikasi ke Akun Warga</strong> yang mengikuti Posyandu ini dan terhubung ke pengisian daftar hadir/formulir SPJ. (Tanggal acara wajib hari ini atau setelahnya).
+              <p style={{ margin: '4px 0 8px', fontSize: '0.78rem', color: '#15803d', lineHeight: 1.45 }}>
+                Setiap acara yang dibuat oleh Ketua otomatis mengirim notifikasi ke akun warga yang mengikuti Posyandu ini dan terhubung ke pengisian daftar hadir atau formulir SPJ (tanggal acara wajib hari ini atau setelahnya).
               </p>
               {events.length === 0 ? (
                 <div style={{ fontSize: '0.78rem', color: '#475569', background: '#ffffff', padding: '8px 10px', borderRadius: '8px', border: '1px dashed #86efac' }}>
-                  Belum ada jadwal acara aktif. Klik <strong>+ Buat Acara Baru</strong> untuk menjadwalkan kegiatan Posyandu.
+                  Belum ada jadwal acara aktif. Klik tombol <strong>Buat Acara Baru</strong> untuk menjadwalkan kegiatan Posyandu.
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -1045,8 +1052,9 @@ export function PosyanduManager({
                     >
                       <div>
                         <strong style={{ display: 'block', fontSize: '0.84rem', color: '#0f172a' }}>{ev.title}</strong>
-                        <span style={{ fontSize: '0.74rem', color: '#475569' }}>
-                          📆 {new Date(ev.event_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} • ⏰ {ev.start_time} - {ev.end_time} WIB
+                        <span style={{ fontSize: '0.74rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                          <Calendar size={12} color="#64748b" />
+                          {new Date(ev.event_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} • {ev.start_time} - {ev.end_time} WIB
                         </span>
                       </div>
                       <Link
@@ -1058,7 +1066,7 @@ export function PosyanduManager({
                           borderRadius: '8px',
                           padding: '4px 10px',
                           fontSize: '0.72rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           textDecoration: 'none',
                           whiteSpace: 'nowrap'
                         }}
@@ -1073,19 +1081,21 @@ export function PosyanduManager({
           </div>
 
           {/* Row 2C: Cek & Update Mingguan Google Maps & Foto Posyandu */}
-          <div className="place-detail-row" style={{ background: '#eff6ff', borderLeft: '4px solid #0284c7' }}>
-            <Globe size={20} className="place-detail-icon" style={{ color: '#0284c7' }} />
+          <div className="place-detail-row place-detail-card-row" style={{ background: '#eff6ff', border: '1px solid #bfdbfe' }}>
+            <div className="place-detail-icon-box">
+              <Globe size={20} className="place-detail-icon" style={{ color: '#0284c7' }} />
+            </div>
             <div className="place-detail-content">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div className="place-detail-title" style={{ color: '#0369a1', fontWeight: 800 }}>
-                  🗺️ Sinkronisasi Mingguan Google Maps & Foto Posyandu
+                <div className="place-detail-title" style={{ color: '#0369a1', fontWeight: 700, fontSize: '0.88rem' }}>
+                  Sinkronisasi Mingguan Google Maps &amp; Foto Posyandu
                 </div>
-                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0369a1', background: '#e0f2fe', padding: '2px 8px', borderRadius: '999px' }}>
+                <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#0369a1', background: '#e0f2fe', padding: '2px 8px', borderRadius: '999px' }}>
                   Update Terakhir: {posyandu?.last_gmaps_synced_at ? new Date(posyandu.last_gmaps_synced_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Baru saja'}
                 </span>
               </div>
-              <p style={{ margin: '4px 0 8px', fontSize: '0.78rem', color: '#0c4a6e', lineHeight: 1.4 }}>
-                Wajib diperiksa setiap minggu apakah ada perubahan foto, titik lokasi, atau jam operasional di Google Maps.
+              <p style={{ margin: '4px 0 8px', fontSize: '0.78rem', color: '#0c4a6e', lineHeight: 1.45 }}>
+                Pemeriksaan mingguan perubahan foto, titik lokasi, rating ulasan, atau jam operasional di Google Maps.
               </p>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
@@ -1100,13 +1110,17 @@ export function PosyanduManager({
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
-                    padding: '5px 12px',
+                    padding: '6px 12px',
                     fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer'
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px'
                   }}
                 >
-                  ⭐ Update Rating Mingguan ({Number(posyandu?.gmaps_rating ?? 5.0).toFixed(1)}★)
+                  <Star size={13} fill="#ffffff" color="#ffffff" />
+                  <span>Update Rating Mingguan ({Number(posyandu?.gmaps_rating ?? 5.0).toFixed(1)})</span>
                 </button>
                 <button
                   type="button"
@@ -1117,13 +1131,17 @@ export function PosyanduManager({
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
-                    padding: '5px 12px',
+                    padding: '6px 12px',
                     fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer'
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px'
                   }}
                 >
-                  {syncingGmaps ? 'Menyimpan…' : '✓ Konfirmasi Update Mingguan Maps & Foto'}
+                  <RefreshCw size={13} />
+                  <span>{syncingGmaps ? 'Menyimpan…' : 'Konfirmasi Update Mingguan'}</span>
                 </button>
                 <button
                   type="button"
@@ -1133,13 +1151,17 @@ export function PosyanduManager({
                     color: '#0284c7',
                     border: '1px solid #7dd3fc',
                     borderRadius: '8px',
-                    padding: '5px 12px',
+                    padding: '6px 12px',
                     fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer'
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px'
                   }}
                 >
-                  📷 Perbarui Foto Balai
+                  <Camera size={13} />
+                  <span>Perbarui Foto Balai</span>
                 </button>
               </div>
             </div>
@@ -1147,36 +1169,42 @@ export function PosyanduManager({
 
           {/* Row 3: Rekening BJB Operasional */}
           <div className="place-detail-row">
-            <CreditCard size={20} className="place-detail-icon" />
+            <div className="place-detail-icon-box">
+              <CreditCard size={20} className="place-detail-icon" />
+            </div>
             <div className="place-detail-content">
-              <div className="place-detail-title">Rekening operasional</div>
+              <div className="place-detail-title">Rekening Operasional</div>
               <BankLogo name={posyandu?.bank_name || "Bank BJB"}/>
-              <p className="place-detail-value" style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#0b4ec8' }}>
+              <p className="place-detail-value" style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#0052cc', marginTop: '2px' }}>
                 {posyandu?.bank_account_number || '0113705468101'}
               </p>
               <div className="place-detail-sub">
-                a.n <strong>{posyandu?.bank_account_holder || 'POSYANDU KASIH IBU RW 07'}</strong> (Kas Resmi Posyandu)
+                Atas nama <strong>{posyandu?.bank_account_holder || 'Posyandu Kasih Ibu RW 07'}</strong> (Kas Resmi Posyandu)
               </div>
             </div>
           </div>
 
           {/* Row 4: Kontak Ketua Posyandu */}
           <div className="place-detail-row">
-            <Phone size={20} className="place-detail-icon" />
+            <div className="place-detail-icon-box">
+              <Phone size={20} className="place-detail-icon" />
+            </div>
             <div className="place-detail-content">
               <div className="place-detail-title">Kontak Ketua Posyandu</div>
               <p className="place-detail-value">
                 {posyandu?.leader_phone || '0821 3706 0105'}
               </p>
               <div className="place-detail-sub">
-                {posyandu?.leader_name || 'Astree Susanti'} • {posyandu?.leader_email || 'astree.kasihibu@gmail.com'}
+                {posyandu?.leader_name || 'Astrie Susanti'} • {posyandu?.leader_email || 'astree.kasihibu@gmail.com'}
               </div>
             </div>
           </div>
 
           {/* Row 5: Target Sasaran Siklus Hidup */}
           <div className="place-detail-row">
-            <Users size={20} className="place-detail-icon" />
+            <div className="place-detail-icon-box">
+              <Users size={20} className="place-detail-icon" />
+            </div>
             <div className="place-detail-content">
               <div className="place-detail-title">Target Sasaran Warga Siklus Hidup (ILP)</div>
               <p className="place-detail-value">
@@ -1191,23 +1219,25 @@ export function PosyanduManager({
           {/* Row 6: Kumpulan Berkas Formulir Masuk (SPJ Hub) */}
           <div
             className="place-detail-row"
-            style={{ cursor: 'pointer', background: '#f8fbff', borderLeft: '4px solid #0052cc', transition: 'background 0.2s' }}
+            style={{ cursor: 'pointer', background: '#f8fbff', borderRadius: '12px', padding: '1rem', margin: '0.4rem 0', border: '1px solid #dbeafe', transition: 'background 0.2s' }}
             onClick={() => switchTab('spj')}
             title="Klik untuk membuka tab Layanan & SPJ"
           >
-            <FileText size={20} className="place-detail-icon" style={{ color: '#0052cc' }} />
+            <div className="place-detail-icon-box">
+              <FileText size={20} className="place-detail-icon" style={{ color: '#0052cc' }} />
+            </div>
             <div className="place-detail-content">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div className="place-detail-title" style={{ color: '#0052cc', fontWeight: 700 }}>
+                <div className="place-detail-title" style={{ color: '#0052cc', fontWeight: 600 }}>
                   Koleksi Berkas Formulir Terisi ({submissions.length} Berkas)
                 </div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0052cc', background: '#e0edff', padding: '3px 10px', borderRadius: '999px' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#0052cc', background: '#e0edff', padding: '3px 10px', borderRadius: '999px' }}>
                   Buka SPJ →
                 </span>
               </div>
               <p className="place-detail-value" style={{ fontSize: '0.86rem', marginTop: '2px', color: '#1e293b' }}>
                 {submissions.length > 0
-                  ? `${submissions.length} formulir telah terkumpul dan siap digabungkan untuk cetak SPJ & arsip Google Drive.`
+                  ? `${submissions.length} formulir telah terkumpul dan siap digabungkan untuk cetak SPJ dan arsip Google Drive.`
                   : 'Belum ada berkas formulir terisi. Isi formulir lapangan untuk mengumpulkan berkas SPJ.'}
               </p>
               <div className="place-detail-sub" style={{ color: '#64748b' }}>
@@ -2371,8 +2401,9 @@ export function PosyanduManager({
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
             }}
           >
-            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 800 }}>
-              📅 Buat Jadwal Acara Posyandu
+            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Calendar size={18} color="#16a34a" />
+              <span>Buat Jadwal Acara Posyandu</span>
             </h3>
             <p style={{ margin: '0 0 1rem', fontSize: '0.8rem', color: '#64748b', lineHeight: 1.4 }}>
               Acara hanya dapat dijadwalkan untuk <strong>hari ini atau setelahnya</strong> (tidak dapat memilih tanggal yang sudah lewat). Notifikasi otomatis dikirim ke warga member Posyandu.
@@ -2545,8 +2576,9 @@ export function PosyanduManager({
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
             }}
           >
-            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 800 }}>
-              ⭐ Update Rating Google Maps Mingguan
+            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Star size={18} fill="#f59e0b" color="#f59e0b" />
+              <span>Update Rating Google Maps Mingguan</span>
             </h3>
             <p style={{ margin: '0 0 1rem', fontSize: '0.8rem', color: '#64748b', lineHeight: 1.4 }}>
               Sesuai ketentuan, rating diubah per minggu berdasarkan ulasan riil warga di Google Maps. Nilai ini akan tampil langsung di header profil Posyandu.

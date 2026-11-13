@@ -397,10 +397,27 @@
   border-bottom: none;
 }
 
-.place-detail-icon {
-  color: #0b4ec8;
+.place-detail-icon-box {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 1px;
+}
+
+.place-detail-icon {
+  color: #0052cc;
+  flex-shrink: 0;
+}
+
+/* Card variant for highlight sections (Jadwal Acara, Sinkronisasi Google Maps) */
+.place-detail-card-row {
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  margin: 0.65rem 0;
+  border-bottom: none;
 }
 
 .place-detail-content {
@@ -600,3 +617,15 @@
     margin: 0 auto;
   }
 }
+
+/* Shared alignment for overview details and banking identity. */
+.place-detail-list {padding:0 var(--place-gutter) 24px}
+.place-detail-row {gap:12px;padding:16px 0}
+.place-detail-icon {width:22px;height:22px;flex:0 0 22px;margin-top:2px}
+.place-detail-content {min-width:0;overflow-wrap:anywhere}
+.place-detail-title {line-height:1.5;margin-bottom:4px}
+.place-detail-sub {line-height:1.6;margin-top:5px}
+.place-detail-row[title="Klik untuk membuka tab Layanan & SPJ"] {padding:14px 12px;border-radius:8px;margin-top:8px}
+.place-detail-row[title="Klik untuk membuka tab Layanan & SPJ"] .place-detail-content > div:first-child {flex-wrap:wrap;gap:8px}
+.bank-logo {display:block;height:32px;width:auto;max-width:100%;object-fit:contain;object-position:left center;margin:6px 0 10px}
+.bank-name {display:block;font-weight:700;margin:6px 0}
