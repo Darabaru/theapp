@@ -730,53 +730,7 @@ export function PosyanduManager({
         {/* You manage this profile banner */}
         <div className="place-manage-notice">
           <CheckCircle2 size={15} className="place-manage-check" fill="#0b4ec8" color="#ffffff" />
-          <span>Anda mengelola Profil Posyandu ini (Ketua & Pengurus)</span>
-        </div>
-
-        {/* Rating & Classification (Bisa diubah per minggu oleh Ketua Posyandu / Pengelola) */}
-        <div className="place-rating-row" style={{ alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-          <span className="place-rating-score">
-            {Number(posyandu?.gmaps_rating ?? 5.0).toFixed(1)}
-          </span>
-          <div className="place-stars">
-            {[1, 2, 3, 4, 5].map((s) => (
-              <Star
-                key={s}
-                size={13}
-                fill={s <= Math.round(Number(posyandu?.gmaps_rating ?? 5.0)) ? '#f59e0b' : '#cbd5e1'}
-                color={s <= Math.round(Number(posyandu?.gmaps_rating ?? 5.0)) ? '#f59e0b' : '#cbd5e1'}
-              />
-            ))}
-          </div>
-          <span>(Strata {posyandu?.strata ? (posyandu.strata.charAt(0).toUpperCase() + posyandu.strata.slice(1).toLowerCase()) : 'Mandiri'})</span>
-          <span>• Posyandu Siklus Hidup (ILP)</span>
-          <span>• <strong className="place-status-open">{(posyandu?.is_open_now ?? true) ? 'Buka Hari Ini' : 'Tutup Sementara'}</strong></span>
-          <button
-            type="button"
-            onClick={() => {
-              setEditRatingVal(Number(posyandu?.gmaps_rating ?? 5.0));
-              setEditReviewsVal(Number(posyandu?.gmaps_reviews_count ?? 28));
-              setShowRatingModal(true);
-            }}
-            title="Ubah Rating Google Maps Mingguan"
-            style={{
-              background: '#eff6ff',
-              color: '#0052cc',
-              border: '1px solid #bfdbfe',
-              borderRadius: '999px',
-              padding: '2px 8px',
-              fontSize: '0.68rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              marginLeft: '4px'
-            }}
-          >
-            <Star size={11} fill="#0052cc" color="#0052cc" />
-            <span>Ubah Rating Mingguan</span>
-          </button>
+          <span>Anda mengelola Profil Posyandu ini (Ketua &amp; Pengurus)</span>
         </div>
       </div>
 
@@ -909,19 +863,19 @@ export function PosyanduManager({
       {/* 6. OFFICIAL VERIFICATION BANNER */}
       <div className="place-verified-card">
         <div className="place-verified-badge-icon">
-          <ShieldCheck size={22} />
+          <ShieldCheck size={20} />
         </div>
         <div className="place-verified-text">
-          <h4>Terverifikasi Resmi DaraBaru & Pemkot Tangerang</h4>
+          <h4>Terverifikasi Resmi DaraBaru &amp; Pemkot Tangerang</h4>
           <p>
-            Profil Posyandu ini terverifikasi resmi dan dikelola langsung oleh Ketua Posyandu & Pengurus RW 07 untuk pencairan operasional dan SPJ bulanan.
+            Profil Posyandu ini terverifikasi resmi dan dikelola langsung oleh Ketua Posyandu &amp; Pengurus RW 07 untuk pencairan operasional dan SPJ bulanan.
           </p>
           <button
             type="button"
             className="place-verified-link-btn"
             onClick={() => switchTab('settings')}
           >
-            Kelola Data & Rekening BJB →
+            Kelola Data &amp; Rekening BJB →
           </button>
         </div>
       </div>
@@ -1013,24 +967,24 @@ export function PosyanduManager({
                     background: '#16a34a',
                     color: '#ffffff',
                     border: 'none',
-                    borderRadius: '999px',
-                    padding: '4px 12px',
-                    fontSize: '0.74rem',
+                    borderRadius: '8px',
+                    padding: '6px 14px',
+                    fontSize: '0.76rem',
                     fontWeight: 600,
                     cursor: 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '4px'
+                    gap: '5px'
                   }}
                 >
-                  <Plus size={13} /> Buat Acara Baru
+                  <Plus size={14} /> Buat Acara Baru
                 </button>
               </div>
-              <p style={{ margin: '4px 0 8px', fontSize: '0.78rem', color: '#15803d', lineHeight: 1.45 }}>
-                Setiap acara yang dibuat oleh Ketua otomatis mengirim notifikasi ke akun warga yang mengikuti Posyandu ini dan terhubung ke pengisian daftar hadir atau formulir SPJ (tanggal acara wajib hari ini atau setelahnya).
+              <p style={{ margin: '6px 0 10px', fontSize: '0.8rem', color: '#15803d', lineHeight: 1.45 }}>
+                Setiap acara yang dibuat oleh Ketua otomatis mengirim notifikasi ke akun warga yang mengikuti Posyandu ini dan terhubung ke pengisian daftar hadir atau formulir SPJ.
               </p>
               {events.length === 0 ? (
-                <div style={{ fontSize: '0.78rem', color: '#475569', background: '#ffffff', padding: '8px 10px', borderRadius: '8px', border: '1px dashed #86efac' }}>
+                <div style={{ fontSize: '0.8rem', color: '#475569', background: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px dashed #86efac' }}>
                   Belum ada jadwal acara aktif. Klik tombol <strong>Buat Acara Baru</strong> untuk menjadwalkan kegiatan Posyandu.
                 </div>
               ) : (
@@ -1042,18 +996,18 @@ export function PosyanduManager({
                         background: '#ffffff',
                         border: '1px solid #bbf7d0',
                         borderRadius: '10px',
-                        padding: '8px 10px',
+                        padding: '10px 12px',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        gap: '8px',
+                        gap: '10px',
                         flexWrap: 'wrap'
                       }}
                     >
                       <div>
-                        <strong style={{ display: 'block', fontSize: '0.84rem', color: '#0f172a' }}>{ev.title}</strong>
-                        <span style={{ fontSize: '0.74rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
-                          <Calendar size={12} color="#64748b" />
+                        <strong style={{ display: 'block', fontSize: '0.85rem', color: '#0f172a' }}>{ev.title}</strong>
+                        <span style={{ fontSize: '0.75rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '3px' }}>
+                          <Calendar size={13} color="#64748b" />
                           {new Date(ev.event_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} • {ev.start_time} - {ev.end_time} WIB
                         </span>
                       </div>
@@ -1064,8 +1018,8 @@ export function PosyanduManager({
                           color: '#0052cc',
                           border: '1px solid #bfdbfe',
                           borderRadius: '8px',
-                          padding: '4px 10px',
-                          fontSize: '0.72rem',
+                          padding: '6px 12px',
+                          fontSize: '0.74rem',
                           fontWeight: 600,
                           textDecoration: 'none',
                           whiteSpace: 'nowrap'
@@ -1077,93 +1031,6 @@ export function PosyanduManager({
                   ))}
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* Row 2C: Cek & Update Mingguan Google Maps & Foto Posyandu */}
-          <div className="place-detail-row place-detail-card-row" style={{ background: '#eff6ff', border: '1px solid #bfdbfe' }}>
-            <div className="place-detail-icon-box">
-              <Globe size={20} className="place-detail-icon" style={{ color: '#0284c7' }} />
-            </div>
-            <div className="place-detail-content">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div className="place-detail-title" style={{ color: '#0369a1', fontWeight: 700, fontSize: '0.88rem' }}>
-                  Sinkronisasi Mingguan Google Maps &amp; Foto Posyandu
-                </div>
-                <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#0369a1', background: '#e0f2fe', padding: '2px 8px', borderRadius: '999px' }}>
-                  Update Terakhir: {posyandu?.last_gmaps_synced_at ? new Date(posyandu.last_gmaps_synced_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Baru saja'}
-                </span>
-              </div>
-              <p style={{ margin: '4px 0 8px', fontSize: '0.78rem', color: '#0c4a6e', lineHeight: 1.45 }}>
-                Pemeriksaan mingguan perubahan foto, titik lokasi, rating ulasan, atau jam operasional di Google Maps.
-              </p>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditRatingVal(Number(posyandu?.gmaps_rating ?? 5.0));
-                    setEditReviewsVal(Number(posyandu?.gmaps_reviews_count ?? 28));
-                    setShowRatingModal(true);
-                  }}
-                  style={{
-                    background: '#f59e0b',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '6px 12px',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px'
-                  }}
-                >
-                  <Star size={13} fill="#ffffff" color="#ffffff" />
-                  <span>Update Rating Mingguan ({Number(posyandu?.gmaps_rating ?? 5.0).toFixed(1)})</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleWeeklyGmapsSync()}
-                  disabled={syncingGmaps}
-                  style={{
-                    background: '#0284c7',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '6px 12px',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px'
-                  }}
-                >
-                  <RefreshCw size={13} />
-                  <span>{syncingGmaps ? 'Menyimpan…' : 'Konfirmasi Update Mingguan'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => photoInputRef.current?.click()}
-                  style={{
-                    background: '#ffffff',
-                    color: '#0284c7',
-                    border: '1px solid #7dd3fc',
-                    borderRadius: '8px',
-                    padding: '6px 12px',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px'
-                  }}
-                >
-                  <Camera size={13} />
-                  <span>Perbarui Foto Balai</span>
-                </button>
-              </div>
             </div>
           </div>
 
@@ -2545,119 +2412,6 @@ export function PosyanduManager({
                   }}
                 >
                   {savingEvent ? 'Menyimpan…' : 'Terbitkan Acara & Kirim Notif'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL UBAH RATING MINGGUAN GOOGLE MAPS */}
-      {showRatingModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '1rem'
-          }}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '20px',
-              maxWidth: '440px',
-              width: '100%',
-              padding: '1.5rem',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
-            }}
-          >
-            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Star size={18} fill="#f59e0b" color="#f59e0b" />
-              <span>Update Rating Google Maps Mingguan</span>
-            </h3>
-            <p style={{ margin: '0 0 1rem', fontSize: '0.8rem', color: '#64748b', lineHeight: 1.4 }}>
-              Sesuai ketentuan, rating diubah per minggu berdasarkan ulasan riil warga di Google Maps. Nilai ini akan tampil langsung di header profil Posyandu.
-            </p>
-
-            <form onSubmit={handleUpdateWeeklyRating} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
-                  NILAI RATING GOOGLE MAPS (1.0 - 5.0)
-                </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="1.0"
-                    max="5.0"
-                    required
-                    value={editRatingVal}
-                    onChange={(e) => setEditRatingVal(Number(e.target.value))}
-                    style={{
-                      width: '120px',
-                      padding: '0.7rem 0.9rem',
-                      borderRadius: '8px',
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '1.1rem',
-                      fontWeight: 800,
-                      textAlign: 'center'
-                    }}
-                  />
-                  <div className="place-stars" style={{ display: 'flex', gap: '3px' }}>
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        size={20}
-                        fill={s <= Math.round(Number(editRatingVal)) ? '#f59e0b' : '#cbd5e1'}
-                        color={s <= Math.round(Number(editRatingVal)) ? '#f59e0b' : '#cbd5e1'}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '3px' }}>
-                  JUMLAH ULASAN / REVIEW WARGA DI GOOGLE MAPS
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  required
-                  value={editReviewsVal}
-                  onChange={(e) => setEditReviewsVal(Number(e.target.value))}
-                  placeholder="Contoh: 28 ulasan"
-                  style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '0.5rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowRatingModal(false)}
-                  style={{ padding: '0.7rem 1.2rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontWeight: 600 }}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={updatingRating}
-                  style={{
-                    padding: '0.7rem 1.4rem',
-                    borderRadius: '10px',
-                    border: 'none',
-                    background: '#0052cc',
-                    color: '#ffffff',
-                    cursor: 'pointer',
-                    fontWeight: 700
-                  }}
-                >
-                  {updatingRating ? 'Menyimpan…' : 'Simpan Rating Mingguan'}
                 </button>
               </div>
             </form>

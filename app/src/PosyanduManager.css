@@ -331,29 +331,29 @@
 
 /* 6. Official Verification Card */
 .place-verified-card {
-  margin: 1rem var(--place-gutter);
-  padding: 1rem 1.15rem;
+  margin: 1rem var(--place-gutter) 0.5rem;
+  padding: 1.1rem 1.15rem;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: 14px;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 14px;
 }
 
 .place-verified-badge-icon {
-  background: #dcfce7;
-  color: #16a34a;
-  padding: 8px;
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  margin-top: 2px;
+  color: #16a34a;
 }
 
 .place-verified-text h4 {
-  margin: 0 0 2px;
+  margin: 0 0 3px;
   font-size: 0.92rem;
   font-weight: 600;
   color: #0f172a;
@@ -368,7 +368,7 @@
 }
 
 .place-verified-link-btn {
-  color: #0b4ec8;
+  color: #0052cc;
   font-size: 0.8rem;
   font-weight: 600;
   background: none;
@@ -404,7 +404,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .place-detail-icon {
@@ -412,12 +412,12 @@
   flex-shrink: 0;
 }
 
-/* Card variant for highlight sections (Jadwal Acara, Sinkronisasi Google Maps) */
+/* Card variant for highlight sections (Jadwal Acara) */
 .place-detail-card-row {
   border-radius: 14px;
-  padding: 1rem 1.15rem;
-  margin: 0.65rem 0;
-  border-bottom: none;
+  padding: 1.1rem 1.15rem;
+  margin: 0.75rem 0;
+  border-bottom: 1px solid #bbf7d0;
 }
 
 .place-detail-content {
