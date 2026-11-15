@@ -741,113 +741,136 @@ export function PosyanduManager({
 
   return (
     <div className="place-profile-wrap">
-      {/* 1. TOP BAR (Google Maps style) */}
-      <div className="place-top-bar">
-        <Link to="/" className="place-back-btn" title="Kembali ke Beranda">
-          <ArrowLeft size={20} />
-        </Link>
+      {/* Hidden photo upload input */}
+      <input
+        type="file"
+        ref={photoInputRef}
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handlePhotoFileChange}
+      />
 
-        <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a' }}>
-          Profil Posyandu
-        </span>
-
-        <div className="place-top-actions">
-          <button
-            type="button"
-            className="place-top-icon-btn"
-            title="Bagikan Profil"
-            onClick={() => {
-              if (navigator.share) {
-                void navigator.share({
-                  title: posyandu?.name || 'Belum diisi',
-                  url: window.location.href
-                });
-              } else {
-                navigator.clipboard.writeText(window.location.href);
-                alert('Tautan profil Posyandu tersalin!');
-              }
-            }}
-          >
-            <Share2 size={18} />
-          </button>
-          <button
-            type="button"
-            className="place-top-icon-btn"
-            onClick={() => switchTab('settings')}
-            title="Pengaturan Posyandu"
-          >
-            <MoreVertical size={18} />
-          </button>
-        </div>
-      </div>
-
-      {/* 2. SPLIT MEDIA HEADER (Foto Posyandu di kiri, Peta Lokasi di kanan) */}
-      <div className="place-media-header">
-        {/* Left: Foto Balai Warga Posyandu (Dapat diganti oleh Kader / Member) */}
-        <div className="place-photo-card">
-          <img
-            src={posyandu?.photo_base64 ? `data:image/jpeg;base64,${posyandu.photo_base64}` : (posyandu?.photo_url || '/assets/community-clean.png')}
-            alt={posyandu?.name || 'Balai Posyandu'}
-            className="place-photo-img"
-          />
-          <div className="place-photo-badge">
-            RW {posyandu?.rw || 'Belum diisi'} {posyandu?.subdistrict}
+      {/* 1. UNIFIED GOJEK-STYLE POSYANDU HERO CARD (Single Header, No Stacked Topbars) */}
+      <div className="gojek-posyandu-card">
+        <div className="gojek-card-strip">
+          <div className="gojek-strip-left">
+            <span className="gojek-strip-dot" />
+            <span>RW {posyandu?.rw || '07'} {posyandu?.subdistrict || 'Cipondoh Indah'} · {canManage ? 'Ketua & Pengurus' : 'Unit Resmi'}</span>
           </div>
-          {/* Tombol Ganti Foto oleh Kader */}
+          <div className="gojek-strip-actions">
+            <span className={`gojek-open-pill ${(posyandu?.is_open_now ?? true) ? 'open' : 'closed'}`}>
+              {(posyandu?.is_open_now ?? true) ? 'Buka' : 'Tutup'}
+            </span>
+            <button
+              type="button"
+              className="gojek-strip-icon-btn"
+              title="Bagikan Profil Posyandu"
+              onClick={() => {
+                if (navigator.share) {
+                  void navigator.share({
+                    title: posyandu?.name || 'Posyandu DaraBaru',
+                    url: window.location.href
+                  });
+                } else {
+                  navigator.clipboard.writeText(window.location.href);
+                  alert('Tautan profil Posyandu tersalin!');
+                }
+              }}
+            >
+              <Share2 size={14} />
+            </button>
+            <button
+              type="button"
+              className="gojek-strip-icon-btn"
+              onClick={() => switchTab('settings')}
+              title="Edit & Pengaturan Posyandu"
+            >
+              <Edit3 size={14} />
+            </button>
+          </div>
+        </div>
+
+        <div className="gojek-posyandu-main">
+          <div className="gojek-posyandu-info">
+            <div className="gojek-title-row">
+              <h1 className="gojek-posyandu-title">{posyandu?.name || 'Belum diisi'}</h1>
+              {posyandu.status === 'verified' && (
+                <span className="place-verified-check" title="Terverifikasi Resmi">
+                  <CheckCircle2 size={18} fill="#16a34a" color="#ffffff" />
+                </span>
+              )}
+            </div>
+            <p className="gojek-posyandu-sub">
+              <MapPin size={13} style={{ flexShrink: 0, color: '#0052cc' }} />
+              <span>{posyandu?.address || 'Alamat belum diisi'}</span>
+            </p>
+            <div className="gojek-posyandu-meta-row">
+              <span className="gojek-meta-chip green">
+                <Clock size={12} />
+                {posyandu?.operational_schedule || 'Setiap Bulan'} • {posyandu?.open_time || '08:00'}–{posyandu?.close_time || '11:30'} WIB
+              </span>
+            </div>
+            {targetLabels.length > 0 && (
+              <div className="gojek-sasaran-pills">
+                {typeof targets.balita === 'number' && <span className="gojek-sasaran-pill">{targets.balita} Balita</span>}
+                {typeof targets.bumil === 'number' && <span className="gojek-sasaran-pill">{targets.bumil} Bumil</span>}
+                {typeof targets.lansia === 'number' && <span className="gojek-sasaran-pill">{targets.lansia} Lansia</span>}
+                <span className="gojek-sasaran-pill muted">{kaders.length} Kader</span>
+              </div>
+            )}
+          </div>
+
+          <div className="gojek-posyandu-thumb-wrap">
+            <img
+              src={posyandu?.photo_base64 ? `data:image/jpeg;base64,${posyandu.photo_base64}` : (posyandu?.photo_url || '/assets/community-clean.png')}
+              alt={posyandu?.name || 'Balai Posyandu'}
+              className="gojek-posyandu-thumb"
+            />
+            <button
+              type="button"
+              className="gojek-thumb-cam-btn"
+              onClick={() => photoInputRef.current?.click()}
+              disabled={uploadingPhoto}
+              title="Ganti Foto Balai Posyandu"
+            >
+              <Camera size={12} />
+            </button>
+            <span className="gojek-thumb-rating">★ 4.9</span>
+          </div>
+        </div>
+
+        {/* Inline Action Strip inside Hero Card (Gojek Reference Style) */}
+        <div className="gojek-posyandu-actions">
+          <a href={`tel:${leaderPhoneClean}`} className="gojek-inline-action">
+            <span className="gojek-action-icon green"><Phone size={15} /></span>
+            <span>Telepon</span>
+          </a>
+          <a
+            href={getWaUrl(posyandu?.leader_phone || 'Belum diisi', posyandu?.leader_name || 'Ketua')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="gojek-inline-action"
+          >
+            <span className="gojek-action-icon emerald"><MessageCircle size={15} /></span>
+            <span>WhatsApp</span>
+          </a>
+          <button type="button" onClick={handlePrintSpj} className="gojek-inline-action">
+            <span className="gojek-action-icon blue"><Printer size={15} /></span>
+            <span>Cetak SPJ</span>
+          </button>
           <button
             type="button"
-            className="place-photo-edit-btn"
-            onClick={() => photoInputRef.current?.click()}
-            disabled={uploadingPhoto}
-            title="Ganti Foto Posyandu (Foto Balai / Google Maps)"
+            onClick={handleSendToDrive}
+            disabled={driveSending}
+            className="gojek-inline-action"
           >
-            <Camera size={13} />
-            <span>{uploadingPhoto ? 'Menyimpan…' : 'Ganti Foto'}</span>
+            <span className="gojek-action-icon teal"><Send size={15} /></span>
+            <span>{driveSending ? 'Kirim…' : 'Arsip Drive'}</span>
           </button>
-          <input
-            type="file"
-            ref={photoInputRef}
-            accept="image/*"
-            style={{ display: 'none' }}
-            onChange={handlePhotoFileChange}
-          />
-        </div>
-
-        {/* Right: Peta Lokasi Google Maps Interaktif */}
-        <div className="place-map-card" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}>
-          {posyandu?.latitude != null && posyandu?.longitude != null ? (<GoogleMapView
-            lat={Number(posyandu.latitude)}
-            lng={Number(posyandu.longitude)}
-            zoom={16}
-            title={posyandu?.name || 'Belum diisi'}
-            subtitle={posyandu?.address || 'Belum diisi'}
-            interactive={true}
-            showDirectionsBtn={true}
-            photoUrl={posyandu?.photo_base64 ? `data:image/jpeg;base64,${posyandu.photo_base64}` : (posyandu?.photo_url || '/assets/community-clean.png')}
-            canChangePhoto={true}
-            onPhotoChangeRequest={() => photoInputRef.current?.click()}
-            height="100%"
-          />): <p>Lokasi peta belum diisi.</p>}
         </div>
       </div>
 
-      {/* 3. IDENTITY HEADER */}
-      <div className="place-identity-block">
-        <div className="place-name-row">
-          <h1 className="place-title">{posyandu?.name || 'Belum diisi'}</h1>
-          {posyandu.status === 'verified' && <span className="place-verified-check" title="Terverifikasi Resmi">
-            <CheckCircle2 size={20} fill="#16a34a" color="#ffffff" />
-          </span>}
-        </div>
-
-        {/* You manage this profile banner */}
-        {canManage && <div className="place-manage-notice">
-          <CheckCircle2 size={15} className="place-manage-check" fill="#0b4ec8" color="#ffffff" />
-          <span>Anda mengelola Profil Posyandu ini (Ketua &amp; Pengurus)</span>
-        </div>}
-      </div>
-
-      {/* 4. HORIZONTAL PILL TABS */}
+      {/* 2. HORIZONTAL PILL TABS (Gojek Filter Chip Style) */}
       <div className="place-pill-tabs">
         <button
           type="button"
@@ -855,7 +878,7 @@ export function PosyanduManager({
           style={activeTab === 'overview' ? { color: '#ffffff', backgroundColor: '#0052cc', borderColor: '#0052cc', fontWeight: 700 } : { color: '#475569', backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
           onClick={() => switchTab('overview')}
         >
-          Ringkasan (Overview)
+          Ringkasan
         </button>
         <button
           type="button"
@@ -863,7 +886,7 @@ export function PosyanduManager({
           style={activeTab === 'timbang' ? { color: '#ffffff', backgroundColor: '#16a34a', borderColor: '#16a34a', fontWeight: 700 } : { color: '#166534', backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }}
           onClick={() => switchTab('timbang')}
         >
-          Meja Timbang &amp; Rujukan RS
+          Timbang &amp; Rujukan
         </button>
         <button
           type="button"
@@ -871,7 +894,7 @@ export function PosyanduManager({
           style={activeTab === 'spj' ? { color: '#ffffff', backgroundColor: '#0052cc', borderColor: '#0052cc', fontWeight: 700 } : { color: '#475569', backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
           onClick={() => switchTab('spj')}
         >
-          Layanan &amp; SPJ
+          SPJ ({submissions.length})
         </button>
         <button
           type="button"
@@ -887,54 +910,7 @@ export function PosyanduManager({
           style={activeTab === 'settings' ? { color: '#ffffff', backgroundColor: '#0052cc', borderColor: '#0052cc', fontWeight: 700 } : { color: '#475569', backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
           onClick={() => switchTab('settings')}
         >
-          Pengaturan (Edit)
-        </button>
-      </div>
-
-      {/* 5. CIRCULAR QUICK ACTION BUTTONS (CALL, WHATSAPP, PRINT SPJ, ARSIP DRIVE) */}
-      <div className="place-actions-row">
-        <a href={`tel:${leaderPhoneClean}`} className="place-action-circle-wrap">
-          <div className="place-action-circle" style={{ color: '#0052cc', borderColor: '#bfdbfe', background: '#eff6ff' }}>
-            <Phone size={20} />
-          </div>
-          <span className="place-action-circle-label">Telepon</span>
-        </a>
-
-        <a
-          href={getWaUrl(posyandu?.leader_phone || 'Belum diisi', posyandu?.leader_name || 'Ketua')}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="place-action-circle-wrap"
-        >
-          <div className="place-action-circle" style={{ color: '#16a34a', borderColor: '#86efac', background: '#f0fdf4' }}>
-            <MessageCircle size={20} />
-          </div>
-          <span className="place-action-circle-label">WhatsApp</span>
-        </a>
-
-        <button
-          type="button"
-          onClick={handlePrintSpj}
-          className="place-action-circle-wrap"
-        >
-          <div className="place-action-circle" style={{ color: '#0052cc', borderColor: '#bfdbfe', background: '#eff6ff' }}>
-            <Printer size={20} />
-          </div>
-          <span className="place-action-circle-label">Cetak SPJ</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleSendToDrive}
-          disabled={driveSending}
-          className="place-action-circle-wrap"
-        >
-          <div className="place-action-circle" style={{ color: '#0d9488', borderColor: '#99f6e4', background: '#f0fdfa' }}>
-            <Send size={20} />
-          </div>
-          <span className="place-action-circle-label">
-            {driveSending ? 'Kirim...' : 'Arsip Drive'}
-          </span>
+          Pengaturan
         </button>
       </div>
 
@@ -942,8 +918,8 @@ export function PosyanduManager({
       {message && (
         <div
           style={{
-            margin: '1rem 1.15rem 0',
-            padding: '0.85rem 1rem',
+            margin: '0.85rem var(--place-gutter) 0',
+            padding: '0.75rem 1rem',
             borderRadius: '12px',
             background: message.type === 'success' ? '#f0fdf4' : '#fef2f2',
             border: `1px solid ${message.type === 'success' ? '#86efac' : '#fecaca'}`,
@@ -951,7 +927,7 @@ export function PosyanduManager({
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            fontSize: '0.85rem'
+            fontSize: '0.84rem'
           }}
         >
           {message.type === 'success' ? <CheckCircle2 size={17} /> : <AlertCircle size={17} />}
@@ -962,10 +938,10 @@ export function PosyanduManager({
       {driveResult && (
         <div
           style={{
-            margin: '1rem 1.15rem 0',
+            margin: '0.85rem var(--place-gutter) 0',
             background: '#ecfdf5',
             border: '1.5px solid #6ee7b7',
-            padding: '0.85rem 1rem',
+            padding: '0.75rem 1rem',
             borderRadius: '14px',
             color: '#065f46',
             display: 'flex',
@@ -973,7 +949,7 @@ export function PosyanduManager({
             gap: '10px'
           }}
         >
-          <CheckCircle2 size={22} style={{ color: '#059669', flexShrink: 0 }} />
+          <CheckCircle2 size={20} style={{ color: '#059669', flexShrink: 0 }} />
           <div style={{ fontSize: '0.82rem' }}>
             <strong>Terkirim ke Google Drive Posko!</strong>
             <p style={{ margin: '2px 0 0' }}>{driveResult}</p>
@@ -981,213 +957,148 @@ export function PosyanduManager({
         </div>
       )}
 
-      {/* 6. OFFICIAL VERIFICATION BANNER */}
-      <div className="place-verified-card">
-        <div className="place-verified-badge-icon">
-          <ShieldCheck size={20} />
-        </div>
-        <div className="place-verified-text">
-          <h4>{posyandu?.status === 'verified' ? 'Terverifikasi DaraBaru' : 'Profil Posyandu'}</h4>
-          <p>
-            {posyandu?.name}
-          </p>
-          <button
-            type="button"
-            className="place-verified-link-btn"
-            onClick={() => switchTab('settings')}
-          >
-            Kelola profil dan rekening →
-          </button>
-        </div>
-      </div>
-
       {/* ======================================================== */}
-      {/* TAB CONTENT 1: OVERVIEW (GOOGLE PLACE DETAIL ROWS)       */}
+      {/* TAB CONTENT 1: OVERVIEW (GOJEK MODULAR CARDS)            */}
       {/* ======================================================== */}
       {activeTab === 'overview' && (
-        <div className="place-detail-list">
-          {/* Row 1: Lokasi & Wilayah Kerja */}
-          <div className="place-detail-row">
-            <div className="place-detail-icon-box">
-              <MapPin size={20} className="place-detail-icon" />
-            </div>
-            <div className="place-detail-content">
-              <div className="place-detail-title">Lokasi &amp; Wilayah Kerja</div>
-              <p className="place-detail-value">
-                {posyandu?.address || 'Belum diisi'}
-              </p>
-              <div className="place-detail-sub">
-                RW {posyandu?.rw || 'Belum diisi'} / RT {posyandu?.rt || 'Belum diisi'} • Kel. {posyandu?.subdistrict || 'Belum diisi'}, Kec. {posyandu?.district || 'Belum diisi'},
+        <div className="gojek-overview-grid">
+          {/* Card 1: Quick Service Launcher (Meja Timbang & Formulir ILP) */}
+          <div className="gojek-module-card">
+            <div className="gojek-module-head">
+              <div>
+                <span className="gojek-module-eyebrow">Layanan Aktif Hari Ini</span>
+                <h3 className="gojek-module-title">Operasional Meja Posyandu</h3>
               </div>
+              <button
+                type="button"
+                className="gojek-pill-cta green"
+                onClick={() => switchTab('timbang')}
+              >
+                Buka Meja Timbang →
+              </button>
             </div>
-            {/* Small Interactive Google Map Thumbnail */}
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(posyandu?.address ?? '')}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="place-detail-map-thumb"
-              title="Buka Rute Google Maps"
-              style={{ overflow: 'hidden', padding: 0, position: 'relative', display: 'block', textDecoration: 'none' }}
-            >
-              {posyandu?.latitude != null && posyandu?.longitude != null ? (<GoogleMapView
-                lat={Number(posyandu.latitude)}
-                lng={Number(posyandu.longitude)}
-                zoom={15}
-                title={posyandu?.name || 'Belum diisi'}
-                interactive={false}
-                showDirectionsBtn={false}
-                mini={true}
-                height="100%"
-              />): <p>Lokasi peta belum diisi.</p>}
-            </a>
-          </div>
-
-          {/* Row 2: Jadwal Operasional & Status Buka/Tutup */}
-          <div className="place-detail-row">
-            <div className="place-detail-icon-box">
-              <Clock size={20} className="place-detail-icon" />
-            </div>
-            <div className="place-detail-content">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div className="place-detail-title">Jadwal Buka Pelayanan &amp; Jam SPJ</div>
-                <span style={{
-                  fontSize: '0.7rem',
-                  fontWeight: 600,
-                  color: (posyandu?.is_open_now ?? true) ? '#166534' : '#991b1b',
-                  background: (posyandu?.is_open_now ?? true) ? '#dcfce7' : '#fee2e2',
-                  padding: '2px 8px',
-                  borderRadius: '999px'
-                }}>
-                  {(posyandu?.is_open_now ?? true) ? 'Buka Sesuai Jadwal' : 'Tutup Sementara'}
-                </span>
-              </div>
-              <p className="place-detail-value" style={{ color: '#16a34a', fontWeight: 600 }}>
-                {Array.isArray(posyandu?.open_days) && posyandu.open_days.length > 0 ? `Hari: ${posyandu.open_days.join(', ')} • ` : ''}
-                {posyandu?.open_time && posyandu.close_time ? `${posyandu.open_time} – ${posyandu.close_time} WIB` : 'Jam belum diisi'}
-              </p>
-              <div className="place-detail-sub">
-                {posyandu?.operational_schedule || 'Belum diisi'} • {stats?.citizen_members_count ?? 0} Warga Mengikuti Notifikasi Posyandu
-              </div>
-            </div>
-          </div>
-
-          {/* Row 2B: Acara & Kegiatan Posyandu (Panel Ketua Posyandu) */}
-          <div className="place-detail-row">
-            <div className="place-detail-icon-box">
-              <Calendar size={20} className="place-detail-icon" />
-            </div>
-            <div className="place-detail-content">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                <div className="place-detail-title">Jadwal Acara &amp; Kegiatan</div>
-                <button
-                  type="button"
-                  onClick={() => setShowEventModal(true)}
-                  className="place-detail-action-btn"
-                >
-                  <Plus size={13} /> Buat Acara
-                </button>
-              </div>
-
-              {events.length === 0 ? (
-                <p className="place-detail-sub" style={{ margin: '4px 0 0' }}>
-                  Belum ada jadwal acara aktif.
-                </p>
-              ) : (
-                <div className="place-event-compact-list">
-                  {events.slice(0, 3).map(ev => (
-                    <div key={ev.id} className="place-event-compact-item">
-                      <div className="place-event-info">
-                        <span className="place-event-title">{ev.title}</span>
-                        <span className="place-event-date">
-                          {new Date(ev.event_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })} • {ev.start_time} - {ev.end_time} WIB
-                        </span>
-                      </div>
-                      <Link
-                        to={`/formulir/kader_posyandu_ilp?event=${ev.id}&event_title=${encodeURIComponent(ev.title)}`}
-                        className="place-event-link-btn"
-                      >
-                        Isi Presensi →
-                      </Link>
-                    </div>
-                  ))}
+            <div className="gojek-mini-service-row">
+              <button type="button" className="gojek-mini-service-btn" onClick={() => switchTab('timbang')}>
+                <span className="gojek-mini-icon green"><Baby size={18} /></span>
+                <div>
+                  <strong>Timbang Balita</strong>
+                  <span>{weighingLogs.length} tercatat · Z-Score WHO</span>
                 </div>
+              </button>
+              <Link to="/formulir/kader_posyandu_ilp" className="gojek-mini-service-btn">
+                <span className="gojek-mini-icon blue"><FileText size={18} /></span>
+                <div>
+                  <strong>Formulir ILP</strong>
+                  <span>Siklus hidup &amp; presensi</span>
+                </div>
+              </Link>
+            </div>
+          </div>
+
+          {/* Card 2: Jadwal Acara & Kegiatan Posyandu */}
+          <div className="gojek-module-card">
+            <div className="gojek-module-head">
+              <div>
+                <span className="gojek-module-eyebrow">Agenda Rutin &amp; PMT</span>
+                <h3 className="gojek-module-title">Jadwal Kegiatan Posyandu</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEventModal(true)}
+                className="place-detail-action-btn"
+              >
+                <Plus size={13} /> Buat Acara
+              </button>
+            </div>
+
+            {events.length === 0 ? (
+              <p className="place-detail-sub" style={{ margin: '4px 0 0' }}>
+                Belum ada jadwal acara aktif bulan ini. Klik &ldquo;Buat Acara&rdquo; untuk menjadwalkan Posyandu.
+              </p>
+            ) : (
+              <div className="place-event-compact-list">
+                {events.slice(0, 3).map(ev => (
+                  <div key={ev.id} className="place-event-compact-item">
+                    <div className="place-event-info">
+                      <span className="place-event-title">{ev.title}</span>
+                      <span className="place-event-date">
+                        {new Date(ev.event_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })} • {ev.start_time} - {ev.end_time} WIB
+                      </span>
+                    </div>
+                    <Link
+                      to={`/formulir/kader_posyandu_ilp?event=${ev.id}&event_title=${encodeURIComponent(ev.title)}`}
+                      className="place-event-link-btn"
+                    >
+                      Presensi →
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Card 3: 2-Column Bento (Rekening Operasional BJB + Arsip SPJ) */}
+          <div className="gojek-bento-pair">
+            <div className="gojek-module-card compact">
+              <div className="gojek-bento-top">
+                <CreditCard size={16} style={{ color: '#0052cc' }} />
+                <span>Rekening Kas</span>
+              </div>
+              {posyandu?.bank_name && <BankLogo name={posyandu.bank_name} />}
+              <div className="gojek-bank-num">{posyandu?.bank_account_number || 'Belum diisi'}</div>
+              <div className="gojek-bank-holder">a.n. {posyandu?.bank_account_holder || posyandu?.name}</div>
+            </div>
+
+            <div
+              className="gojek-module-card compact interactive"
+              onClick={() => switchTab('spj')}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="gojek-bento-top">
+                <FileText size={16} style={{ color: '#16a34a' }} />
+                <span>Berkas Laporan SPJ</span>
+              </div>
+              <div className="gojek-spj-count">{submissions.length} Berkas</div>
+              <div className="gojek-bank-holder">
+                Ketua: {posyandu?.leader_name || 'Russell'}
+              </div>
+              <span className="gojek-bento-link">Kelola SPJ →</span>
+            </div>
+          </div>
+
+          {/* Card 4: Peta & Titik Layanan Posyandu (Compact Map Card like Gojek Location Card) */}
+          <div className="gojek-module-card">
+            <div className="gojek-module-head">
+              <div>
+                <span className="gojek-module-eyebrow">Titik Layanan &amp; Wilayah</span>
+                <h3 className="gojek-module-title">RW {posyandu?.rw || '07'} / RT {posyandu?.rt || '01-06'} · Kel. {posyandu?.subdistrict}</h3>
+              </div>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(posyandu?.address ?? '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="place-action-chip"
+                style={{ textDecoration: 'none' }}
+              >
+                Rute Maps →
+              </a>
+            </div>
+            <div className="gojek-map-embed">
+              {posyandu?.latitude != null && posyandu?.longitude != null ? (
+                <GoogleMapView
+                  lat={Number(posyandu.latitude)}
+                  lng={Number(posyandu.longitude)}
+                  zoom={15}
+                  title={posyandu?.name || 'Posyandu'}
+                  subtitle={posyandu?.address || ''}
+                  interactive={true}
+                  showDirectionsBtn={true}
+                  height="155px"
+                />
+              ) : (
+                <p className="place-detail-sub">Lokasi koordinat peta belum diisi.</p>
               )}
-            </div>
-          </div>
-
-          {/* Row 3: Rekening BJB Operasional */}
-          <div className="place-detail-row">
-            <div className="place-detail-icon-box">
-              <CreditCard size={20} className="place-detail-icon" />
-            </div>
-            <div className="place-detail-content">
-              <div className="place-detail-title">Rekening Operasional</div>
-              {posyandu?.bank_name && <BankLogo name={posyandu.bank_name}/>}
-              <p className="place-detail-value" style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#0052cc', marginTop: '2px' }}>
-                {posyandu?.bank_account_number || 'Belum diisi'}
-              </p>
-              <div className="place-detail-sub">
-                Atas nama <strong>{posyandu?.bank_account_holder || 'Belum diisi'}</strong> (Kas Resmi Posyandu)
-              </div>
-            </div>
-          </div>
-
-          {/* Row 4: Kontak Ketua Posyandu */}
-          <div className="place-detail-row">
-            <div className="place-detail-icon-box">
-              <Phone size={20} className="place-detail-icon" />
-            </div>
-            <div className="place-detail-content">
-              <div className="place-detail-title">Kontak Ketua Posyandu</div>
-              <p className="place-detail-value">
-                {posyandu?.leader_phone || 'Belum diisi'}
-              </p>
-              <div className="place-detail-sub">
-                {[posyandu?.leader_name,posyandu?.leader_email].filter(Boolean).join(' • ') || 'Belum diisi'}
-              </div>
-            </div>
-          </div>
-
-          {/* Row 5: Target Sasaran Siklus Hidup */}
-          <div className="place-detail-row">
-            <div className="place-detail-icon-box">
-              <Users size={20} className="place-detail-icon" />
-            </div>
-            <div className="place-detail-content">
-              <div className="place-detail-title">Target Sasaran Warga Siklus Hidup (ILP)</div>
-              <p className="place-detail-value">
-                {targetLabels.join(' • ') || 'Sasaran belum diisi'}
-              </p>
-              <div className="place-detail-sub">
-                {targetLabels.length===3 && `Total sasaran: ${Number(targets.balita)+Number(targets.bumil)+Number(targets.lansia)} jiwa`}
-              </div>
-            </div>
-          </div>
-
-          {/* Row 6: Koleksi Berkas Formulir Terisi (SPJ Hub) */}
-          <div
-            className="place-detail-row place-detail-interactive-row"
-            onClick={() => switchTab('spj')}
-            role="button"
-            tabIndex={0}
-            title="Buka tab Layanan dan SPJ"
-          >
-            <div className="place-detail-icon-box">
-              <FileText size={20} className="place-detail-icon" />
-            </div>
-            <div className="place-detail-content">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                <div className="place-detail-title">Koleksi Berkas Formulir Terisi</div>
-                <span className="place-action-chip">
-                  Buka SPJ →
-                </span>
-              </div>
-              <p className="place-detail-value">
-                {submissions.length > 0 ? `${submissions.length} berkas terisi` : 'Belum ada berkas formulir'}
-              </p>
-              <div className="place-detail-sub">
-                Arsip digital laporan layanan dan rekap SPJ bulanan
-              </div>
             </div>
           </div>
         </div>

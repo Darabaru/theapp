@@ -13,11 +13,24 @@
 }
 
 .citizen-shell .pilot-workspace {
-  max-width: 520px;
+  width: 100%;
+  max-width: 540px;
   margin-inline: auto;
   min-height: 100vh;
   background: #f8fafc;
   box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08);
+}
+
+@media (min-width: 640px) {
+  .citizen-shell .pilot-workspace {
+    max-width: 768px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .citizen-shell .pilot-workspace {
+    max-width: 840px !important;
+  }
 }
 
 .citizen-shell .pilot-workspace main {
@@ -309,7 +322,7 @@
   bottom: 0 !important;
   top: auto !important;
   width: 100% !important;
-  max-width: 520px !important;
+  max-width: 540px !important;
   height: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
   align-items: center;
   justify-content: space-around;
@@ -322,6 +335,18 @@
   box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
   z-index: 9999;
   box-sizing: border-box !important;
+}
+
+@media (min-width: 640px) {
+  .citizen-shell .pilot-bottom {
+    max-width: 768px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .citizen-shell .pilot-bottom {
+    max-width: 840px !important;
+  }
 }
 
 .citizen-shell .pilot-bottom a {

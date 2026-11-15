@@ -1,7 +1,7 @@
 
 /* Shared portal dimensions match the kader workspace and content. */
 .citizen-shell {background:#f1f5f9;min-height:100dvh}
-.citizen-shell .pilot-workspace {width:100%;max-width:1140px;min-height:100dvh;background:white;display:flex;flex-direction:column;box-shadow:none}
+.citizen-shell .pilot-workspace {width:100%;max-width:768px;min-height:100dvh;margin:0 auto;background:white;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(15,23,42,0.06);border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0}
 .citizen-shell .pilot-workspace main {flex:1;min-width:0;padding-bottom:90px}
 .citizen-shell .pilot-page,.citizen-shell .family-page,.citizen-shell .citizen-home {box-sizing:border-box;width:100%;max-width:1000px;margin:0 auto;padding:20px 16px 24px}
 .citizen-shell .pilot-topbar,.citizen-shell:has(.citizen-home) .pilot-topbar {display:flex!important;height:62px;min-height:62px;padding:0 clamp(16px, 3.5vw, 24px);background:rgba(255,255,255,0.92)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(226,232,240,0.85);box-shadow:0 1px 3px rgba(15,23,42,0.04);position:sticky;top:0;z-index:80}
@@ -16,7 +16,7 @@
   transform: none !important;
   -webkit-transform: none !important;
   width: 100% !important;
-  max-width: 1140px !important;
+  max-width: 768px !important;
   height: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
   align-items: center !important;
   justify-content: space-around !important;
@@ -69,11 +69,11 @@
 .citizen-shell button,.citizen-shell a {transition:background-color .16s ease,box-shadow .16s ease,transform .16s ease}
 .citizen-shell button:active {transform:translateY(1px)}
 .citizen-shell :focus-visible:not([tabindex="-1"]) {outline:2px solid #1260c8;outline-offset:3px}
-@media(min-width:768px) and (max-width:1023px) {
- .citizen-shell .pilot-workspace,.citizen-shell .pilot-bottom {max-width:760px}
+@media(min-width:640px) and (max-width:1023px) {
+ .citizen-shell .pilot-workspace,.citizen-shell .pilot-bottom {max-width:768px!important;margin:0 auto!important}
 }
-@media(min-width:1024px) and (max-width:1365px) {
- .citizen-shell .pilot-workspace,.citizen-shell .pilot-bottom {max-width:980px}
+@media(min-width:1024px) {
+ .citizen-shell .pilot-workspace,.citizen-shell .pilot-bottom {max-width:840px!important;margin:0 auto!important}
 }
 @media(max-width:767px) {
  .citizen-shell .cards-grid {grid-template-columns:1fr}
