@@ -4,6 +4,7 @@ import {
   Calendar,
   CalendarDays,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Heart,
@@ -15,6 +16,7 @@ import {
   QrCode,
   Settings,
   Store,
+  Tag,
   Ticket,
   Users,
   Wallet,
@@ -104,13 +106,51 @@ const formatMoneyCompact = (value: number) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 };
 
+// Featured Programs for Real Carousel Pagination
+const FEATURED_SLIDES = [
+  {
+    id: 'sembako-2025',
+    title: 'Sembako Murah untuk Warga',
+    period: '1 – 30 Nov 2025',
+    image: '/assets/program-groceries.png',
+    quota: '12.500 Voucher',
+    status: 'Berjalan',
+  },
+  {
+    id: 'posyandu-balita',
+    title: 'Paket Gizi Ibu & Anak Posyandu',
+    period: '15 Nov – 15 Des 2025',
+    image: '/assets/community-clean.png',
+    quota: '5.000 Paket',
+    status: 'Segera',
+  },
+  {
+    id: 'warung-umkm',
+    title: 'Pemberdayaan Warung Mitra UMKM',
+    period: '1 Des – 31 Des 2025',
+    image: '/assets/delivery-clean.png',
+    quota: '892 Warung',
+    status: 'Persiapan',
+  },
+];
+
+// Activity Feed Mockup for Real Pagination & Filter
+const ALL_ACTIVITIES = [
+  { id: 1, type: 'voucher', title: 'Program Sembako', desc: '250 voucher ditebus di Cipondoh', time: '2 jam lalu' },
+  { id: 2, type: 'aspirasi', title: 'Aspirasi Warga', desc: 'Pengaduan kuota bantuan RT 03 diterima', time: '3 jam lalu' },
+  { id: 3, type: 'merchant', title: 'Merchant Warung Makmur', desc: 'Klaim pembayaran voucher diproses', time: '5 jam lalu' },
+  { id: 4, type: 'voucher', title: 'Program Sembako', desc: '180 voucher ditebus di Poris Plawad', time: '7 jam lalu' },
+  { id: 5, type: 'aspirasi', title: 'Aspirasi Warga', desc: 'Usulan penambahan pos layanan RW 05', time: '1 hari lalu' },
+  { id: 6, type: 'merchant', title: 'Merchant Toko Berkah', desc: 'Verifikasi outlet mitra disetujui', time: '1 hari lalu' },
+];
+
 export function DonorExecutiveDashboard({
   profile,
   campaigns,
   selected,
   setSelected,
   reports,
-  points,
+  points: _points,
   ledger,
   proofUrls: _proofUrls,
   creativeUrls: _creativeUrls,
@@ -133,7 +173,15 @@ export function DonorExecutiveDashboard({
 }) {
   const [activeTab, setActiveTab] = useState<'beranda' | 'program' | 'laporan' | 'pengaturan'>('beranda');
 
-  // Load geojson for polygon boundaries
+  // Interactive Carousel State for Program Unggulan
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  // Interactive Activity Feed State: Filter & Pagination
+  const [activityFilter, setActivityFilter] = useState<'all' | 'voucher' | 'aspirasi' | 'merchant'>('all');
+  const [activityPage, setActivityPage] = useState(1);
+  const itemsPerPage = 3;
+
+  // Geo Data for Map
   const [geo, setGeo] = useState<GeoData | null>(null);
   useEffect(() => {
     let active = true;
@@ -151,7 +199,6 @@ export function DonorExecutiveDashboard({
   const campaign = campaigns.find((item) => item.id === selected) || campaigns[0] || null;
   const rows = useMemo(() => (campaign ? reports.filter((item) => item.campaign_id === campaign.id) : []), [reports, campaign]);
 
-  // If live transactions exist, calculate them; otherwise use realistic baseline from reference mockup
   const hasLiveTransactions = rows.length > 0;
   const rawClaimed = rows.length;
   const rawRedeemed = rows.filter((item) => item.voucher_status === 'redeemed').length;
@@ -165,7 +212,7 @@ export function DonorExecutiveDashboard({
     .reduce((sum, item) => sum + Number(item.amount), 0);
   const rawBudget = Number(campaign?.total_budget || 0);
 
-  // Fallback to reference design numbers if there are no live transactions yet
+  // Baseline data matching reference design
   const claimedCount = hasLiveTransactions ? rawClaimed : 48200;
   const redeemedCount = hasLiveTransactions ? rawRedeemed : 12500;
   const pointsCount = hasLiveTransactions ? rawActivePoints : 892;
@@ -175,14 +222,14 @@ export function DonorExecutiveDashboard({
   const budgetSpent = rawSpent > 0 ? rawSpent : 680_000_000;
   const budgetPercent = Math.min(100, Math.round((budgetSpent / budgetTotal) * 100));
 
-  // Executive identity
+  // Executive Profile
   const displayName = profile?.display_name || 'Andi Pratama, S.E.';
   const roleBadge = profile?.entity_type === 'dewan_incumbent' ? 'Anggota Dewan DPR RI' : 'Calon Dewan DPR RI';
   const dapil = profile?.dapil_name || 'Dapil 1 – Kota Melati Jaya';
   const motto = profile?.bio_summary || 'Bersama Membangun Kota Melati Jaya yang Lebih Baik';
   const avatarSrc = profile?.avatar_url || '/assets/dewan-profile-example.png';
 
-  // Map district polygons computation
+  // Map Polygon calculations
   const polygons = useMemo(() => {
     if (!geo || !geo.features) return [];
     const rings = geo.features.flatMap((f) =>
@@ -209,7 +256,6 @@ export function DonorExecutiveDashboard({
         featureRings
           .map((ring) => ring.map((pt, idx) => `${idx ? 'L' : 'M'}${project(pt).map((v) => v.toFixed(1)).join(' ')}`).join(' ') + ' Z')
           .join(' ');
-      // Highlight central polygon as active focus area
       const isCentral = i === 4 || i === 5 || i === 7;
       return {
         name: feature.properties.name,
@@ -219,34 +265,27 @@ export function DonorExecutiveDashboard({
     });
   }, [geo]);
 
-  // Donut circumference for stroke-dasharray (r = 38 => circumference ~ 238.76)
+  // Donut gauge circumference
   const circumference = 238.76;
   const strokeDashoffset = circumference - (circumference * budgetPercent) / 100;
 
-  return (
-    <div className="dx-container">
-      {/* Mobile Screen Frame */}
-      <div className="dx-screen">
-        {/* iOS Native Status Bar */}
-        <div className="dx-status-bar" aria-hidden="true">
-          <span className="dx-status-time">9:41</span>
-          <div className="dx-status-icons">
-            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor">
-              <path d="M1 8.5h2v2H1zm4-2h2v4H5zm4-3h2v7H9zm4-3h2v10h-2z" />
-            </svg>
-            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor">
-              <path d="M7.5 3a7.48 7.48 0 0 1 5.3 2.2l-1.4 1.4A5.48 5.48 0 0 0 7.5 5c-1.5 0-2.9.6-3.9 1.6L2.2 5.2A7.48 7.48 0 0 1 7.5 3zm0 4c1 0 1.9.4 2.6 1.1l-1.4 1.4c-.3-.3-.7-.5-1.2-.5s-.9.2-1.2.5L4.9 8.1C5.6 7.4 6.5 7 7.5 7zm0 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" />
-            </svg>
-            <svg width="22" height="11" viewBox="0 0 22 11" fill="currentColor">
-              <rect x="0.5" y="0.5" width="18" height="10" rx="3" stroke="currentColor" fill="none" />
-              <rect x="2" y="2" width="13" height="7" rx="1.5" />
-              <path d="M20 3.5v4a1.5 1.5 0 0 0 1.5-1.5v-1A1.5 1.5 0 0 0 20 3.5z" />
-            </svg>
-          </div>
-        </div>
+  // Filtered & Paginated Activities
+  const filteredActivities = useMemo(() => {
+    if (activityFilter === 'all') return ALL_ACTIVITIES;
+    return ALL_ACTIVITIES.filter((a) => a.type === activityFilter);
+  }, [activityFilter]);
 
-        {/* Executive Header */}
-        <header className="dx-header">
+  const totalActivityPages = Math.ceil(filteredActivities.length / itemsPerPage);
+  const displayedActivities = filteredActivities.slice(
+    (activityPage - 1) * itemsPerPage,
+    activityPage * itemsPerPage
+  );
+
+  return (
+    <div className="dx-page-wrapper">
+      <div className="dx-canvas">
+        {/* Clean Web/PWA App Header (NO fake iOS status bar!) */}
+        <header className="dx-app-header">
           <div className="dx-header-brand">
             <div className="dx-brand-symbol">
               <img src="/assets/symbol.png" alt="DaraBaru" />
@@ -273,41 +312,41 @@ export function DonorExecutiveDashboard({
           </div>
         </header>
 
-        {/* Scrollable Dashboard Body */}
-        <main className="dx-content">
-          {/* Hero Banner Card */}
-          <section className="dx-hero-card">
-            <div className="dx-hero-bg-overlay" aria-hidden="true" />
-            <div className="dx-hero-layout">
-              {/* Figure Portrait on Left */}
-              <div className="dx-hero-portrait-frame">
-                <img src={avatarSrc} alt={displayName} className="dx-hero-portrait-img" />
+        {/* Dashboard Main Content */}
+        <main className="dx-body">
+          {/* Executive Hero Banner Card */}
+          <section className="dx-hero-banner">
+            <div className="dx-hero-inner">
+              <div className="dx-hero-avatar-wrap">
+                <img src={avatarSrc} alt={displayName} className="dx-hero-avatar-img" />
               </div>
 
-              {/* Bio & Details on Right */}
-              <div className="dx-hero-info">
-                <div className="dx-hero-role-pill">
-                  <span className="dx-role-star">★</span> {roleBadge}
+              <div className="dx-hero-text">
+                <div className="dx-hero-badge">
+                  <span>★</span> {roleBadge}
                 </div>
                 <h1 className="dx-hero-name">{displayName}</h1>
-                <p className="dx-hero-dapil">{dapil}</p>
+                <p className="dx-hero-sub">{dapil}</p>
                 <p className="dx-hero-quote">“{motto}”</p>
-                <button type="button" className="dx-hero-profile-btn" onClick={onOpenStudio}>
-                  Lihat Profil <ChevronRight size={13} />
+                <button type="button" className="dx-hero-btn" onClick={onOpenStudio}>
+                  Lihat Profil <ChevronRight size={14} />
                 </button>
               </div>
             </div>
           </section>
 
-          {/* Campaign Selector Pill (Flat & Minimal) */}
-          <div className="dx-campaign-selector-bar">
-            <span className="dx-selector-label">Program yang dilaporkan</span>
-            <div className="dx-selector-pill">
+          {/* Integrated Program Toolbar (Conceptually Grounded) */}
+          <div className="dx-toolbar-card">
+            <div className="dx-toolbar-label">
+              <Tag size={14} className="dx-toolbar-icon" />
+              <span>Program yang dilaporkan:</span>
+            </div>
+            <div className="dx-toolbar-select-box">
               <select
                 aria-label="Pilih kampanye"
                 value={selected}
                 onChange={(e) => setSelected(e.target.value)}
-                className="dx-selector-native"
+                className="dx-toolbar-select"
               >
                 {campaigns.length > 0 ? (
                   campaigns.map((c) => (
@@ -319,311 +358,273 @@ export function DonorExecutiveDashboard({
                   <option value="default">Sembako Murah untuk Warga</option>
                 )}
               </select>
-              <ChevronDown size={15} className="dx-selector-chevron" />
+              <ChevronDown size={14} className="dx-toolbar-chevron" />
             </div>
           </div>
 
-          {/* 4 Primary Metric Stat Cards */}
-          <section className="dx-stat-grid" aria-label="Statistik Program">
-            {/* Card 1: Konstituen Terjangkau */}
-            <article className="dx-stat-card">
-              <div className="dx-stat-icon-wrapper blue-tint">
-                <Users size={18} className="dx-flat-icon" />
+          {/* 4 Stat Cards (2x2 Balanced Grid so text never crushes!) */}
+          <section className="dx-metrics-grid" aria-label="Statistik Program">
+            <article className="dx-metric-card">
+              <div className="dx-metric-top">
+                <div className="dx-metric-icon-box">
+                  <Users size={18} />
+                </div>
+                <span className="dx-metric-badge green">↑ 12%</span>
               </div>
-              <strong className="dx-stat-value">{formatNumber(claimedCount)}</strong>
-              <span className="dx-stat-title">Konstituen Terjangkau</span>
-              <div className="dx-trend-badge green-trend">
-                <span>↑ 12%</span>
-              </div>
+              <strong className="dx-metric-number">{formatNumber(claimedCount)}</strong>
+              <span className="dx-metric-label">Konstituen Terjangkau</span>
             </article>
 
-            {/* Card 2: Voucher Tersalurkan */}
-            <article className="dx-stat-card">
-              <div className="dx-stat-icon-wrapper blue-tint">
-                <Ticket size={18} className="dx-flat-icon" />
+            <article className="dx-metric-card">
+              <div className="dx-metric-top">
+                <div className="dx-metric-icon-box">
+                  <Ticket size={18} />
+                </div>
+                <span className="dx-metric-badge green">↑ 18%</span>
               </div>
-              <strong className="dx-stat-value">{formatNumber(redeemedCount)}</strong>
-              <span className="dx-stat-title">Voucher Tersalurkan</span>
-              <div className="dx-trend-badge green-trend">
-                <span>↑ 18%</span>
-              </div>
+              <strong className="dx-metric-number">{formatNumber(redeemedCount)}</strong>
+              <span className="dx-metric-label">Voucher Tersalurkan</span>
             </article>
 
-            {/* Card 3: Warung Mitra */}
-            <article className="dx-stat-card">
-              <div className="dx-stat-icon-wrapper blue-tint">
-                <Store size={18} className="dx-flat-icon" />
+            <article className="dx-metric-card">
+              <div className="dx-metric-top">
+                <div className="dx-metric-icon-box">
+                  <Store size={18} />
+                </div>
+                <span className="dx-metric-badge green">↑ 10%</span>
               </div>
-              <strong className="dx-stat-value">{formatNumber(pointsCount)}</strong>
-              <span className="dx-stat-title">Warung Mitra</span>
-              <div className="dx-trend-badge green-trend">
-                <span>↑ 10%</span>
-              </div>
+              <strong className="dx-metric-number">{formatNumber(pointsCount)}</strong>
+              <span className="dx-metric-label">Warung Mitra</span>
             </article>
 
-            {/* Card 4: Tingkat Kepuasan */}
-            <article className="dx-stat-card">
-              <div className="dx-stat-icon-wrapper blue-tint">
-                <Heart size={18} className="dx-flat-icon" fill="currentColor" />
+            <article className="dx-metric-card">
+              <div className="dx-metric-top">
+                <div className="dx-metric-icon-box">
+                  <Heart size={18} fill="currentColor" />
+                </div>
+                <span className="dx-metric-badge green">↑ 6%</span>
               </div>
-              <strong className="dx-stat-value">{satisfactionRate}</strong>
-              <span className="dx-stat-title">Tingkat Kepuasan Warga</span>
-              <div className="dx-trend-badge green-trend">
-                <span>↑ 6%</span>
-              </div>
+              <strong className="dx-metric-number">{satisfactionRate}</strong>
+              <span className="dx-metric-label">Tingkat Kepuasan Warga</span>
             </article>
           </section>
 
-          {/* 2-Column Row 1: Performa Program & Realisasi Anggaran */}
-          <div className="dx-row-grid">
-            {/* Left Card: Performa Program */}
-            <section className="dx-card dx-performance-card">
-              <div className="dx-card-header">
-                <div className="dx-card-header-left">
-                  <div className="dx-header-icon-box">
-                    <BarChart3 size={15} />
+          {/* Section 1: Performa & Realisasi (Side-by-side on desktop, stacked on mobile) */}
+          <div className="dx-grid-2col">
+            {/* Card: Performa Program */}
+            <section className="dx-panel">
+              <div className="dx-panel-head">
+                <div className="dx-panel-title">
+                  <div className="dx-panel-icon">
+                    <BarChart3 size={16} />
                   </div>
                   <h2>Performa Program</h2>
                 </div>
-                <button type="button" className="dx-link-btn" onClick={onOpenStudio}>
+                <button type="button" className="dx-panel-action" onClick={onOpenStudio}>
                   Lihat Detail <ChevronRight size={13} />
                 </button>
               </div>
 
-              {/* Chart Legend */}
               <div className="dx-chart-legend">
                 <span className="dx-legend-item">
-                  <i className="dx-legend-dot target-dot" /> Target
+                  <i className="dx-dot-target" /> Target
                 </span>
                 <span className="dx-legend-item">
-                  <i className="dx-legend-dot realisasi-dot" /> Realisasi
+                  <i className="dx-dot-realisasi" /> Realisasi
                 </span>
               </div>
 
-              {/* SVG Area / Line Chart with Badges */}
-              <div className="dx-svg-chart-container">
-                <svg viewBox="0 0 280 140" className="dx-svg-chart" role="img" aria-label="Grafik performa target dan realisasi program">
+              <div className="dx-chart-wrapper">
+                <svg viewBox="0 0 280 135" className="dx-chart-svg" role="img" aria-label="Grafik target dan realisasi program">
                   <defs>
-                    <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0062ff" stopOpacity="0.22" />
+                    <linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0062ff" stopOpacity="0.2" />
                       <stop offset="100%" stopColor="#0062ff" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
 
-                  {/* Horizontal Grid Lines & Y-Axis */}
-                  <g className="dx-chart-grid" stroke="#e9f1fc" strokeDasharray="3 3" strokeWidth="1">
+                  {/* Grid Lines */}
+                  <g stroke="#f1f5f9" strokeDasharray="3 3" strokeWidth="1">
                     <line x1="32" y1="20" x2="270" y2="20" />
-                    <line x1="32" y1="52" x2="270" y2="52" />
-                    <line x1="32" y1="84" x2="270" y2="84" />
-                    <line x1="32" y1="116" x2="270" y2="116" />
+                    <line x1="32" y1="50" x2="270" y2="50" />
+                    <line x1="32" y1="80" x2="270" y2="80" />
+                    <line x1="32" y1="110" x2="270" y2="110" />
                   </g>
 
-                  <g className="dx-chart-y-labels" fill="#94a3b8" fontSize="8" fontWeight="600" textAnchor="end">
+                  {/* Y Axis Labels */}
+                  <g fill="#94a3b8" fontSize="8" fontWeight="600" textAnchor="end">
                     <text x="26" y="23">30K</text>
-                    <text x="26" y="55">20K</text>
-                    <text x="26" y="87">10K</text>
-                    <text x="26" y="119">0</text>
+                    <text x="26" y="53">20K</text>
+                    <text x="26" y="83">10K</text>
+                    <text x="26" y="113">0</text>
                   </g>
 
-                  {/* Gradient Area under Realisasi curve */}
-                  <path
-                    d="M 45 106 L 98 94 L 152 76 L 206 58 L 260 40 L 260 116 L 45 116 Z"
-                    fill="url(#areaGradient)"
-                  />
+                  {/* Gradient Area */}
+                  <path d="M 45 102 L 98 90 L 152 74 L 206 56 L 260 38 L 260 110 L 45 110 Z" fill="url(#curveFill)" />
 
-                  {/* Target Line (Light Blue) */}
-                  <path
-                    d="M 45 110 L 98 101 L 152 90 L 206 79 L 260 67"
-                    fill="none"
-                    stroke="#93c5fd"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                  {/* Target Line */}
+                  <path d="M 45 106 L 98 98 L 152 87 L 206 76 L 260 65" fill="none" stroke="#93c5fd" strokeWidth="2.5" strokeLinecap="round" />
 
-                  {/* Realisasi Line (Dark Royal Blue) */}
-                  <path
-                    d="M 45 106 L 98 94 L 152 76 L 206 58 L 260 40"
-                    fill="none"
-                    stroke="#0057ff"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                  {/* Realisasi Line */}
+                  <path d="M 45 102 L 98 90 L 152 74 L 206 56 L 260 38" fill="none" stroke="#0057ff" strokeWidth="2.8" strokeLinecap="round" />
 
-                  {/* Target Dots */}
-                  {[
-                    [45, 110],
-                    [98, 101],
-                    [152, 90],
-                    [206, 79],
-                    [260, 67],
-                  ].map(([cx, cy], idx) => (
-                    <circle key={`t-${idx}`} cx={cx} cy={cy} r="3" fill="#93c5fd" />
+                  {/* Dots */}
+                  {[[45, 106], [98, 98], [152, 87], [206, 76], [260, 65]].map(([cx, cy], i) => (
+                    <circle key={`t-${i}`} cx={cx} cy={cy} r="3" fill="#93c5fd" />
+                  ))}
+                  {[[45, 102], [98, 90], [152, 74], [206, 56], [260, 38]].map(([cx, cy], i) => (
+                    <circle key={`r-${i}`} cx={cx} cy={cy} r="3.2" fill="#0057ff" />
                   ))}
 
-                  {/* Realisasi Dots */}
-                  {[
-                    [45, 106],
-                    [98, 94],
-                    [152, 76],
-                    [206, 58],
-                    [260, 40],
-                  ].map(([cx, cy], idx) => (
-                    <circle key={`r-${idx}`} cx={cx} cy={cy} r="3.2" fill="#0057ff" />
-                  ))}
+                  {/* Endpoint Badges */}
+                  <rect x="236" y="25" width="34" height="15" rx="4" fill="#0057ff" />
+                  <text x="253" y="36" fill="#ffffff" fontSize="8" fontWeight="700" textAnchor="middle">28.5K</text>
 
-                  {/* Endpoint Callout Badges */}
-                  <g className="dx-chart-callouts">
-                    {/* Badge 28.5K */}
-                    <rect x="236" y="27" width="34" height="15" rx="4" fill="#0057ff" />
-                    <text x="253" y="38" fill="#ffffff" fontSize="8" fontWeight="700" textAnchor="middle">
-                      28.5K
-                    </text>
+                  <rect x="236" y="56" width="34" height="15" rx="4" fill="#93c5fd" />
+                  <text x="253" y="67" fill="#0f2942" fontSize="8" fontWeight="700" textAnchor="middle">24.1K</text>
 
-                    {/* Badge 24.1K */}
-                    <rect x="236" y="58" width="34" height="15" rx="4" fill="#93c5fd" />
-                    <text x="253" y="69" fill="#0f2942" fontSize="8" fontWeight="700" textAnchor="middle">
-                      24.1K
-                    </text>
-                  </g>
-
-                  {/* X-Axis Month Labels */}
-                  <g className="dx-chart-x-labels" fill="#64748b" fontSize="8" fontWeight="600" textAnchor="middle">
-                    <text x="45" y="132">Jun</text>
-                    <text x="98" y="132">Jul</text>
-                    <text x="152" y="132">Agu</text>
-                    <text x="206" y="132">Sep</text>
-                    <text x="260" y="132">Okt</text>
+                  {/* X Axis Months */}
+                  <g fill="#64748b" fontSize="8" fontWeight="600" textAnchor="middle">
+                    <text x="45" y="125">Jun</text>
+                    <text x="98" y="125">Jul</text>
+                    <text x="152" y="125">Agu</text>
+                    <text x="206" y="125">Sep</text>
+                    <text x="260" y="125">Okt</text>
                   </g>
                 </svg>
               </div>
             </section>
 
-            {/* Right Card: Realisasi Anggaran */}
-            <section className="dx-card dx-budget-card">
-              <div className="dx-card-header">
-                <div className="dx-card-header-left">
-                  <div className="dx-header-icon-box">
-                    <Wallet size={15} />
+            {/* Card: Realisasi Anggaran */}
+            <section className="dx-panel dx-budget-panel">
+              <div className="dx-panel-head">
+                <div className="dx-panel-title">
+                  <div className="dx-panel-icon">
+                    <Wallet size={16} />
                   </div>
                   <h2>Realisasi Anggaran</h2>
                 </div>
               </div>
 
-              {/* Donut Gauge Chart */}
-              <div className="dx-donut-wrapper">
-                <svg viewBox="0 0 100 100" className="dx-donut-svg">
+              <div className="dx-donut-container">
+                <svg viewBox="0 0 100 100" className="dx-donut-graphic">
                   <defs>
-                    <linearGradient id="budgetGrad" x1="0" y1="0" x2="1" y2="1">
+                    <linearGradient id="budgetArcGrad" x1="0" y1="0" x2="1" y2="1">
                       <stop offset="0%" stopColor="#0052cc" />
                       <stop offset="100%" stopColor="#0077ff" />
                     </linearGradient>
                   </defs>
-                  {/* Background Track Circle */}
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="#e8f1fd" strokeWidth="10" />
                   <circle
                     cx="50"
                     cy="50"
                     r="38"
                     fill="none"
-                    stroke="#e8f1fd"
-                    strokeWidth="9.5"
-                  />
-                  {/* Progress Arc */}
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="38"
-                    fill="none"
-                    stroke="url(#budgetGrad)"
-                    strokeWidth="9.5"
+                    stroke="url(#budgetArcGrad)"
+                    strokeWidth="10"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
                     strokeDashoffset={strokeDashoffset}
                     transform="rotate(-90 50 50)"
                   />
-                  {/* Percentage in Center */}
-                  <text
-                    x="50"
-                    y="56"
-                    textAnchor="middle"
-                    fill="#0f172a"
-                    fontSize="19"
-                    fontWeight="800"
-                    className="dx-donut-text"
-                  >
+                  <text x="50" y="56" textAnchor="middle" fill="#0f172a" fontSize="19" fontWeight="800">
                     {budgetPercent}%
                   </text>
                 </svg>
               </div>
 
-              {/* Financial Figure Details */}
-              <div className="dx-budget-details">
-                <strong className="dx-budget-spent">{formatMoneyCompact(budgetSpent)}</strong>
-                <span className="dx-budget-total">dari {formatMoneyCompact(budgetTotal)}</span>
+              <div className="dx-budget-numbers">
+                <strong className="dx-budget-spent-val">{formatMoneyCompact(budgetSpent)}</strong>
+                <span className="dx-budget-target-val">dari target {formatMoneyCompact(budgetTotal)}</span>
               </div>
 
-              {/* Matching Horizontal Progress Bar */}
-              <div className="dx-budget-track-bar">
-                <div className="dx-budget-fill-bar" style={{ width: `${budgetPercent}%` }} />
+              <div className="dx-progress-pill-track">
+                <div className="dx-progress-pill-fill" style={{ width: `${budgetPercent}%` }} />
               </div>
             </section>
           </div>
 
-          {/* 2-Column Row 2: Program Unggulan & Peta Cakupan Program */}
-          <div className="dx-row-grid">
-            {/* Left Card: Program Unggulan */}
-            <section className="dx-card dx-featured-card">
-              <div className="dx-card-header">
-                <div className="dx-card-header-left">
-                  <div className="dx-header-icon-box">
-                    <span className="dx-header-star-icon">★</span>
+          {/* Section 2: Program Unggulan & Peta Cakupan */}
+          <div className="dx-grid-2col">
+            {/* Card: Program Unggulan (With REAL Interactive Pagination) */}
+            <section className="dx-panel">
+              <div className="dx-panel-head">
+                <div className="dx-panel-title">
+                  <div className="dx-panel-icon">
+                    <span>★</span>
                   </div>
                   <h2>Program Unggulan</h2>
                 </div>
-                <button type="button" className="dx-link-btn" onClick={onOpenStudio}>
-                  Lihat Semua <ChevronRight size={13} />
-                </button>
+                <div className="dx-carousel-controls">
+                  <button
+                    type="button"
+                    className="dx-carousel-arrow"
+                    onClick={() => setCurrentSlide((prev) => (prev > 0 ? prev - 1 : FEATURED_SLIDES.length - 1))}
+                    aria-label="Program sebelumnya"
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="dx-carousel-arrow"
+                    onClick={() => setCurrentSlide((prev) => (prev < FEATURED_SLIDES.length - 1 ? prev + 1 : 0))}
+                    aria-label="Program berikutnya"
+                  >
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
               </div>
 
-              {/* Groceries Banner Card */}
-              <div className="dx-featured-banner">
-                <div className="dx-featured-img-wrap">
-                  <img src="/assets/program-groceries.png" alt="Sembako Murah" className="dx-featured-img" />
+              {/* Active Slide Display */}
+              <div className="dx-featured-slide">
+                <div className="dx-slide-img-box">
+                  <img src={FEATURED_SLIDES[currentSlide].image} alt={FEATURED_SLIDES[currentSlide].title} />
+                  <span className="dx-slide-status-badge">{FEATURED_SLIDES[currentSlide].status}</span>
                 </div>
-                <div className="dx-featured-content">
-                  <strong className="dx-featured-title">Sembako Murah untuk Warga</strong>
-                  <div className="dx-featured-date">
-                    <Calendar size={11} /> Periode: 1 – 30 Nov 2025
+                <div className="dx-slide-content">
+                  <strong className="dx-slide-title">{FEATURED_SLIDES[currentSlide].title}</strong>
+                  <div className="dx-slide-meta">
+                    <Calendar size={12} /> {FEATURED_SLIDES[currentSlide].period}
                   </div>
-                  <button type="button" className="dx-featured-cta" onClick={onOpenStudio}>
+                  <div className="dx-slide-quota">
+                    <Ticket size={12} /> Kuota: {FEATURED_SLIDES[currentSlide].quota}
+                  </div>
+                  <button type="button" className="dx-slide-action" onClick={onOpenStudio}>
                     Kelola Program →
                   </button>
                 </div>
               </div>
 
-              {/* Carousel Pagination Dots */}
-              <div className="dx-carousel-dots" aria-hidden="true">
-                <span className="dx-dot active" />
-                <span className="dx-dot" />
-                <span className="dx-dot" />
+              {/* Interactive Pagination Dots */}
+              <div className="dx-carousel-pagination" role="tablist" aria-label="Halaman program unggulan">
+                {FEATURED_SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    className={`dx-page-dot ${currentSlide === idx ? 'active' : ''}`}
+                    onClick={() => setCurrentSlide(idx)}
+                    aria-label={`Lihat program ${idx + 1}: ${slide.title}`}
+                    role="tab"
+                    aria-selected={currentSlide === idx}
+                  />
+                ))}
               </div>
             </section>
 
-            {/* Right Card: Peta Cakupan Program */}
-            <section className="dx-card dx-map-card">
-              <div className="dx-card-header">
-                <div className="dx-card-header-left">
-                  <div className="dx-header-icon-box">
-                    <MapPin size={15} />
+            {/* Card: Peta Cakupan Program */}
+            <section className="dx-panel">
+              <div className="dx-panel-head">
+                <div className="dx-panel-title">
+                  <div className="dx-panel-icon">
+                    <MapPin size={16} />
                   </div>
                   <h2>Peta Cakupan Program</h2>
                 </div>
+                <span className="dx-map-summary">12 / 13 Area</span>
               </div>
 
-              {/* Vector Regional Polygon Map */}
-              <div className="dx-map-container">
-                <svg viewBox="0 0 190 135" className="dx-map-svg" role="img" aria-label="Peta wilayah cakupan program">
+              <div className="dx-map-viewport">
+                <svg viewBox="0 0 190 135" className="dx-map-svg" role="img" aria-label="Peta poligon wilayah administrasi cakupan bantuan">
                   {polygons.length > 0 ? (
                     polygons.map((poly) => (
                       <path
@@ -646,14 +647,13 @@ export function DonorExecutiveDashboard({
                     </g>
                   )}
                   {/* Pinpoint Indicator */}
-                  <g className="dx-map-marker">
-                    <circle cx="102" cy="72" r="5" fill="#ffffff" />
-                    <circle cx="102" cy="72" r="3.5" fill="#0057ff" />
+                  <g>
+                    <circle cx="102" cy="72" r="6" fill="#ffffff" />
+                    <circle cx="102" cy="72" r="4" fill="#0057ff" />
                   </g>
                 </svg>
 
-                {/* Floating 92% Cakupan Badge */}
-                <div className="dx-coverage-badge">
+                <div className="dx-map-badge-pill">
                   <strong>92%</strong>
                   <span>Cakupan</span>
                 </div>
@@ -661,89 +661,155 @@ export function DonorExecutiveDashboard({
             </section>
           </div>
 
-          {/* 2-Column Row 3: Aktivitas Terbaru & Aksi Cepat */}
-          <div className="dx-row-grid">
-            {/* Left Card: Aktivitas Terbaru */}
-            <section className="dx-card dx-activity-card">
-              <div className="dx-card-header">
-                <div className="dx-card-header-left">
-                  <div className="dx-header-icon-box">
-                    <Clock size={15} />
+          {/* Section 3: Aktivitas Terbaru & Aksi Cepat */}
+          <div className="dx-grid-2col">
+            {/* Card: Aktivitas Terbaru (With Real Filter & Real Pagination) */}
+            <section className="dx-panel">
+              <div className="dx-panel-head">
+                <div className="dx-panel-title">
+                  <div className="dx-panel-icon">
+                    <Clock size={16} />
                   </div>
                   <h2>Aktivitas Terbaru</h2>
                 </div>
-                <button type="button" className="dx-link-btn" onClick={onOpenStudio}>
+                <button
+                  type="button"
+                  className="dx-panel-action"
+                  onClick={() => setActivityFilter('all')}
+                >
                   Lihat Semua <ChevronRight size={13} />
                 </button>
               </div>
 
-              {/* Clean Timeline List */}
-              <div className="dx-activity-list">
-                <article className="dx-activity-row">
-                  <div className="dx-activity-icon-badge blue-badge">
-                    <Megaphone size={14} />
-                  </div>
-                  <div className="dx-activity-text">
-                    <strong>Program Sembako</strong>
-                    <p>250 voucher ditebus</p>
-                  </div>
-                  <span className="dx-activity-time">2 jam lalu</span>
-                </article>
-
-                <article className="dx-activity-row">
-                  <div className="dx-activity-icon-badge blue-badge">
-                    <MessageSquare size={14} />
-                  </div>
-                  <div className="dx-activity-text">
-                    <strong>Aspirasi Warga</strong>
-                    <p>Pengaduan baru diterima</p>
-                  </div>
-                  <span className="dx-activity-time">3 jam lalu</span>
-                </article>
-
-                <article className="dx-activity-row">
-                  <div className="dx-activity-icon-badge blue-badge">
-                    <Store size={14} />
-                  </div>
-                  <div className="dx-activity-text">
-                    <strong>Merchant Warung Makmur</strong>
-                    <p>Pembayaran diproses</p>
-                  </div>
-                  <span className="dx-activity-time">5 jam lalu</span>
-                </article>
+              {/* Filter Tabs */}
+              <div className="dx-filter-bar" role="tablist">
+                <button
+                  type="button"
+                  className={`dx-filter-chip ${activityFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActivityFilter('all');
+                    setActivityPage(1);
+                  }}
+                >
+                  Semua
+                </button>
+                <button
+                  type="button"
+                  className={`dx-filter-chip ${activityFilter === 'voucher' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActivityFilter('voucher');
+                    setActivityPage(1);
+                  }}
+                >
+                  Voucher
+                </button>
+                <button
+                  type="button"
+                  className={`dx-filter-chip ${activityFilter === 'aspirasi' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActivityFilter('aspirasi');
+                    setActivityPage(1);
+                  }}
+                >
+                  Aspirasi
+                </button>
+                <button
+                  type="button"
+                  className={`dx-filter-chip ${activityFilter === 'merchant' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActivityFilter('merchant');
+                    setActivityPage(1);
+                  }}
+                >
+                  Warung
+                </button>
               </div>
+
+              {/* Paginated Activity List */}
+              <div className="dx-activity-feed">
+                {displayedActivities.map((act) => (
+                  <article key={act.id} className="dx-activity-item">
+                    <div className="dx-activity-icon">
+                      {act.type === 'voucher' ? (
+                        <Megaphone size={14} />
+                      ) : act.type === 'aspirasi' ? (
+                        <MessageSquare size={14} />
+                      ) : (
+                        <Store size={14} />
+                      )}
+                    </div>
+                    <div className="dx-activity-info">
+                      <strong>{act.title}</strong>
+                      <p>{act.desc}</p>
+                    </div>
+                    <span className="dx-activity-time">{act.time}</span>
+                  </article>
+                ))}
+              </div>
+
+              {/* Pagination Controls */}
+              {totalActivityPages > 1 && (
+                <div className="dx-pagination-bar">
+                  <button
+                    type="button"
+                    className="dx-pag-btn"
+                    disabled={activityPage === 1}
+                    onClick={() => setActivityPage((p) => Math.max(1, p - 1))}
+                  >
+                    ← Sebelumnya
+                  </button>
+                  <span className="dx-pag-info">
+                    Hal {activityPage} dari {totalActivityPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="dx-pag-btn"
+                    disabled={activityPage === totalActivityPages}
+                    onClick={() => setActivityPage((p) => Math.min(totalActivityPages, p + 1))}
+                  >
+                    Selanjutnya →
+                  </button>
+                </div>
+              )}
             </section>
 
-            {/* Right Card: Aksi Cepat (2x2 Flat Icon Grid) */}
-            <section className="dx-card dx-quick-actions-card">
-              <div className="dx-card-header">
-                <div className="dx-card-header-left">
-                  <div className="dx-header-icon-box">
-                    <Zap size={15} />
+            {/* Card: Aksi Cepat (2x2 Flat Icon Squircle Buttons) */}
+            <section className="dx-panel">
+              <div className="dx-panel-head">
+                <div className="dx-panel-title">
+                  <div className="dx-panel-icon">
+                    <Zap size={16} />
                   </div>
                   <h2>Aksi Cepat</h2>
                 </div>
               </div>
 
-              {/* 2x2 Squircle Buttons Grid */}
-              <div className="dx-quick-actions-grid">
-                <button type="button" className="dx-quick-tile" onClick={onOpenStudio}>
-                  <QrCode size={19} className="dx-quick-tile-icon" />
+              <div className="dx-quick-grid-2x2">
+                <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
+                  <div className="dx-squircle-icon">
+                    <QrCode size={20} />
+                  </div>
                   <span>Kelola Program</span>
                 </button>
 
-                <button type="button" className="dx-quick-tile" onClick={onOpenStudio}>
-                  <BarChart3 size={19} className="dx-quick-tile-icon" />
+                <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
+                  <div className="dx-squircle-icon">
+                    <BarChart3 size={20} />
+                  </div>
                   <span>Lihat Laporan</span>
                 </button>
 
-                <button type="button" className="dx-quick-tile" onClick={onOpenStudio}>
-                  <Ticket size={19} className="dx-quick-tile-icon" />
+                <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
+                  <div className="dx-squircle-icon">
+                    <Ticket size={20} />
+                  </div>
                   <span>Kelola Voucher</span>
                 </button>
 
-                <button type="button" className="dx-quick-tile" onClick={onOpenStudio}>
-                  <Users size={19} className="dx-quick-tile-icon" />
+                <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
+                  <div className="dx-squircle-icon">
+                    <Users size={20} />
+                  </div>
                   <span>Atur Tim</span>
                 </button>
               </div>
@@ -751,11 +817,11 @@ export function DonorExecutiveDashboard({
           </div>
         </main>
 
-        {/* 5-Item Mobile Bottom Navigation with Raised Center (+) Action */}
-        <nav className="dx-bottom-nav" aria-label="Navigasi portal donatur">
+        {/* 5-Item Bottom Navigation Bar */}
+        <nav className="dx-docked-nav" aria-label="Navigasi portal donatur">
           <button
             type="button"
-            className={`dx-nav-item ${activeTab === 'beranda' ? 'active' : ''}`}
+            className={`dx-dock-item ${activeTab === 'beranda' ? 'active' : ''}`}
             onClick={() => setActiveTab('beranda')}
           >
             <Home size={20} fill={activeTab === 'beranda' ? 'currentColor' : 'none'} />
@@ -764,7 +830,7 @@ export function DonorExecutiveDashboard({
 
           <button
             type="button"
-            className={`dx-nav-item ${activeTab === 'program' ? 'active' : ''}`}
+            className={`dx-dock-item ${activeTab === 'program' ? 'active' : ''}`}
             onClick={() => {
               setActiveTab('program');
               onOpenStudio();
@@ -775,10 +841,10 @@ export function DonorExecutiveDashboard({
           </button>
 
           {/* Elevated (+) Center Action Button */}
-          <div className="dx-nav-center-wrapper">
+          <div className="dx-dock-center">
             <button
               type="button"
-              className="dx-floating-plus-btn"
+              className="dx-floating-add-btn"
               onClick={onOpenStudio}
               aria-label="Buat kampanye baru"
             >
@@ -788,7 +854,7 @@ export function DonorExecutiveDashboard({
 
           <button
             type="button"
-            className={`dx-nav-item ${activeTab === 'laporan' ? 'active' : ''}`}
+            className={`dx-dock-item ${activeTab === 'laporan' ? 'active' : ''}`}
             onClick={() => {
               setActiveTab('laporan');
               onOpenStudio();
@@ -800,7 +866,7 @@ export function DonorExecutiveDashboard({
 
           <button
             type="button"
-            className={`dx-nav-item ${activeTab === 'pengaturan' ? 'active' : ''}`}
+            className={`dx-dock-item ${activeTab === 'pengaturan' ? 'active' : ''}`}
             onClick={() => {
               setActiveTab('pengaturan');
               onOpenStudio();

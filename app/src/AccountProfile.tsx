@@ -6,8 +6,9 @@ import {
   ArrowRight, Award, Camera, CheckCircle2, ChevronLeft, ChevronRight,
   ClipboardCheck, FileText, Files, Gift, Image as ImageIcon,
   Lock, LogOut, Mail, MapPin, MessageSquare, Phone, QrCode,
-  ShieldCheck, Trash2, User, UserRound, AlertCircle, Info
+  ShieldCheck, Stethoscope, Trash2, User, UserRound, AlertCircle, Info
 } from 'lucide-react';
+import {buildCrossPortalUrl} from './components/RoleModeSwitcher';
 import './AccountProfile.css';
 
 type Registration = {
@@ -57,6 +58,9 @@ type Props = {
   programs?: Program[];
   statusComponent?: ReactNode;
   qrComponent?: ReactNode;
+  isKader?: boolean;
+  isAdmin?: boolean;
+  currentPortal?: string;
 };
 
 type ActiveView = 'menu' | 'profile' | 'identity' | 'security' | 'status' | 'claims' | 'qr' | 'certificate';
@@ -72,7 +76,10 @@ export function AccountProfile({
   claims = [],
   programs = [],
   statusComponent,
-  qrComponent
+  qrComponent,
+  isKader = false,
+  isAdmin = false,
+  currentPortal = 'warga'
 }: Props) {
   const metadata = session?.user.user_metadata || {};
   const localAvatar = session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null;
@@ -465,6 +472,13 @@ export function AccountProfile({
     }
   };
 
+  const handleSwitchToKader = () => {
+    if (!session) return;
+    const targetMode = currentPortal === 'kader' ? 'warga' : 'kader';
+    const url = buildCrossPortalUrl(targetMode as any, session);
+    window.location.href = url;
+  };
+
   const hasAssigned = registrations.some(r => r.status === 'assigned' && !r.identity_confirmed_at);
 
   return (
@@ -481,26 +495,67 @@ export function AccountProfile({
           ========================================================================= */}
       {view === 'menu' && (
         <div className="account-menu-view">
-          {/* HEADER PROFIL: Clickable Top Card (Satu-satunya klik untuk edit profil!) */}
-          <button
-            type="button"
-            className="account-user-card account-user-card-clickable"
-            onClick={() => { setErrorMessage(''); setView('profile'); }}
-          >
-            <div className="account-avatar-wrap">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="Avatar" className="account-avatar-img" />
-              ) : (
-                <div className="account-avatar-placeholder">{getInitials()}</div>
-              )}
-            </div>
-            <div className="account-user-info">
-              <h2>{displayName || 'Warga DaraBaru'}</h2>
-              <span className="account-user-phone-sub">{phone || 'Atur nomor WhatsApp & profil'}</span>
-              <span className="account-user-badge">Warga Terdaftar</span>
-            </div>
-            <ChevronRight size={18} className="account-row-chevron" />
-          </button>
+          {/* HEADER PROFIL: Clickable Top Card with Integrated Role Switch (Gojek-Style) */}
+          <div className="account-user-card-container">
+            <button
+              type="button"
+              className="account-user-card account-user-card-clickable"
+              onClick={() => { setErrorMessage(''); setView('profile'); }}
+            >
+              <div className="account-avatar-wrap">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Avatar" className="account-avatar-img" />
+                ) : (
+                  <div className="account-avatar-placeholder">{getInitials()}</div>
+                )}
+              </div>
+              <div className="account-user-info">
+                <h2>{displayName || 'Warga DaraBaru'}</h2>
+                <span className="account-user-phone-sub">{phone || 'Atur nomor WhatsApp & profil'}</span>
+                <div className="account-badge-row">
+                  <span className="account-user-badge">
+                    {currentPortal === 'kader' ? 'Kader Aktif' : 'Warga Terdaftar'}
+                  </span>
+                  {isKader && (
+                    <span className="account-role-tag">
+                      <Stethoscope size={11} strokeWidth={2.4}/> 2-Role
+                    </span>
+                  )}
+                </div>
+              </div>
+              <ChevronRight size={18} className="account-row-chevron" />
+            </button>
+
+            {/* Gambar 1 & Gambar 2 Integration: Role Switch Strip (Gojek Driver / Mode Switch) */}
+            {isKader && (
+              <div
+                className="account-kader-switch-row"
+                role="button"
+                tabIndex={0}
+                onClick={handleSwitchToKader}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleSwitchToKader(); }}
+                aria-label={currentPortal === 'kader' ? "Beralih ke Akun Warga" : "Beralih ke Portal Kader Lapangan"}
+              >
+                <div className="kader-switch-row-left">
+                  <div className="kader-switch-icon-box">
+                    <Stethoscope size={17} strokeWidth={2.3} />
+                  </div>
+                  <div className="kader-switch-row-text">
+                    <strong>
+                      {currentPortal === 'kader' ? 'Kembali ke Akun Warga' : 'Beralih ke Mode Kader'}
+                    </strong>
+                    <small>
+                      {currentPortal === 'kader' ? 'Lihat layanan & bantuan warga' : 'Akses tugas verifikasi & Posyandu'}
+                    </small>
+                  </div>
+                </div>
+                <span className="kader-switch-arrow-pill">
+                  <span>{currentPortal === 'kader' ? 'Buka Warga' : 'Buka Kader'}</span>
+                  <ChevronRight size={13} strokeWidth={2.5} />
+                </span>
+              </div>
+            )}
+          </div>
 
           {/* CARD 1: INFORMASI DETAIL (Email & Alamat Domisili KTP) */}
           <div className="account-grouped-card">

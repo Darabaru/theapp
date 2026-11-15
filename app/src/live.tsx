@@ -322,16 +322,6 @@ function GlobalAppHeader({
             <span className="topbar-bell-badge" aria-hidden="true"/>
           </Link>
         )}
-
-        {session && isKader ? (
-          <RoleModeSwitcher
-            session={session}
-            currentPortal={portal}
-            isKader={!!isKader}
-            isAdmin={!!isAdmin}
-            iconOnly={true}
-          />
-        ) : null}
       </div>
     </div>
   );
@@ -878,14 +868,6 @@ function AccountPage({session,refresh,isKader,isAdmin,portal,data}:{session:Sess
   const userRegistrations = session ? data.registrations.filter(x => x.owner_user_id === session.user.id) : [];
 
   return <Page eyebrow="Akun Saya">
-    {isKader ? (
-      <RoleModeSwitcher
-        session={session}
-        currentPortal={portal === 'kader' ? 'kader' : portal === 'staff' ? 'staff' : 'warga'}
-        isKader={!!isKader}
-        isAdmin={!!isAdmin}
-      />
-    ) : null}
     <AccountProfile
       key={session?.user.id}
       session={session}
@@ -902,6 +884,9 @@ function AccountPage({session,refresh,isKader,isAdmin,portal,data}:{session:Sess
       qrComponent={
         <CitizenVerificationCodes items={userRegistrations} refresh={refresh}/>
       }
+      isKader={isKader}
+      isAdmin={isAdmin}
+      currentPortal={portal}
     />
   </Page>;
 }
