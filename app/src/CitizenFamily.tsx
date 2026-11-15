@@ -207,6 +207,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
       if (error) throw error;
       setShowHouseModal(false);
       setMessage('Data Kartu Keluarga dan Rumah berhasil disimpan.');
+      window.dispatchEvent(new Event('identity-updated'));
       await fetchHousehold();
     } catch (err) {
       setMessage(friendlyError(err));

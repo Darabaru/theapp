@@ -512,36 +512,166 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
 }
 
 function TopbarNotifications({tasks, session, portal}:{tasks:Task[]; session:Session; portal:string}) {
-  const dialog=useRef<HTMLDialogElement>(null);
-  const pending=tasks.filter(task=>task.status==='assigned');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const pending = tasks.filter(task => task.status === 'assigned');
   const count = portal === 'kader' ? pending.length : 0;
+
+  const [identityStatus, setIdentityStatus] = useState<{
+    loaded: boolean;
+    nikMissing: boolean;
+    kkMissing: boolean;
+  }>({ loaded: false, nikMissing: false, kkMissing: false });
+
+  const checkIdentity = useCallback(async () => {
+    if (!client || !session) return;
+    try {
+      const { data, error } = await client.rpc('get_my_identity');
+      if (!error && data) {
+        const nik = String(data.nik || '').trim();
+        const kk = String(data.kk_number || '').trim();
+        setIdentityStatus({
+          loaded: true,
+          nikMissing: nik.length !== 16 || !/^\d{16}$/.test(nik),
+          kkMissing: kk.length !== 16 || !/^\d{16}$/.test(kk),
+        });
+      } else {
+        const meta = session.user.user_metadata || {};
+        const nik = String(meta.nik || '').trim();
+        const kk = String(meta.kk_number || '').trim();
+        setIdentityStatus({
+          loaded: true,
+          nikMissing: nik.length !== 16 || !/^\d{16}$/.test(nik),
+          kkMissing: kk.length !== 16 || !/^\d{16}$/.test(kk),
+        });
+      }
+    } catch (_) {
+      // ignore background query errors
+    }
+  }, [session]);
+
+  useEffect(() => {
+    void checkIdentity();
+    const handleUpdate = () => void checkIdentity();
+    window.addEventListener('identity-updated', handleUpdate);
+    window.addEventListener('focus', handleUpdate);
+    return () => {
+      window.removeEventListener('identity-updated', handleUpdate);
+      window.removeEventListener('focus', handleUpdate);
+    };
+  }, [checkIdentity]);
+
+  const hasIncompleteIdentity = identityStatus.loaded && (identityStatus.nikMissing || identityStatus.kkMissing);
+  const showRedDot = hasIncompleteIdentity || count > 0;
 
   return <>
     <button
       type="button"
       className="topbar-icon-btn topbar-notification-btn"
-      aria-label={'Notifikasi' + (count > 0 ? `, ${count} tugas aktif` : '')}
+      aria-label={'Notifikasi' + (showRedDot ? ' (Perhatian: ada pemberitahuan penting)' : '')}
       aria-haspopup="dialog"
-      onClick={()=>dialog.current?.showModal()}
+      onClick={() => {
+        void checkIdentity();
+        dialog.current?.showModal();
+      }}
     >
-      <Bell size={19} strokeWidth={2.2}/>
-      <span className="topbar-bell-badge" aria-hidden="true"/>
+      <Bell size={20} strokeWidth={2}/>
+      {showRedDot && <span className="topbar-bell-badge" aria-hidden="true"/>}
     </button>
     <dialog ref={dialog} className="header-dialog" aria-labelledby="notifications-title">
-      <header><h2 id="notifications-title">Notifikasi</h2><button type="button" aria-label="Tutup notifikasi" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>
+      <header>
+        <h2 id="notifications-title">Notifikasi</h2>
+        <button type="button" aria-label="Tutup notifikasi" onClick={()=>dialog.current?.close()}><X size={20}/></button>
+      </header>
       <div className="header-dialog-body">
-        {portal === 'kader' ? (
-          pending.length===0?<p>Belum ada tugas aktif untuk Anda.</p>:pending.map(task=>
-            <Link key={task.id} to="/verifikasi" onClick={()=>dialog.current?.close()}>
-              <ClipboardCheck size={20}/><span><strong>{task.full_name || 'Kunjungan warga'}</strong><small>{task.due_on ? new Date(task.due_on).toLocaleDateString('id-ID') : 'Jadwal belum ditentukan'} · Buka tugas</small></span><ArrowRight size={16}/>
-            </Link>)
-        ) : (
-          <div style={{padding:'8px 4px'}}>
-            <p style={{fontSize:'0.88rem', color:'#475569', margin:'0 0 10px'}}>
-              Pemberitahuan dan jadwal kegiatan warga aktif.
+        {/* Peringatan Wajib: NIK & KK Belum Lengkap (Tetap tampil sampai selesai) */}
+        {hasIncompleteIdentity && (
+          <div className="notif-urgent-card">
+            <div className="notif-urgent-top">
+              <span className="notif-urgent-badge">WAJIB DILENGKAPI</span>
+              <span className="notif-urgent-pulse" aria-hidden="true"/>
+            </div>
+            <h4>
+              {identityStatus.nikMissing && identityStatus.kkMissing
+                ? 'NIK & Kartu Keluarga Belum Lengkap'
+                : identityStatus.nikMissing
+                ? 'NIK KTP Belum Lengkap'
+                : 'Nomor Kartu Keluarga Belum Diisi'}
+            </h4>
+            <p>
+              {identityStatus.nikMissing && identityStatus.kkMissing
+                ? 'Data NIK 16 digit dan No. KK Anda belum terisi. Wajib dilengkapi agar berhak menerima bantuan sembako dan layanan Posyandu.'
+                : identityStatus.nikMissing
+                ? 'Nomor Induk Kependudukan (16 digit) belum terisi. Lengkapi untuk verifikasi identitas warga Anda.'
+                : 'Nomor Kartu Keluarga (16 digit) belum diisi. Lengkapi untuk pendataan keluarga dan layanan posyandu.'}
             </p>
-            <Link to="/warga/status" onClick={()=>dialog.current?.close()} style={{display:'flex', alignItems:'center', gap:'8px', padding:'10px 12px', background:'#f8fafc', borderRadius:'10px', textDecoration:'none', color:'#0284c7', fontWeight:600, fontSize:'0.85rem'}}>
-              <ShieldCheck size={18}/><span>Pantau status pendaftaran &amp; bantuan</span><ArrowRight size={15} style={{marginLeft:'auto'}}/>
+            <div className="notif-urgent-actions">
+              {identityStatus.nikMissing && (
+                <Link
+                  to="/akun?tab=identity"
+                  className="notif-urgent-btn primary"
+                  onClick={() => dialog.current?.close()}
+                >
+                  <ShieldCheck size={14} /> Isi NIK Sekarang <ArrowRight size={13} />
+                </Link>
+              )}
+              {identityStatus.kkMissing && (
+                <Link
+                  to="/warga/keluarga"
+                  className="notif-urgent-btn secondary"
+                  onClick={() => dialog.current?.close()}
+                >
+                  <Home size={14} /> Isi Kartu Keluarga <ArrowRight size={13} />
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Notifikasi untuk Kader Lapangan */}
+        {portal === 'kader' && (
+          pending.length === 0 ? (
+            <p style={{fontSize:'0.85rem', color:'#64748b', padding:'8px 4px', margin:0}}>
+              Belum ada tugas kunjungan aktif untuk Anda.
+            </p>
+          ) : (
+            pending.map(task => (
+              <Link key={task.id} to="/verifikasi" className="notif-list-item" onClick={() => dialog.current?.close()}>
+                <ClipboardCheck size={20} color="#0052cc" />
+                <div className="notif-list-text">
+                  <strong>{task.full_name || 'Kunjungan warga'}</strong>
+                  <small>{task.due_on ? new Date(task.due_on).toLocaleDateString('id-ID') : 'Jadwal belum ditentukan'} • Buka tugas</small>
+                </div>
+                <ArrowRight size={16} />
+              </Link>
+            ))
+          )
+        )}
+
+        {/* Notifikasi Layanan Warga */}
+        {portal !== 'kader' && (
+          <div className="notif-citizen-feed">
+            <span className="notif-section-title">PEMBERITAHUAN LAINNYA</span>
+            
+            <Link to="/warga/status" className="notif-list-item" onClick={() => dialog.current?.close()}>
+              <div className="notif-item-icon-box">
+                <ShieldCheck size={18} color="#0052cc" />
+              </div>
+              <div className="notif-list-text">
+                <strong>Status Layanan &amp; Verifikasi</strong>
+                <small>Pantau pengajuan profil &amp; jadwal kader Posyandu</small>
+              </div>
+              <ChevronRight size={16} color="#94a3b8" />
+            </Link>
+
+            <Link to="/warga/donasi" className="notif-list-item" onClick={() => dialog.current?.close()}>
+              <div className="notif-item-icon-box donor">
+                <Gift size={18} color="#dc2626" />
+              </div>
+              <div className="notif-list-text">
+                <strong>Bantuan Donatur Aktif</strong>
+                <small>Klaim paket sembako di Posyandu lingkungan Anda</small>
+              </div>
+              <ChevronRight size={16} color="#94a3b8" />
             </Link>
           </div>
         )}

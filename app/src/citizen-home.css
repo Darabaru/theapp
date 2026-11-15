@@ -112,36 +112,191 @@
   gap: 8px;
 }
 
-/* Bell button styled exactly like Gambar 5 */
+/* Bell button styled exactly like user reference image */
 .topbar-icon-btn.topbar-notification-btn,
-.topbar-bell-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+.topbar-bell-btn,
+.citizen-bell-btn {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50% !important;
   background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  display: grid;
-  place-items: center;
+  border: 1.5px solid #e2e8f0 !important;
+  display: grid !important;
+  place-items: center !important;
   color: #0f172a !important;
-  position: relative;
-  text-decoration: none;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-  cursor: pointer;
-  padding: 0;
+  position: relative !important;
+  text-decoration: none !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
 }
 
-/* Red dot badge exactly like Gambar 5 */
+.topbar-icon-btn.topbar-notification-btn:active,
+.topbar-bell-btn:active,
+.citizen-bell-btn:active {
+  transform: scale(0.94) !important;
+}
+
+/* Red dot badge exactly like user reference image */
 .topbar-badge,
 .topbar-bell-badge,
 .topbar-bell-dot {
-  position: absolute;
-  top: 9px;
-  right: 10px;
-  width: 7px;
-  height: 7px;
+  position: absolute !important;
+  top: 7.5px !important;
+  right: 9.5px !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: #ef4444 !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25) !important;
+  pointer-events: none !important;
+}
+
+/* ==========================================================================
+   Notifikasi Dialog: Urgent NIK & KK Alert Card (Tampil Terus Sampai Lengkap)
+   ========================================================================== */
+.notif-urgent-card {
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-radius: 14px;
+  padding: 13px 15px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notif-urgent-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notif-urgent-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #92400e;
+  background: #fef3c7;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #fde68a;
+}
+
+.notif-urgent-pulse {
+  width: 7.5px;
+  height: 7.5px;
   border-radius: 50%;
   background: #ef4444;
-  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+}
+
+.notif-urgent-card h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #78350f;
+  line-height: 1.3;
+}
+
+.notif-urgent-card p {
+  margin: 0;
+  font-size: 11.5px;
+  color: #92400e;
+  line-height: 1.45;
+}
+
+.notif-urgent-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.notif-urgent-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.notif-urgent-btn.primary {
+  background: #0052cc;
+  color: #ffffff;
+}
+
+.notif-urgent-btn.secondary {
+  background: #ffffff;
+  color: #0052cc;
+  border: 1px solid #bfdbfe;
+}
+
+.notif-section-title {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  margin: 12px 4px 6px;
+}
+
+.notif-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 6px;
+  text-decoration: none;
+  color: #0f172a;
+}
+
+.notif-list-item:hover {
+  background: #f1f5f9;
+}
+
+.notif-item-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #eff6ff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.notif-item-icon-box.donor {
+  background: #fef2f2;
+}
+
+.notif-list-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.notif-list-text strong {
+  font-size: 12.5px;
+  font-weight: 750;
+  color: #0f172a;
+}
+
+.notif-list-text small {
+  font-size: 11px;
+  color: #64748b;
 }
 
 /* Bottom Navigation Bar */

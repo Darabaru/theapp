@@ -347,6 +347,7 @@ export function AccountProfile({
       }
 
       await refresh();
+      window.dispatchEvent(new Event('identity-updated'));
       setToast('Data kependudukan berhasil disimpan!');
       setTimeout(() => setToast(''), 3500);
       setView('menu');
