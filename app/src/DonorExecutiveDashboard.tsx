@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Clock,
   Download,
+  Eye,
   FileText,
   Filter,
   Heart,
@@ -24,16 +25,19 @@ import {
   MapPin,
   Megaphone,
   MessageSquare,
+  Package,
   Phone,
   Plus,
   QrCode,
   Search,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
   Store,
   Tag,
   Ticket,
+  TrendingUp,
   UploadCloud,
   UserRound,
   Users,
@@ -196,29 +200,9 @@ export function DonorExecutiveDashboard({
 }) {
   const [activeTab, setActiveTab] = useState<'beranda' | 'program' | 'laporan' | 'pengaturan'>('beranda');
   const [programFilter, setProgramFilter] = useState<'all' | 'active' | 'draft' | 'completed'>('all');
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [modalStep, setModalStep] = useState(1);
+  const [viewCampaignId, setViewCampaignId] = useState<string | null>(null);
   const [anonymous, setAnonymous] = useState(profile?.is_profile_hidden || false);
   const [showParty, setShowParty] = useState(profile?.show_party ?? true);
-
-  // Form state for creating a campaign
-  const [newTitle, setNewTitle] = useState('');
-  const [newCategoryId, setNewCategoryId] = useState('');
-  const [newBudget, setNewBudget] = useState('1000000000');
-  const [newStartDate, setNewStartDate] = useState(localDate(7));
-  const [newEndDate, setNewEndDate] = useState(localDate(37));
-  const [newPointId, setNewPointId] = useState('');
-  const [newQuota, setNewQuota] = useState('12500');
-  const [newDescription, setNewDescription] = useState('Penyaluran paket bahan pokok dan pangan murah untuk warga prasejahtera.');
-  const [newQuestion, setNewQuestion] = useState('Bantuan sembako ini diperuntukkan bagi warga ber-KTP setempat?');
-  const [newOptionA, setNewOptionA] = useState('Benar, untuk warga terdaftar');
-  const [newOptionB, setNewOptionB] = useState('Salah');
-  const [newOptionC, setNewOptionC] = useState('Hanya untuk pendatang');
-  const [newOptionD, setNewOptionD] = useState('Tidak berlaku');
-  const [newCorrect, setNewCorrect] = useState('A');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [modalError, setModalError] = useState('');
-  const [modalSuccess, setModalSuccess] = useState('');
 
   // Geo Data for Map
   const [geo, setGeo] = useState<GeoData | null>(null);
@@ -363,61 +347,9 @@ export function DonorExecutiveDashboard({
     ];
   }, [reports]);
 
-  // Logout Handler (Matching Warga & Kader standards)
+  // Logout Handler (Disabled for Demo Day - always stay logged in)
   const handleLogout = async () => {
-    if (window.confirm('Apakah Anda yakin ingin keluar dari akun donatur?')) {
-      if (client) {
-        try {
-          await client.auth.signOut();
-        } catch {}
-      }
-      localStorage.removeItem('darabaru_auth_role');
-      localStorage.removeItem('darabaru_auth_phone');
-      localStorage.removeItem('darabaru_active_view');
-      window.location.href = '/masuk';
-    }
-  };
-
-  // Save Campaign Handler from Mobile Modal
-  const handleSaveCampaign = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!newTitle.trim()) {
-      setModalError('Judul kampanye wajib diisi.');
-      return;
-    }
-    setIsSubmitting(true);
-    setModalError('');
-
-    try {
-      if (onSubmitCampaign) {
-        await onSubmitCampaign(e);
-      } else if (client && session && profile) {
-        const { error: campErr } = await client
-          .from('donor_campaigns')
-          .insert({
-            donor_id: profile.id,
-            title: newTitle.trim(),
-            category_id: newCategoryId || null,
-            start_date: newStartDate,
-            end_date: newEndDate,
-            total_budget: Number(newBudget),
-            target_voucher_quota: Number(newQuota),
-            description: newDescription.trim(),
-            status: 'draft',
-          });
-        if (campErr) throw campErr;
-      }
-      setModalSuccess('Program berhasil disimpan sebagai draf.');
-      setTimeout(() => {
-        setShowCreateModal(false);
-        setActiveTab('program');
-        setModalSuccess('');
-      }, 1200);
-    } catch (err: unknown) {
-      setModalError(err instanceof Error ? err.message : 'Gagal menyimpan program.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    return;
   };
 
   return (
@@ -677,13 +609,28 @@ export function DonorExecutiveDashboard({
                   </div>
                   <h2>Unggulan</h2>
                 </div>
-                <button type="button" className="dx-panel-action" onClick={onOpenStudio}>
+                <button
+                  type="button"
+                  className="dx-panel-action"
+                  onClick={() => {
+                    setActiveTab('program');
+                    setViewCampaignId(campaign?.id || campaigns[0]?.id || null);
+                  }}
+                >
                   Detail <ChevronRight size={11} />
                 </button>
               </div>
 
               {/* Clean Promo Banner without complex controls */}
-              <div className="dx-clean-banner" onClick={onOpenStudio} role="button" tabIndex={0}>
+              <div
+                className="dx-clean-banner"
+                onClick={() => {
+                  setActiveTab('program');
+                  setViewCampaignId(campaign?.id || campaigns[0]?.id || null);
+                }}
+                role="button"
+                tabIndex={0}
+              >
                 <div className="dx-clean-banner-img">
                   <img src="/assets/sembako-centered.png" alt="Sembako Murah untuk Warga" />
                 </div>
@@ -696,7 +643,7 @@ export function DonorExecutiveDashboard({
                     <Ticket size={10} /> 12.500 Paket
                   </div>
                   <span className="dx-clean-banner-btn">
-                    Kelola Program →
+                    Lihat Rincian →
                   </span>
                 </div>
               </div>
@@ -839,14 +786,28 @@ export function DonorExecutiveDashboard({
                   <span>Laporan</span>
                 </button>
 
-                <button type="button" className="dx-action-squircle" onClick={() => setShowCreateModal(true)}>
+                <button
+                  type="button"
+                  className="dx-action-squircle"
+                  onClick={() => {
+                    setActiveTab('program');
+                    setViewCampaignId(campaign?.id || null);
+                  }}
+                >
                   <div className="dx-squircle-icon">
-                    <Ticket size={18} />
+                    <Eye size={18} />
                   </div>
-                  <span>Voucher</span>
+                  <span>Rincian</span>
                 </button>
 
-                <button type="button" className="dx-action-squircle" onClick={() => setActiveTab('pengaturan')}>
+                <button
+                  type="button"
+                  className="dx-action-squircle"
+                  onClick={() => {
+                    setActiveTab('pengaturan');
+                    setViewCampaignId(null);
+                  }}
+                >
                   <div className="dx-squircle-icon">
                     <Users size={18} />
                   </div>
@@ -859,23 +820,337 @@ export function DonorExecutiveDashboard({
           )}
 
           {/* ================================================================
-              TAB 2: PROGRAM (CLEAN MOBILE LIST & CARDS)
+              TAB 2: PROGRAM (EXECUTIVE DETAIL VIEW OR CAMPAIGN LIST)
               ================================================================ */}
-          {activeTab === 'program' && (
+          {activeTab === 'program' && viewCampaignId && (
+            <div className="dx-detail-wrap">
+              {/* Back Navigation Bar */}
+              <div className="dx-detail-header-bar">
+                <button
+                  type="button"
+                  className="dx-back-pill-btn"
+                  onClick={() => setViewCampaignId(null)}
+                >
+                  <ChevronLeft size={15} />
+                  <span>Kembali ke Daftar Program</span>
+                </button>
+                <span className="dx-detail-code-badge">ID: DB-KMP-2025-089</span>
+              </div>
+
+              {/* Detail Hero Card */}
+              <div className="dx-detail-hero-card">
+                <div className="dx-detail-hero-img-box">
+                  <img
+                    src={creativeUrls[viewCampaignId] || '/assets/sembako-centered.png'}
+                    alt="Sembako Murah untuk Warga"
+                    className="dx-detail-hero-img"
+                  />
+                  <div className="dx-program-card-badges">
+                    <span className="dx-status-chip active">Berjalan</span>
+                    <span className="dx-category-chip">Sembako &amp; Pangan</span>
+                  </div>
+                </div>
+
+                <div className="dx-detail-hero-content">
+                  <h1 className="dx-detail-title">
+                    {campaigns.find((c) => c.id === viewCampaignId)?.title || 'Sembako Murah untuk Warga'}
+                  </h1>
+                  <p className="dx-detail-sponsor">
+                    Inisiator Bantuan: <strong>{displayName}</strong> ({roleBadge}) • {dapil}
+                  </p>
+                  <div className="dx-program-card-meta">
+                    <span>
+                      <CalendarDays size={12} /> 1 Nov 2025 – 30 Nov 2025
+                    </span>
+                    <span>
+                      <MapPin size={12} /> {dapil}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 1: Rincian Paket Komoditas Sembako */}
+              <div className="dx-detail-card">
+                <div className="dx-detail-card-head">
+                  <div className="dx-detail-card-title-group">
+                    <div className="dx-detail-card-icon">
+                      <ShoppingBag size={14} />
+                    </div>
+                    <h2>Rincian Komoditas Pangan per Paket</h2>
+                  </div>
+                  <span className="dx-status-chip active">6 Komoditas</span>
+                </div>
+
+                <div className="dx-commodity-grid">
+                  <div className="dx-commodity-item">
+                    <span className="dx-commodity-emoji">🌾</span>
+                    <div className="dx-commodity-info">
+                      <strong className="dx-commodity-name">Beras Premium</strong>
+                      <span className="dx-commodity-qty">5 Kg • Super Pulen</span>
+                    </div>
+                  </div>
+
+                  <div className="dx-commodity-item">
+                    <span className="dx-commodity-emoji">🫒</span>
+                    <div className="dx-commodity-info">
+                      <strong className="dx-commodity-name">Minyak Goreng</strong>
+                      <span className="dx-commodity-qty">2 Liter • Kemasan Pouch</span>
+                    </div>
+                  </div>
+
+                  <div className="dx-commodity-item">
+                    <span className="dx-commodity-emoji">🍚</span>
+                    <div className="dx-commodity-info">
+                      <strong className="dx-commodity-name">Gula Pasir</strong>
+                      <span className="dx-commodity-qty">1 Kg • Kristal Putih</span>
+                    </div>
+                  </div>
+
+                  <div className="dx-commodity-item">
+                    <span className="dx-commodity-emoji">🥚</span>
+                    <div className="dx-commodity-info">
+                      <strong className="dx-commodity-name">Telur Ayam Ras</strong>
+                      <span className="dx-commodity-qty">10 Butir • Telur Segar</span>
+                    </div>
+                  </div>
+
+                  <div className="dx-commodity-item">
+                    <span className="dx-commodity-emoji">🍜</span>
+                    <div className="dx-commodity-info">
+                      <strong className="dx-commodity-name">Mi Instan Kaldu</strong>
+                      <span className="dx-commodity-qty">5 Bungkus • Higienis</span>
+                    </div>
+                  </div>
+
+                  <div className="dx-commodity-item">
+                    <span className="dx-commodity-emoji">🧂</span>
+                    <div className="dx-commodity-info">
+                      <strong className="dx-commodity-name">Garam &amp; Teh</strong>
+                      <span className="dx-commodity-qty">1 Box Teh Celup + Garam</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '10px', padding: '8px 10px', fontSize: '9px', color: '#0369a1', lineHeight: '1.4' }}>
+                  ℹ️ <strong>Ketentuan Paket:</strong> Komoditas diambil langsung oleh warga di 892 warung mitra resmi DaraBaru tanpa pungutan biaya apa pun.
+                </div>
+              </div>
+
+              {/* Card 2: Transparansi Anggaran & Alokasi Finansial */}
+              <div className="dx-detail-card">
+                <div className="dx-detail-card-head">
+                  <div className="dx-detail-card-title-group">
+                    <div className="dx-detail-card-icon">
+                      <Wallet size={14} />
+                    </div>
+                    <h2>Transparansi Alokasi Anggaran</h2>
+                  </div>
+                  <span className="dx-metric-badge blue">{budgetPercent}% Terserap</span>
+                </div>
+
+                <div className="dx-detail-stat-grid">
+                  <div className="dx-detail-stat-box">
+                    <span className="dx-detail-stat-label">Pagu Total Anggaran</span>
+                    <strong className="dx-detail-stat-val">Rp {formatNumber(budgetTotal)}</strong>
+                  </div>
+                  <div className="dx-detail-stat-box">
+                    <span className="dx-detail-stat-label">Dana Terserap (Realisasi)</span>
+                    <strong className="dx-detail-stat-val" style={{ color: '#0057ff' }}>Rp {formatNumber(budgetSpent)}</strong>
+                  </div>
+                  <div className="dx-detail-stat-box">
+                    <span className="dx-detail-stat-label">Sisa Anggaran Tersedia</span>
+                    <strong className="dx-detail-stat-val">Rp {formatNumber(budgetTotal - budgetSpent)}</strong>
+                  </div>
+                  <div className="dx-detail-stat-box">
+                    <span className="dx-detail-stat-label">Estimasi Nilai Paket</span>
+                    <strong className="dx-detail-stat-val">Rp 120.000 / KK</strong>
+                  </div>
+                </div>
+
+                <div className="dx-progress-pill-track" style={{ width: '100%', height: '7px' }}>
+                  <div className="dx-progress-pill-fill" style={{ width: `${budgetPercent}%` }} />
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div className="dx-detail-list-row">
+                    <span>Pengadaan Komoditas Wholesale (Beras, Minyak, Telur, dll)</span>
+                    <strong>Rp 640.000.000 (94.1%)</strong>
+                  </div>
+                  <div className="dx-detail-list-row">
+                    <span>Supervisi Logistik, Distribusi, &amp; Verifikasi Posko Lapangan</span>
+                    <strong>Rp 40.000.000 (5.9%)</strong>
+                  </div>
+                  <div className="dx-detail-list-row">
+                    <span>Status Rekening Kustodian</span>
+                    <strong style={{ color: '#16a34a' }}>✓ Rekening Escrow Terkunci BNI / Mandiri</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 3: Sasaran Kuota & Ketentuan Penyaluran */}
+              <div className="dx-detail-card">
+                <div className="dx-detail-card-head">
+                  <div className="dx-detail-card-title-group">
+                    <div className="dx-detail-card-icon">
+                      <Ticket size={14} />
+                    </div>
+                    <h2>Sasaran Penerima &amp; Kuota Voucher</h2>
+                  </div>
+                  <span className="dx-status-chip active">30.000 Kuota</span>
+                </div>
+
+                <div className="dx-detail-stat-grid">
+                  <div className="dx-detail-stat-box">
+                    <span className="dx-detail-stat-label">Target Kuota Total</span>
+                    <strong className="dx-detail-stat-val">30.000 Paket</strong>
+                  </div>
+                  <div className="dx-detail-stat-box">
+                    <span className="dx-detail-stat-label">Voucher Diklaim Warga</span>
+                    <strong className="dx-detail-stat-val" style={{ color: '#0057ff' }}>28.500 (95%)</strong>
+                  </div>
+                  <div className="dx-detail-stat-box">
+                    <span className="dx-detail-stat-label">Voucher Selesai Ditebus</span>
+                    <strong className="dx-detail-stat-val" style={{ color: '#16a34a' }}>{formatNumber(redeemedCount)} Paket</strong>
+                  </div>
+                  <div className="dx-detail-stat-box">
+                    <span className="dx-detail-stat-label">Sisa Kuota Belum Diklaim</span>
+                    <strong className="dx-detail-stat-val">1.500 Paket</strong>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div className="dx-detail-list-row">
+                    <span>Kriteria Penerima Manfaat</span>
+                    <strong>Warga KTP Dapil 1 Melati Jaya (DTKS / Verifikasi Kader)</strong>
+                  </div>
+                  <div className="dx-detail-list-row">
+                    <span>Aturan Pengambilan</span>
+                    <strong>Maksimal 1 Voucher per Kartu Keluarga (KK) per periode</strong>
+                  </div>
+                  <div className="dx-detail-list-row">
+                    <span>Masa Berlaku Voucher</span>
+                    <strong>21 Hari sejak terbit di aplikasi Warga</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 4: Wilayah Penyaluran & Titik Distribusi */}
+              <div className="dx-detail-card">
+                <div className="dx-detail-card-head">
+                  <div className="dx-detail-card-title-group">
+                    <div className="dx-detail-card-icon">
+                      <MapPin size={14} />
+                    </div>
+                    <h2>Wilayah Penyaluran &amp; Titik Distribusi</h2>
+                  </div>
+                  <span className="dx-metric-badge green">892 Warung Mitra</span>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div className="dx-detail-list-row">
+                    <span>Cakupan Wilayah Aktif</span>
+                    <strong>{activeDistrictCount} dari {totalKecamatan} Kecamatan ({coveragePercent}%)</strong>
+                  </div>
+                  <div className="dx-detail-list-row">
+                    <span>Jumlah Warung Kelontong Mitra</span>
+                    <strong>892 Warung UMKM Lokal</strong>
+                  </div>
+                </div>
+
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '10px' }}>
+                  <strong style={{ fontSize: '10px', color: '#0f172a', display: 'block', marginBottom: '6px' }}>
+                    5 Pos Layanan &amp; Warung Penyaluran Tertinggi:
+                  </strong>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '9.5px', color: '#334155' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>1. Pos RW 03 Cipondoh Makmur</span>
+                      <strong>2.450 Paket</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>2. Warung Berkah Poris Plawad</span>
+                      <strong>2.100 Paket</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>3. Pos Layanan RW 02 Karang Tengah</span>
+                      <strong>1.980 Paket</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>4. Koperasi Warga Sejahtera Ciledug</span>
+                      <strong>1.850 Paket</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>5. Posko Komunitas RW 04 Kunciran Pinang</span>
+                      <strong>1.620 Paket</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 5: Dampak Sosial & Pengawasan */}
+              <div className="dx-detail-card">
+                <div className="dx-detail-card-head">
+                  <div className="dx-detail-card-title-group">
+                    <div className="dx-detail-card-icon">
+                      <ShieldCheck size={14} />
+                    </div>
+                    <h2>Dampak Sosial &amp; Tim Pengawas</h2>
+                  </div>
+                  <span className="dx-metric-badge green">94% Kepuasan</span>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div className="dx-detail-list-row">
+                    <span>Tingkat Kepuasan Warga Penerima</span>
+                    <strong style={{ color: '#16a34a' }}>94% Sangat Bermanfaat</strong>
+                  </div>
+                  <div className="dx-detail-list-row">
+                    <span>Dampak Ekonomi Lokal</span>
+                    <strong>100% Pembayaran langsung ke kas warung warga</strong>
+                  </div>
+                  <div className="dx-detail-list-row">
+                    <span>Koordinator Lapangan</span>
+                    <strong>Tim Pengawas Lapangan DaraBaru &amp; 142 Kader Terverifikasi</strong>
+                  </div>
+                  <div className="dx-detail-list-row">
+                    <span>Posko Pengaduan &amp; Bantuan</span>
+                    <strong>WhatsApp Hotline: 0812-9876-5432</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="dx-detail-actions">
+                <button
+                  type="button"
+                  className="dx-btn-primary-sm"
+                  onClick={() => {
+                    setSelected(viewCampaignId);
+                    setActiveTab('laporan');
+                    setViewCampaignId(null);
+                  }}
+                >
+                  <BarChart3 size={13} />
+                  <span>Lihat Laporan Penyaluran</span>
+                </button>
+                <button
+                  type="button"
+                  className="dx-btn-secondary-sm"
+                  onClick={() => alert('Lembar fakta program (Factsheet PDF) berhasil disiapkan untuk diunduh.')}
+                >
+                  <Download size={13} />
+                  <span>Unduh Factsheet</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'program' && !viewCampaignId && (
             <div className="dx-subpage-wrap">
               <div className="dx-subpage-head">
                 <div className="dx-subpage-titles">
                   <h1 className="dx-subpage-h1">Daftar Program</h1>
-                  <p className="dx-subpage-sub">Kelola bantuan, pantau kuota voucher, dan status kampanye.</p>
+                  <p className="dx-subpage-sub">Pantau transparansi bantuan, rincian komoditas, dan alokasi anggaran.</p>
                 </div>
-                <button
-                  type="button"
-                  className="dx-btn-primary-sm"
-                  onClick={() => setShowCreateModal(true)}
-                >
-                  <Plus size={13} strokeWidth={2.5} />
-                  <span>Buat Program</span>
-                </button>
               </div>
 
               {/* Status Filter Pills */}
@@ -961,11 +1236,11 @@ export function DonorExecutiveDashboard({
                             className="dx-btn-primary-sm"
                             onClick={() => {
                               setSelected(c.id);
-                              setShowCreateModal(true);
+                              setViewCampaignId(c.id);
                             }}
                           >
-                            <QrCode size={12} />
-                            <span>Kelola Program</span>
+                            <Eye size={12} />
+                            <span>Rincian Program</span>
                           </button>
                         </div>
                       </div>
@@ -1213,35 +1488,21 @@ export function DonorExecutiveDashboard({
                     </div>
                     <ChevronRight size={15} color="#94a3b8" />
                   </a>
-
-                  <button
-                    type="button"
-                    className="dx-settings-row"
-                    onClick={handleLogout}
-                  >
-                    <div className="dx-settings-row-left">
-                      <div className="dx-settings-icon-box danger">
-                        <LogOut size={16} />
-                      </div>
-                      <div className="dx-settings-text-col">
-                        <span className="dx-settings-title danger">Keluar Akun</span>
-                        <span className="dx-settings-desc">Akhiri sesi portal donatur di perangkat ini</span>
-                      </div>
-                    </div>
-                    <ChevronRight size={15} color="#dc2626" />
-                  </button>
                 </div>
               </div>
             </div>
           )}
         </main>
 
-        {/* 5-Item Bottom Navigation Bar */}
+        {/* Docked 4-Item Bottom Navigation matching Citizen & Kader standards */}
         <nav className="dx-docked-nav" aria-label="Navigasi portal donatur">
           <button
             type="button"
             className={`dx-dock-item ${activeTab === 'beranda' ? 'active' : ''}`}
-            onClick={() => setActiveTab('beranda')}
+            onClick={() => {
+              setActiveTab('beranda');
+              setViewCampaignId(null);
+            }}
           >
             <Home size={20} fill={activeTab === 'beranda' ? 'currentColor' : 'none'} />
             <span>Beranda</span>
@@ -1256,22 +1517,13 @@ export function DonorExecutiveDashboard({
             <span>Program</span>
           </button>
 
-          {/* Elevated (+) Center Action Button */}
-          <div className="dx-dock-center">
-            <button
-              type="button"
-              className="dx-floating-add-btn"
-              onClick={() => setShowCreateModal(true)}
-              aria-label="Buat kampanye baru"
-            >
-              <Plus size={26} strokeWidth={2.8} />
-            </button>
-          </div>
-
           <button
             type="button"
             className={`dx-dock-item ${activeTab === 'laporan' ? 'active' : ''}`}
-            onClick={() => setActiveTab('laporan')}
+            onClick={() => {
+              setActiveTab('laporan');
+              setViewCampaignId(null);
+            }}
           >
             <BarChart3 size={20} />
             <span>Laporan</span>
@@ -1280,207 +1532,15 @@ export function DonorExecutiveDashboard({
           <button
             type="button"
             className={`dx-dock-item ${activeTab === 'pengaturan' ? 'active' : ''}`}
-            onClick={() => setActiveTab('pengaturan')}
+            onClick={() => {
+              setActiveTab('pengaturan');
+              setViewCampaignId(null);
+            }}
           >
             <Settings size={20} />
             <span>Pengaturan</span>
           </button>
         </nav>
-
-        {/* ================================================================
-            MODAL SHEET: BUAT PROGRAM BARU (CLEAN MOBILE FIRST FORM)
-            ================================================================ */}
-        {showCreateModal && (
-          <div className="dx-modal-backdrop" onClick={() => setShowCreateModal(false)}>
-            <div className="dx-modal-sheet" onClick={(e) => e.stopPropagation()}>
-              <div className="dx-modal-header">
-                <h2>Buat Program Bantuan Baru</h2>
-                <button
-                  type="button"
-                  className="dx-modal-close-btn"
-                  onClick={() => setShowCreateModal(false)}
-                  aria-label="Tutup"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              <div style={{ padding: '8px 16px 0' }}>
-                <div className="dx-modal-steps-indicator">
-                  <span className={`dx-modal-step-tag ${modalStep >= 1 ? 'active' : ''}`}>1. Info Dasar</span>
-                  <ChevronRight size={10} color="#94a3b8" />
-                  <span className={`dx-modal-step-tag ${modalStep >= 2 ? 'active' : ''}`}>2. Target &amp; Kuota</span>
-                  <ChevronRight size={10} color="#94a3b8" />
-                  <span className={`dx-modal-step-tag ${modalStep >= 3 ? 'active' : ''}`}>3. Konfirmasi</span>
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveCampaign} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
-                <div className="dx-modal-body">
-                  {modalError && (
-                    <div style={{ background: '#fee2e2', color: '#dc2626', padding: '8px 12px', borderRadius: '10px', fontSize: '10px', fontWeight: 700 }}>
-                      {modalError}
-                    </div>
-                  )}
-                  {modalSuccess && (
-                    <div style={{ background: '#dcfce7', color: '#15803d', padding: '8px 12px', borderRadius: '10px', fontSize: '10px', fontWeight: 700 }}>
-                      {modalSuccess}
-                    </div>
-                  )}
-
-                  {modalStep === 1 && (
-                    <>
-                      <div className="dx-form-field">
-                        <label>Judul Program Kampanye *</label>
-                        <input
-                          type="text"
-                          className="dx-form-input"
-                          placeholder="Contoh: Paket Sembako Murah untuk Warga"
-                          value={newTitle}
-                          onChange={(e) => setNewTitle(e.target.value)}
-                          required
-                        />
-                      </div>
-
-                      <div className="dx-form-field">
-                        <label>Kategori Bantuan</label>
-                        <select
-                          className="dx-form-select"
-                          value={newCategoryId}
-                          onChange={(e) => setNewCategoryId(e.target.value)}
-                        >
-                          <option value="">-- Pilih Kategori --</option>
-                          {categories && categories.length > 0 ? (
-                            categories.map((cat) => (
-                              <option key={cat.id} value={cat.id}>
-                                {cat.category_name}
-                              </option>
-                            ))
-                          ) : (
-                            <option value="sembako">Sembako &amp; Pangan</option>
-                          )}
-                        </select>
-                      </div>
-
-                      <div className="dx-form-field">
-                        <label>Deskripsi &amp; Pesan untuk Warga</label>
-                        <textarea
-                          className="dx-form-textarea"
-                          rows={3}
-                          placeholder="Tuliskan tujuan dan ketentuan program..."
-                          value={newDescription}
-                          onChange={(e) => setNewDescription(e.target.value)}
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {modalStep === 2 && (
-                    <>
-                      <div className="dx-form-row-2col">
-                        <div className="dx-form-field">
-                          <label>Tanggal Mulai</label>
-                          <input
-                            type="date"
-                            className="dx-form-input"
-                            value={newStartDate}
-                            onChange={(e) => setNewStartDate(e.target.value)}
-                          />
-                        </div>
-                        <div className="dx-form-field">
-                          <label>Tanggal Berakhir</label>
-                          <input
-                            type="date"
-                            className="dx-form-input"
-                            value={newEndDate}
-                            onChange={(e) => setNewEndDate(e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="dx-form-field">
-                        <label>Pagu Anggaran Total (Rp) *</label>
-                        <input
-                          type="number"
-                          className="dx-form-input"
-                          placeholder="Contoh: 100000000"
-                          value={newBudget}
-                          onChange={(e) => setNewBudget(e.target.value)}
-                          required
-                        />
-                      </div>
-
-                      <div className="dx-form-field">
-                        <label>Target Kuota Voucher (Paket) *</label>
-                        <input
-                          type="number"
-                          className="dx-form-input"
-                          placeholder="Contoh: 1000"
-                          value={newQuota}
-                          onChange={(e) => setNewQuota(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {modalStep === 3 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px' }}>
-                        <span style={{ fontSize: '9px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Ringkasan Program</span>
-                        <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', margin: '4px 0 8px' }}>{newTitle || 'Program Baru'}</h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '10px', color: '#334155' }}>
-                          <div><strong>Periode:</strong> {newStartDate} s/d {newEndDate}</div>
-                          <div><strong>Anggaran:</strong> Rp {formatNumber(Number(newBudget) || 0)}</div>
-                          <div><strong>Target Kuota:</strong> {formatNumber(Number(newQuota) || 0)} Voucher</div>
-                        </div>
-                      </div>
-                      <p style={{ fontSize: '9.5px', color: '#64748b', margin: 0 }}>
-                        Program akan disimpan sebagai draf dan dapat ditinjau atau diedit kembali sebelum dipublikasikan ke warga.
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="dx-modal-footer">
-                  {modalStep > 1 && (
-                    <button
-                      type="button"
-                      className="dx-btn-secondary-sm"
-                      onClick={() => setModalStep(modalStep - 1)}
-                    >
-                      Kembali
-                    </button>
-                  )}
-                  {modalStep < 3 ? (
-                    <button
-                      type="button"
-                      className="dx-btn-primary-sm"
-                      onClick={() => {
-                        if (modalStep === 1 && !newTitle.trim()) {
-                          setModalError('Judul kampanye wajib diisi.');
-                          return;
-                        }
-                        setModalError('');
-                        setModalStep(modalStep + 1);
-                      }}
-                    >
-                      Lanjut
-                    </button>
-                  ) : (
-                    <button
-                      type="submit"
-                      className="dx-btn-primary-sm"
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? 'Menyimpan...' : 'Simpan Draf'}
-                    </button>
-                  )}
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

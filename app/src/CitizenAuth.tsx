@@ -66,6 +66,7 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
       } else {
         const {error} = await client.auth.signInWithPassword({email: email.trim(), password});
         if (error) throw error;
+        window.location.href = isDonatur ? '/' : isKader ? (returnToForm ? requestedForm : '/') : (searchParams.get('lanjut') === '/warga/qr' ? '/warga/qr' : '/warga');
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : '';
