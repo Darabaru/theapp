@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
+  Bell,
   Calendar,
   CalendarDays,
   ChevronDown,
@@ -229,6 +230,27 @@ export function DonorExecutiveDashboard({
   const motto = profile?.bio_summary || 'Bersama Membangun Kota Melati Jaya yang Lebih Baik';
   const avatarSrc = profile?.avatar_url || '/assets/dewan-profile-example.png';
 
+  // Grounded Area Coverage based on actual distribution points and reports
+  const coveredDistricts = useMemo(() => {
+    const list = new Set<string>();
+    _points.forEach((p) => {
+      if (p.kecamatan) list.add(p.kecamatan.toLowerCase().trim());
+      if (p.kelurahan) list.add(p.kelurahan.toLowerCase().trim());
+    });
+    reports.forEach((r) => {
+      if (r.kelurahan) list.add(r.kelurahan.toLowerCase().trim());
+      if (r.distribution_point_name) list.add(r.distribution_point_name.toLowerCase().trim());
+    });
+    return list;
+  }, [_points, reports]);
+
+  const totalKecamatan = 13;
+  // If live transactions exist, reflect actual count; otherwise showcase reference
+  const activeDistrictCount = hasLiveTransactions || _points.length > 1
+    ? Math.min(totalKecamatan, Math.max(1, coveredDistricts.size))
+    : 12;
+  const coveragePercent = Math.round((activeDistrictCount / totalKecamatan) * 100);
+
   // Map Polygon calculations
   const polygons = useMemo(() => {
     if (!geo || !geo.features) return [];
@@ -243,8 +265,8 @@ export function DonorExecutiveDashboard({
     const minY = Math.min(...lat);
     const maxY = Math.max(...lat);
     const project = (p: number[]) => [
-      ((p[0] - minX) / (maxX - minX)) * 170 + 10,
-      ((maxY - p[1]) / (maxY - minY)) * 120 + 8,
+      ((p[0] - minX) / (maxX - minX)) * 165 + 12,
+      ((maxY - p[1]) / (maxY - minY)) * 108 + 6,
     ];
 
     return geo.features.map((feature, i) => {
@@ -256,14 +278,19 @@ export function DonorExecutiveDashboard({
         featureRings
           .map((ring) => ring.map((pt, idx) => `${idx ? 'L' : 'M'}${project(pt).map((v) => v.toFixed(1)).join(' ')}`).join(' ') + ' Z')
           .join(' ');
-      const isCentral = i === 4 || i === 5 || i === 7;
+      
+      const featureName = feature.properties.name?.toLowerCase().trim() || '';
+      const isFeatureActive = hasLiveTransactions || _points.length > 1
+        ? coveredDistricts.has(featureName)
+        : (i !== 3); // 12 of 13 active in showcase
+
       return {
         name: feature.properties.name,
         path,
-        isActive: isCentral,
+        isActive: isFeatureActive,
       };
     });
-  }, [geo]);
+  }, [geo, hasLiveTransactions, _points.length, coveredDistricts]);
 
   // Donut gauge circumference
   const circumference = 238.76;
@@ -284,30 +311,28 @@ export function DonorExecutiveDashboard({
   return (
     <div className="dx-page-wrapper">
       <div className="dx-canvas">
-        {/* Clean Web/PWA App Header (NO fake iOS status bar!) */}
-        <header className="dx-app-header">
-          <div className="dx-header-brand">
-            <div className="dx-brand-symbol">
-              <img src="/assets/symbol.png" alt="DaraBaru" />
+        {/* Top App Header (Identical to Warga.darabaru.online GlobalAppHeader standard) */}
+        <header className="dx-warga-header">
+          <div className="global-app-header">
+            <div className="global-header-user" onClick={onOpenStudio} role="button" tabIndex={0}>
+              <div className="global-user-avatar" aria-hidden="true">
+                {avatarSrc && !avatarSrc.includes('example') ? (
+                  <img src={avatarSrc} alt="" className="global-user-avatar-img" />
+                ) : (
+                  <span>{displayName ? displayName.charAt(0).toUpperCase() : 'A'}</span>
+                )}
+              </div>
+              <div className="global-user-info">
+                <span className="global-welcome-sub">Selamat datang,</span>
+                <strong className="global-user-name">{displayName}</strong>
+              </div>
             </div>
-            <div className="dx-brand-text">
-              <strong>DaraBaru</strong>
-              <small>Bersama Untuk Warga</small>
-            </div>
-          </div>
 
-          <div className="dx-header-actions">
-            <button type="button" className="dx-icon-btn dx-bell-btn" aria-label="Notifikasi">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              <span className="dx-notification-badge">1</span>
-            </button>
-
-            <div className="dx-avatar-menu">
-              <img src={avatarSrc} alt={displayName} className="dx-header-avatar" />
-              <ChevronDown size={14} className="dx-chevron-muted" />
+            <div className="global-header-actions">
+              <button type="button" className="topbar-icon-btn topbar-notification-btn" aria-label="Notifikasi">
+                <Bell size={19} strokeWidth={2.2} />
+                <span className="topbar-bell-badge" aria-hidden="true" />
+              </button>
             </div>
           </div>
         </header>
@@ -334,33 +359,6 @@ export function DonorExecutiveDashboard({
               </div>
             </div>
           </section>
-
-          {/* Integrated Program Toolbar (Conceptually Grounded) */}
-          <div className="dx-toolbar-card">
-            <div className="dx-toolbar-label">
-              <Tag size={13} className="dx-toolbar-icon" />
-              <span>Kampanye:</span>
-            </div>
-            <div className="dx-toolbar-select-box">
-              <select
-                aria-label="Pilih kampanye"
-                value={selected}
-                onChange={(e) => setSelected(e.target.value)}
-                className="dx-toolbar-select"
-              >
-                {campaigns.length > 0 ? (
-                  campaigns.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title}
-                    </option>
-                  ))
-                ) : (
-                  <option value="default">Sembako Murah untuk Warga</option>
-                )}
-              </select>
-              <ChevronDown size={13} className="dx-toolbar-chevron" />
-            </div>
-          </div>
 
           {/* 4 Stat Cards (Clean 4-in-a-Row with Balanced Layout) */}
           <section className="dx-metrics-grid" aria-label="Statistik Program">
@@ -411,7 +409,7 @@ export function DonorExecutiveDashboard({
 
           {/* Section 1: Performa & Realisasi (Side-by-side on desktop, stacked on mobile) */}
           <div className="dx-grid-2col">
-            {/* Card: Performa */}
+            {/* Card: Performa (Modern GitHub/Tremor-style Area Chart) */}
             <section className="dx-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
@@ -435,61 +433,71 @@ export function DonorExecutiveDashboard({
               </div>
 
               <div className="dx-chart-wrapper">
-                <svg viewBox="0 0 280 135" className="dx-chart-svg" role="img" aria-label="Grafik target dan realisasi program">
+                <svg viewBox="0 0 280 135" className="dx-chart-svg" role="img" aria-label="Grafik tren target dan realisasi program">
                   <defs>
-                    <linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0062ff" stopOpacity="0.2" />
-                      <stop offset="100%" stopColor="#0062ff" stopOpacity="0.0" />
+                    <linearGradient id="areaCurveGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0057ff" stopOpacity="0.28" />
+                      <stop offset="90%" stopColor="#0057ff" stopOpacity="0.01" />
                     </linearGradient>
                   </defs>
 
-                  {/* Grid Lines */}
+                  {/* Dotted Grid lines */}
                   <g stroke="#f1f5f9" strokeDasharray="3 3" strokeWidth="1">
-                    <line x1="32" y1="20" x2="270" y2="20" />
-                    <line x1="32" y1="50" x2="270" y2="50" />
-                    <line x1="32" y1="80" x2="270" y2="80" />
-                    <line x1="32" y1="110" x2="270" y2="110" />
+                    <line x1="32" y1="18" x2="265" y2="18" />
+                    <line x1="32" y1="48" x2="265" y2="48" />
+                    <line x1="32" y1="78" x2="265" y2="78" />
+                    <line x1="32" y1="108" x2="265" y2="108" />
                   </g>
 
                   {/* Y Axis Labels */}
                   <g fill="#94a3b8" fontSize="8" fontWeight="600" textAnchor="end">
-                    <text x="26" y="23">30K</text>
-                    <text x="26" y="53">20K</text>
-                    <text x="26" y="83">10K</text>
-                    <text x="26" y="113">0</text>
+                    <text x="26" y="21">30K</text>
+                    <text x="26" y="51">20K</text>
+                    <text x="26" y="81">10K</text>
+                    <text x="26" y="111">0</text>
                   </g>
 
-                  {/* Gradient Area */}
-                  <path d="M 45 102 L 98 90 L 152 74 L 206 56 L 260 38 L 260 110 L 45 110 Z" fill="url(#curveFill)" />
+                  {/* Smooth Bezier Gradient Area */}
+                  <path
+                    d="M 40 106 C 65 106, 75 92, 92 92 C 115 92, 125 72, 145 72 C 168 72, 178 52, 198 52 C 220 52, 235 32, 252 32 L 252 108 L 40 108 Z"
+                    fill="url(#areaCurveGrad)"
+                  />
 
-                  {/* Target Line */}
-                  <path d="M 45 106 L 98 98 L 152 87 L 206 76 L 260 65" fill="none" stroke="#93c5fd" strokeWidth="2.5" strokeLinecap="round" />
+                  {/* Target Line (Subtle Dashed Curve) */}
+                  <path
+                    d="M 40 108 C 65 108, 75 98, 92 98 C 115 98, 125 85, 145 85 C 168 85, 178 72, 198 72 C 220 72, 235 60, 252 60"
+                    fill="none"
+                    stroke="#93c5fd"
+                    strokeWidth="2.2"
+                    strokeDasharray="4 3"
+                    strokeLinecap="round"
+                  />
 
-                  {/* Realisasi Line */}
-                  <path d="M 45 102 L 98 90 L 152 74 L 206 56 L 260 38" fill="none" stroke="#0057ff" strokeWidth="2.8" strokeLinecap="round" />
+                  {/* Realisasi Line (Smooth Vibrant Curve) */}
+                  <path
+                    d="M 40 106 C 65 106, 75 92, 92 92 C 115 92, 125 72, 145 72 C 168 72, 178 52, 198 52 C 220 52, 235 32, 252 32"
+                    fill="none"
+                    stroke="#0057ff"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
 
-                  {/* Dots */}
-                  {[[45, 106], [98, 98], [152, 87], [206, 76], [260, 65]].map(([cx, cy], i) => (
-                    <circle key={`t-${i}`} cx={cx} cy={cy} r="3" fill="#93c5fd" />
-                  ))}
-                  {[[45, 102], [98, 90], [152, 74], [206, 56], [260, 38]].map(([cx, cy], i) => (
-                    <circle key={`r-${i}`} cx={cx} cy={cy} r="3.2" fill="#0057ff" />
-                  ))}
+                  {/* Active Month Guideline & Point */}
+                  <line x1="252" y1="20" x2="252" y2="108" stroke="#cbd5e1" strokeDasharray="2 2" strokeWidth="1" />
+                  <circle cx="252" cy="32" r="7" fill="#0057ff" fillOpacity="0.18" />
+                  <circle cx="252" cy="32" r="4.5" fill="#ffffff" stroke="#0057ff" strokeWidth="2.5" />
 
-                  {/* Endpoint Badges */}
-                  <rect x="236" y="25" width="34" height="15" rx="4" fill="#0057ff" />
-                  <text x="253" y="36" fill="#ffffff" fontSize="8" fontWeight="700" textAnchor="middle">28.5K</text>
-
-                  <rect x="236" y="56" width="34" height="15" rx="4" fill="#93c5fd" />
-                  <text x="253" y="67" fill="#0f2942" fontSize="8" fontWeight="700" textAnchor="middle">24.1K</text>
+                  {/* Modern Floating Callout Badge */}
+                  <rect x="228" y="10" width="44" height="17" rx="5" fill="#0057ff" />
+                  <text x="250" y="22" fill="#ffffff" fontSize="8.5" fontWeight="800" textAnchor="middle">28.5K</text>
 
                   {/* X Axis Months */}
                   <g fill="#64748b" fontSize="8" fontWeight="600" textAnchor="middle">
-                    <text x="45" y="125">Jun</text>
-                    <text x="98" y="125">Jul</text>
-                    <text x="152" y="125">Agu</text>
-                    <text x="206" y="125">Sep</text>
-                    <text x="260" y="125">Okt</text>
+                    <text x="40" y="122">Jun</text>
+                    <text x="92" y="122">Jul</text>
+                    <text x="145" y="122">Agu</text>
+                    <text x="198" y="122">Sep</text>
+                    <text x="252" y="122" fill="#0057ff" fontWeight="800">Okt</text>
                   </g>
                 </svg>
               </div>
@@ -514,21 +522,24 @@ export function DonorExecutiveDashboard({
                       <stop offset="100%" stopColor="#0077ff" />
                     </linearGradient>
                   </defs>
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#e8f1fd" strokeWidth="10" />
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="#f1f5f9" strokeWidth="9" />
                   <circle
                     cx="50"
                     cy="50"
                     r="38"
                     fill="none"
                     stroke="url(#budgetArcGrad)"
-                    strokeWidth="10"
+                    strokeWidth="9"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
                     strokeDashoffset={strokeDashoffset}
                     transform="rotate(-90 50 50)"
                   />
-                  <text x="50" y="56" textAnchor="middle" fill="#0f172a" fontSize="19" fontWeight="800">
+                  <text x="50" y="51" textAnchor="middle" fill="#0f172a" fontSize="18" fontWeight="800">
                     {budgetPercent}%
+                  </text>
+                  <text x="50" y="63" textAnchor="middle" fill="#64748b" fontSize="7.5" fontWeight="600">
+                    Realisasi
                   </text>
                 </svg>
               </div>
@@ -546,7 +557,7 @@ export function DonorExecutiveDashboard({
 
           {/* Section 2: Program Utama & Cakupan Area */}
           <div className="dx-grid-2col">
-            {/* Card: Unggulan (With REAL Interactive Carousel) */}
+            {/* Card: Unggulan (Clean Promo Banner without arrows or dots) */}
             <section className="dx-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
@@ -556,68 +567,33 @@ export function DonorExecutiveDashboard({
                   <h2>Unggulan</h2>
                 </div>
                 <button type="button" className="dx-panel-action" onClick={onOpenStudio}>
-                  Semua <ChevronRight size={11} />
+                  Detail <ChevronRight size={11} />
                 </button>
               </div>
 
-              {/* Active Slide Display */}
-              <div className="dx-featured-slide">
-                <div className="dx-slide-img-box">
-                  <img src={FEATURED_SLIDES[currentSlide].image} alt={FEATURED_SLIDES[currentSlide].title} />
-                  <span className="dx-slide-status-badge">{FEATURED_SLIDES[currentSlide].status}</span>
+              {/* Clean Promo Banner without complex controls */}
+              <div className="dx-clean-banner" onClick={onOpenStudio} role="button" tabIndex={0}>
+                <div className="dx-clean-banner-img">
+                  <img src="/assets/program-groceries.png" alt="Sembako Murah untuk Warga" />
+                  <span className="dx-slide-status-badge">Berjalan</span>
                 </div>
-                <div className="dx-slide-content">
-                  <strong className="dx-slide-title">{FEATURED_SLIDES[currentSlide].title}</strong>
-                  <div className="dx-slide-meta">
-                    <Calendar size={11} /> {FEATURED_SLIDES[currentSlide].period}
+                <div className="dx-clean-banner-info">
+                  <strong className="dx-clean-banner-title">Sembako Murah untuk Warga</strong>
+                  <div className="dx-clean-banner-meta">
+                    <Calendar size={10} /> 1 – 30 Nov 2025
                   </div>
-                  <div className="dx-slide-quota">
-                    <Ticket size={11} /> {FEATURED_SLIDES[currentSlide].quota}
+                  <div className="dx-clean-banner-quota">
+                    <Ticket size={10} /> 12.500 Paket
                   </div>
-                  <button type="button" className="dx-slide-action" onClick={onOpenStudio}>
+                  <span className="dx-clean-banner-btn">
                     Kelola Program →
-                  </button>
+                  </span>
                 </div>
-              </div>
-
-              {/* Interactive Pagination Bar: [ < ] ● ○ ○ [ > ] */}
-              <div className="dx-carousel-pagination-row">
-                <button
-                  type="button"
-                  className="dx-carousel-arrow-btn"
-                  onClick={() => setCurrentSlide((prev) => (prev > 0 ? prev - 1 : FEATURED_SLIDES.length - 1))}
-                  aria-label="Program sebelumnya"
-                >
-                  <ChevronLeft size={13} />
-                </button>
-
-                <div className="dx-carousel-pagination" role="tablist" aria-label="Halaman program unggulan">
-                  {FEATURED_SLIDES.map((slide, idx) => (
-                    <button
-                      key={slide.id}
-                      type="button"
-                      className={`dx-page-dot ${currentSlide === idx ? 'active' : ''}`}
-                      onClick={() => setCurrentSlide(idx)}
-                      aria-label={`Lihat program ${idx + 1}: ${slide.title}`}
-                      role="tab"
-                      aria-selected={currentSlide === idx}
-                    />
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  className="dx-carousel-arrow-btn"
-                  onClick={() => setCurrentSlide((prev) => (prev < FEATURED_SLIDES.length - 1 ? prev + 1 : 0))}
-                  aria-label="Program berikutnya"
-                >
-                  <ChevronRight size={13} />
-                </button>
               </div>
             </section>
 
-            {/* Card: Cakupan Area */}
-            <section className="dx-panel">
+            {/* Card: Cakupan Area (Map with Grounded Stats Below) */}
+            <section className="dx-panel dx-map-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
@@ -628,7 +604,7 @@ export function DonorExecutiveDashboard({
               </div>
 
               <div className="dx-map-viewport">
-                <svg viewBox="0 0 190 135" className="dx-map-svg" role="img" aria-label="Peta poligon wilayah administrasi cakupan bantuan">
+                <svg viewBox="0 0 190 115" className="dx-map-svg" role="img" aria-label="Peta poligon kecamatan Kota Tangerang">
                   {polygons.length > 0 ? (
                     polygons.map((poly) => (
                       <path
@@ -643,23 +619,28 @@ export function DonorExecutiveDashboard({
                     ))
                   ) : (
                     <g fill="#bfdbfe" stroke="#ffffff" strokeWidth="1.2">
-                      <polygon points="20,40 50,20 80,45 60,80 30,70" />
-                      <polygon points="50,20 100,15 130,50 80,45" />
-                      <polygon points="80,45 130,50 140,90 100,105 60,80" fill="#0062ff" />
-                      <polygon points="100,105 140,90 170,120 120,130" />
-                      <polygon points="30,70 60,80 70,120 20,110" />
+                      <polygon points="20,35 50,15 80,40 60,75 30,65" />
+                      <polygon points="50,15 100,10 130,45 80,40" />
+                      <polygon points="80,40 130,45 140,85 100,100 60,75" fill="#0062ff" />
+                      <polygon points="100,100 140,85 170,115 120,125" />
+                      <polygon points="30,65 60,75 70,115 20,105" />
                     </g>
                   )}
-                  {/* Pinpoint Indicator */}
+                  {/* Pinpoint Indicator on Active Center */}
                   <g>
-                    <circle cx="102" cy="72" r="6" fill="#ffffff" />
-                    <circle cx="102" cy="72" r="4" fill="#0057ff" />
+                    <circle cx="102" cy="65" r="5" fill="#ffffff" />
+                    <circle cx="102" cy="65" r="3.2" fill="#0057ff" />
                   </g>
                 </svg>
+              </div>
 
-                <div className="dx-map-badge-pill">
-                  <strong>92%</strong>
-                  <span>Cakupan</span>
+              {/* Grounded Map Footer below the map graphic */}
+              <div className="dx-map-footer">
+                <div className="dx-map-footer-row">
+                  <span className="dx-map-footer-badge">{coveragePercent}%</span>
+                  <span className="dx-map-footer-label">
+                    {activeDistrictCount} dari {totalKecamatan} Kecamatan Terjangkau
+                  </span>
                 </div>
               </div>
             </section>

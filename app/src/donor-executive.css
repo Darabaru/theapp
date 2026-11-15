@@ -45,102 +45,107 @@
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.07);
 }
 
-/* App Header (Clean Web App Header, NO FAKE STATUS BAR) */
-.dx-app-header {
+/* App Header (Identical to Warga.darabaru.online GlobalAppHeader standard) */
+.dx-warga-header {
+  width: 100%;
+  background: #ffffff;
+  border-bottom: 1px solid #e2eaed;
+  padding: 12px 16px;
+  box-sizing: border-box;
+}
+
+.dx-warga-header .global-app-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  padding: 15px 18px;
-  background: #0047cc;
-  color: #ffffff;
+  width: 100%;
 }
 
-.dx-header-brand {
+.dx-warga-header .global-header-user {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
 }
 
-.dx-brand-symbol {
-  width: 36px;
-  height: 36px;
+.dx-warga-header .global-user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #0052cc;
+  color: #ffffff;
   display: grid;
   place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 3px 8px rgba(0, 82, 204, 0.22);
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
-.dx-brand-symbol img {
+.dx-warga-header .global-user-avatar-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 
-.dx-brand-text strong {
-  display: block;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  color: #ffffff;
+.dx-warga-header .global-user-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
 }
 
-.dx-brand-text small {
-  display: block;
-  font-size: 10px;
-  color: #bfdbfe;
+.dx-warga-header .global-welcome-sub {
+  font-size: 11px;
+  color: #64748b;
   font-weight: 500;
 }
 
-.dx-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.dx-icon-btn {
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  padding: 0;
-  cursor: pointer;
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.dx-notification-badge {
-  position: absolute;
-  top: -3px;
-  right: -4px;
-  background: #ef4444;
-  color: #ffffff;
-  font-size: 9px;
+.dx-warga-header .global-user-name {
+  font-size: 15.5px;
   font-weight: 800;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid #0047cc;
+  color: #0f172a;
+  letter-spacing: -0.02em;
 }
 
-.dx-avatar-menu {
+.dx-warga-header .global-header-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
-  cursor: pointer;
 }
 
-.dx-header-avatar {
-  width: 36px;
-  height: 36px;
+.dx-warga-header .topbar-icon-btn {
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid #ffffff;
-  background: #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  display: grid;
+  place-items: center;
+  position: relative;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.dx-chevron-muted {
-  color: #bfdbfe;
+.dx-warga-header .topbar-icon-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.dx-warga-header .topbar-bell-badge {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 1.5px solid #ffffff;
 }
 
 /* Dashboard Body Container */
@@ -257,65 +262,6 @@
 
 .dx-hero-btn:hover {
   background: rgba(255, 255, 255, 0.28);
-}
-
-/* Integrated Toolbar Card */
-.dx-toolbar-card {
-  display: flex;
-  align-items: center;
-  background: #ffffff;
-  border: 1px solid var(--dx-border);
-  border-radius: 14px;
-  padding: 6px 10px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-  gap: 8px;
-}
-
-.dx-toolbar-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #475569;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.dx-toolbar-icon {
-  color: #0057ff;
-}
-
-.dx-toolbar-select-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-
-.dx-toolbar-select {
-  border: none;
-  background: #eff6ff;
-  color: #0057ff;
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 8px;
-  padding: 5px 24px 5px 10px;
-  appearance: none;
-  cursor: pointer;
-  outline: none;
-  width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dx-toolbar-chevron {
-  position: absolute;
-  right: 6px;
-  pointer-events: none;
-  color: #0057ff;
 }
 
 /* 4 Metric Cards (Clean 4-in-a-Row with Proper Hierarchy!) */
@@ -565,43 +511,37 @@
   border-radius: 999px;
 }
 
-/* Program Unggulan Interactive Carousel */
-.dx-featured-slide {
+/* Program Unggulan Clean Promo Banner (NO complex controls, arrows, or dots) */
+.dx-clean-banner {
   border-radius: 12px;
   overflow: hidden;
   background: linear-gradient(135deg, #093475 0%, #0057ff 100%);
   color: #ffffff;
   display: flex;
-  min-height: 104px;
+  min-height: 106px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.dx-slide-img-box {
+.dx-clean-banner:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 87, 255, 0.25);
+}
+
+.dx-clean-banner-img {
   width: 44%;
   position: relative;
   overflow: hidden;
   background: #ffffff;
 }
 
-.dx-slide-img-box img {
+.dx-clean-banner-img img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.dx-slide-status-badge {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(4px);
-  color: #ffffff;
-  font-size: 7.5px;
-  font-weight: 700;
-  padding: 1.5px 5px;
-  border-radius: 8px;
-}
-
-.dx-slide-content {
+.dx-clean-banner-info {
   width: 56%;
   padding: 8px 8px;
   display: flex;
@@ -609,7 +549,7 @@
   justify-content: center;
 }
 
-.dx-slide-title {
+.dx-clean-banner-title {
   font-size: 10.5px;
   font-weight: 800;
   line-height: 1.25;
@@ -617,8 +557,8 @@
   margin-bottom: 4px;
 }
 
-.dx-slide-meta,
-.dx-slide-quota {
+.dx-clean-banner-meta,
+.dx-clean-banner-quota {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -628,72 +568,29 @@
   white-space: nowrap;
 }
 
-.dx-slide-action {
+.dx-clean-banner-btn {
   align-self: flex-start;
   background: #ffffff;
   color: #0047cc;
-  border: none;
   border-radius: 20px;
-  padding: 3px 8px;
+  padding: 2.5px 8px;
   font-size: 8px;
   font-weight: 750;
-  cursor: pointer;
-  margin-top: 3px;
+  margin-top: 4px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
-.dx-carousel-pagination-row {
+/* Peta Cakupan Grounded Elements (No floating badge on map, clean footer underneath) */
+.dx-map-panel {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  flex-direction: column;
 }
 
-.dx-carousel-arrow-btn {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0057ff;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  padding: 0;
-}
-
-.dx-carousel-pagination {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.dx-page-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #cbd5e1;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  transition: all 0.2s ease;
-}
-
-.dx-page-dot.active {
-  width: 14px;
-  border-radius: 8px;
-  background: #0057ff;
-}
-
-/* Peta Cakupan Elements */
 .dx-map-viewport {
-  position: relative;
   width: 100%;
-  height: 108px;
+  height: 105px;
   display: grid;
   place-items: center;
-  margin-top: 2px;
 }
 
 .dx-map-svg {
@@ -702,31 +599,34 @@
   display: block;
 }
 
-.dx-map-badge-pill {
-  position: absolute;
-  top: 4px;
-  right: 2px;
-  background: rgba(255, 255, 255, 0.95);
+.dx-map-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.dx-map-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dx-map-footer-badge {
+  background: #eff6ff;
   border: 1px solid #bfdbfe;
-  border-radius: 8px;
-  padding: 2px 6px;
-  text-align: center;
-  box-shadow: 0 2px 6px rgba(7, 43, 112, 0.1);
-}
-
-.dx-map-badge-pill strong {
-  display: block;
-  font-size: 11px;
-  font-weight: 800;
   color: #0057ff;
-  line-height: 1.1;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1.5px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
-.dx-map-badge-pill span {
-  display: block;
-  font-size: 7px;
+.dx-map-footer-label {
+  font-size: 8px;
   font-weight: 600;
   color: #64748b;
+  line-height: 1.2;
 }
 
 /* Aktivitas Terbaru Filter & Pagination */
