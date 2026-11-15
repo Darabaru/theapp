@@ -3914,7 +3914,7 @@ function App(){
             <Route path="/warga/donasi" element={session && client ? <DonorCitizen client={client} session={session}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/kader/voucher" element={session && client && isKader ? <KaderVoucherScanner client={client} session={session}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/donatur" element={<Navigate to="/" replace/>}/>
-            <Route path="/warga/keluarga" element={session ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
+            <Route path="/warga/keluarga" element={session || localCitizenPreview ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/program" element={session ? <ProgramPage programs={data.programs} claims={data.claims} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} session={session} isAdmin={isAdmin} refresh={refresh}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/warga/qr" element={session?<Navigate to="/akun?tab=qr" replace/>:<Navigate to="/masuk?lanjut=/warga/qr" replace/>}/>

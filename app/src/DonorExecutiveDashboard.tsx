@@ -338,8 +338,8 @@ export function DonorExecutiveDashboard({
           {/* Integrated Program Toolbar (Conceptually Grounded) */}
           <div className="dx-toolbar-card">
             <div className="dx-toolbar-label">
-              <Tag size={14} className="dx-toolbar-icon" />
-              <span>Program yang dilaporkan:</span>
+              <Tag size={13} className="dx-toolbar-icon" />
+              <span>Kampanye:</span>
             </div>
             <div className="dx-toolbar-select-box">
               <select
@@ -358,38 +358,38 @@ export function DonorExecutiveDashboard({
                   <option value="default">Sembako Murah untuk Warga</option>
                 )}
               </select>
-              <ChevronDown size={14} className="dx-toolbar-chevron" />
+              <ChevronDown size={13} className="dx-toolbar-chevron" />
             </div>
           </div>
 
-          {/* 4 Stat Cards (2x2 Balanced Grid so text never crushes!) */}
+          {/* 4 Stat Cards (Clean 4-in-a-Row with Balanced Layout) */}
           <section className="dx-metrics-grid" aria-label="Statistik Program">
             <article className="dx-metric-card">
               <div className="dx-metric-top">
                 <div className="dx-metric-icon-box">
-                  <Users size={18} />
+                  <Users size={16} />
                 </div>
                 <span className="dx-metric-badge green">↑ 12%</span>
               </div>
               <strong className="dx-metric-number">{formatNumber(claimedCount)}</strong>
-              <span className="dx-metric-label">Konstituen Terjangkau</span>
+              <span className="dx-metric-label">Konstituen</span>
             </article>
 
             <article className="dx-metric-card">
               <div className="dx-metric-top">
                 <div className="dx-metric-icon-box">
-                  <Ticket size={18} />
+                  <Ticket size={16} />
                 </div>
                 <span className="dx-metric-badge green">↑ 18%</span>
               </div>
               <strong className="dx-metric-number">{formatNumber(redeemedCount)}</strong>
-              <span className="dx-metric-label">Voucher Tersalurkan</span>
+              <span className="dx-metric-label">Voucher</span>
             </article>
 
             <article className="dx-metric-card">
               <div className="dx-metric-top">
                 <div className="dx-metric-icon-box">
-                  <Store size={18} />
+                  <Store size={16} />
                 </div>
                 <span className="dx-metric-badge green">↑ 10%</span>
               </div>
@@ -400,28 +400,28 @@ export function DonorExecutiveDashboard({
             <article className="dx-metric-card">
               <div className="dx-metric-top">
                 <div className="dx-metric-icon-box">
-                  <Heart size={18} fill="currentColor" />
+                  <Heart size={16} fill="currentColor" />
                 </div>
                 <span className="dx-metric-badge green">↑ 6%</span>
               </div>
               <strong className="dx-metric-number">{satisfactionRate}</strong>
-              <span className="dx-metric-label">Tingkat Kepuasan Warga</span>
+              <span className="dx-metric-label">Kepuasan Warga</span>
             </article>
           </section>
 
           {/* Section 1: Performa & Realisasi (Side-by-side on desktop, stacked on mobile) */}
           <div className="dx-grid-2col">
-            {/* Card: Performa Program */}
+            {/* Card: Performa */}
             <section className="dx-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
-                    <BarChart3 size={16} />
+                    <BarChart3 size={14} />
                   </div>
-                  <h2>Performa Program</h2>
+                  <h2>Performa</h2>
                 </div>
                 <button type="button" className="dx-panel-action" onClick={onOpenStudio}>
-                  Lihat Detail <ChevronRight size={13} />
+                  Detail <ChevronRight size={11} />
                 </button>
               </div>
 
@@ -495,14 +495,14 @@ export function DonorExecutiveDashboard({
               </div>
             </section>
 
-            {/* Card: Realisasi Anggaran */}
+            {/* Card: Anggaran */}
             <section className="dx-panel dx-budget-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
-                    <Wallet size={16} />
+                    <Wallet size={14} />
                   </div>
-                  <h2>Realisasi Anggaran</h2>
+                  <h2>Anggaran</h2>
                 </div>
               </div>
 
@@ -544,35 +544,20 @@ export function DonorExecutiveDashboard({
             </section>
           </div>
 
-          {/* Section 2: Program Unggulan & Peta Cakupan */}
+          {/* Section 2: Program Utama & Cakupan Area */}
           <div className="dx-grid-2col">
-            {/* Card: Program Unggulan (With REAL Interactive Pagination) */}
+            {/* Card: Unggulan (With REAL Interactive Carousel) */}
             <section className="dx-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
                     <span>★</span>
                   </div>
-                  <h2>Program Unggulan</h2>
+                  <h2>Unggulan</h2>
                 </div>
-                <div className="dx-carousel-controls">
-                  <button
-                    type="button"
-                    className="dx-carousel-arrow"
-                    onClick={() => setCurrentSlide((prev) => (prev > 0 ? prev - 1 : FEATURED_SLIDES.length - 1))}
-                    aria-label="Program sebelumnya"
-                  >
-                    <ChevronLeft size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="dx-carousel-arrow"
-                    onClick={() => setCurrentSlide((prev) => (prev < FEATURED_SLIDES.length - 1 ? prev + 1 : 0))}
-                    aria-label="Program berikutnya"
-                  >
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
+                <button type="button" className="dx-panel-action" onClick={onOpenStudio}>
+                  Semua <ChevronRight size={11} />
+                </button>
               </div>
 
               {/* Active Slide Display */}
@@ -584,10 +569,10 @@ export function DonorExecutiveDashboard({
                 <div className="dx-slide-content">
                   <strong className="dx-slide-title">{FEATURED_SLIDES[currentSlide].title}</strong>
                   <div className="dx-slide-meta">
-                    <Calendar size={12} /> {FEATURED_SLIDES[currentSlide].period}
+                    <Calendar size={11} /> {FEATURED_SLIDES[currentSlide].period}
                   </div>
                   <div className="dx-slide-quota">
-                    <Ticket size={12} /> Kuota: {FEATURED_SLIDES[currentSlide].quota}
+                    <Ticket size={11} /> {FEATURED_SLIDES[currentSlide].quota}
                   </div>
                   <button type="button" className="dx-slide-action" onClick={onOpenStudio}>
                     Kelola Program →
@@ -595,32 +580,51 @@ export function DonorExecutiveDashboard({
                 </div>
               </div>
 
-              {/* Interactive Pagination Dots */}
-              <div className="dx-carousel-pagination" role="tablist" aria-label="Halaman program unggulan">
-                {FEATURED_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    className={`dx-page-dot ${currentSlide === idx ? 'active' : ''}`}
-                    onClick={() => setCurrentSlide(idx)}
-                    aria-label={`Lihat program ${idx + 1}: ${slide.title}`}
-                    role="tab"
-                    aria-selected={currentSlide === idx}
-                  />
-                ))}
+              {/* Interactive Pagination Bar: [ < ] ● ○ ○ [ > ] */}
+              <div className="dx-carousel-pagination-row">
+                <button
+                  type="button"
+                  className="dx-carousel-arrow-btn"
+                  onClick={() => setCurrentSlide((prev) => (prev > 0 ? prev - 1 : FEATURED_SLIDES.length - 1))}
+                  aria-label="Program sebelumnya"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+
+                <div className="dx-carousel-pagination" role="tablist" aria-label="Halaman program unggulan">
+                  {FEATURED_SLIDES.map((slide, idx) => (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      className={`dx-page-dot ${currentSlide === idx ? 'active' : ''}`}
+                      onClick={() => setCurrentSlide(idx)}
+                      aria-label={`Lihat program ${idx + 1}: ${slide.title}`}
+                      role="tab"
+                      aria-selected={currentSlide === idx}
+                    />
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="dx-carousel-arrow-btn"
+                  onClick={() => setCurrentSlide((prev) => (prev < FEATURED_SLIDES.length - 1 ? prev + 1 : 0))}
+                  aria-label="Program berikutnya"
+                >
+                  <ChevronRight size={13} />
+                </button>
               </div>
             </section>
 
-            {/* Card: Peta Cakupan Program */}
+            {/* Card: Cakupan Area */}
             <section className="dx-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
-                    <MapPin size={16} />
+                    <MapPin size={14} />
                   </div>
-                  <h2>Peta Cakupan Program</h2>
+                  <h2>Cakupan Area</h2>
                 </div>
-                <span className="dx-map-summary">12 / 13 Area</span>
               </div>
 
               <div className="dx-map-viewport">
@@ -663,21 +667,21 @@ export function DonorExecutiveDashboard({
 
           {/* Section 3: Aktivitas Terbaru & Aksi Cepat */}
           <div className="dx-grid-2col">
-            {/* Card: Aktivitas Terbaru (With Real Filter & Real Pagination) */}
+            {/* Card: Aktivitas (With Real Filter & Real Pagination) */}
             <section className="dx-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
-                    <Clock size={16} />
+                    <Clock size={14} />
                   </div>
-                  <h2>Aktivitas Terbaru</h2>
+                  <h2>Aktivitas</h2>
                 </div>
                 <button
                   type="button"
                   className="dx-panel-action"
                   onClick={() => setActivityFilter('all')}
                 >
-                  Lihat Semua <ChevronRight size={13} />
+                  Semua <ChevronRight size={11} />
                 </button>
               </div>
 
@@ -731,11 +735,11 @@ export function DonorExecutiveDashboard({
                   <article key={act.id} className="dx-activity-item">
                     <div className="dx-activity-icon">
                       {act.type === 'voucher' ? (
-                        <Megaphone size={14} />
+                        <Megaphone size={13} />
                       ) : act.type === 'aspirasi' ? (
-                        <MessageSquare size={14} />
+                        <MessageSquare size={13} />
                       ) : (
-                        <Store size={14} />
+                        <Store size={13} />
                       )}
                     </div>
                     <div className="dx-activity-info">
@@ -778,7 +782,7 @@ export function DonorExecutiveDashboard({
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
-                    <Zap size={16} />
+                    <Zap size={14} />
                   </div>
                   <h2>Aksi Cepat</h2>
                 </div>
@@ -787,30 +791,30 @@ export function DonorExecutiveDashboard({
               <div className="dx-quick-grid-2x2">
                 <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
                   <div className="dx-squircle-icon">
-                    <QrCode size={20} />
+                    <QrCode size={18} />
                   </div>
-                  <span>Kelola Program</span>
+                  <span>Program</span>
                 </button>
 
                 <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
                   <div className="dx-squircle-icon">
-                    <BarChart3 size={20} />
+                    <BarChart3 size={18} />
                   </div>
-                  <span>Lihat Laporan</span>
+                  <span>Laporan</span>
                 </button>
 
                 <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
                   <div className="dx-squircle-icon">
-                    <Ticket size={20} />
+                    <Ticket size={18} />
                   </div>
-                  <span>Kelola Voucher</span>
+                  <span>Voucher</span>
                 </button>
 
                 <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
                   <div className="dx-squircle-icon">
-                    <Users size={20} />
+                    <Users size={18} />
                   </div>
-                  <span>Atur Tim</span>
+                  <span>Tim</span>
                 </button>
               </div>
             </section>
