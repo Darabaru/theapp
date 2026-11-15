@@ -1,12 +1,11 @@
 import {useState, useEffect} from 'react';
 import {
-  ArrowRight, Bell, Building2, Calendar, CheckCircle2, ChevronRight, 
-  ExternalLink, HeartHandshake, Home, MapPin, QrCode, ShieldCheck, 
-  ShoppingBasket, Sparkles, Ticket, Users, User, Clock
+  ArrowRight, Building2, ChevronRight, Clock, 
+  HeartHandshake, Home, QrCode, ShieldCheck, 
+  ShoppingBasket, Ticket
 } from 'lucide-react';
 import {Link} from 'react-router-dom';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
-import {RoleModeSwitcher} from './components/RoleModeSwitcher';
 import './citizen-home.css';
 
 type Program = {
@@ -47,40 +46,40 @@ const statusText: Record<Case['status'], string> = {
 };
 
 // Filter categories (Gojek pill chips)
-const CATEGORIES = ['Semua', 'Sembako', 'Gizi Balita', 'Bansos Daerah', 'Donatur'];
+const CATEGORIES = ['Semua', 'Sembako', 'Gizi Balita', 'Bansos SPM', 'Donatur'];
 
-// Promo banners (Gojek promo card style - punchy visual, no long paragraphs)
-const PROMO_SLIDES = [
+// Mock Tangerang Banner Ads (Gambar 1: Banner Iklan Geser Tangerang)
+const TANGERANG_BANNER_SLIDES = [
   {
-    id: 'promo-1',
-    badge: 'POSYANDU RW',
-    title: 'Cek Gizi & Vitamin Balita',
-    subtitle: 'Layanan rutin Posyandu balita & lansia',
+    id: 'slide-1',
+    badge: 'KOTA TANGERANG • LAYANAN WARGA',
+    title: 'Cek Gizi Balita & Posyandu Tangerang',
+    description: 'Pemeriksaan rutin setiap bulan di posyandu terdekat lingkungan Anda.',
     image: '/assets/community-clean.png',
     link: '/warga/status',
-    cta: 'Cek Jadwal',
+    cta: 'Lihat Jadwal',
   },
   {
-    id: 'promo-2',
-    badge: 'TANGERANG SEHAT',
-    title: 'Gotong Royong Bebas Jentik',
-    subtitle: 'Cegah DBD bersama warga kelurahan',
+    id: 'slide-2',
+    badge: 'PROGRAM KELURAHAN • TANGERANG BERSIH',
+    title: 'Gotong Royong Bebas Jentik & Sampah',
+    description: 'Mari jaga kebersihan lingkungan demi kesehatan keluarga kita bersama.',
     image: '/assets/delivery-clean.png',
     link: '/warga/status',
     cta: 'Lihat Info',
   },
   {
-    id: 'promo-3',
-    badge: 'SOLIDARITAS',
-    title: 'Bantuan Pangan DaraBaru',
-    subtitle: 'Voucher digital langsung di posyandu',
+    id: 'slide-3',
+    badge: 'SOLIDARITAS WARGA • DARABARU',
+    title: 'Satu Pintu Bantuan & Kepedulian Bersama',
+    description: 'Menghubungkan warga, kader posyandu, dan sponsor peduli Tangerang.',
     image: '/assets/sembako-banner.png',
     link: '/warga/program',
     cta: 'Buka Program',
   },
 ];
 
-// Visual Programs (Reference: Japanese / Indian / Pizza food cards)
+// Interactive Visual Program Cards (Gambar 3: Slide Kanan Kiri)
 const VISUAL_PROGRAMS = [
   {
     id: 'prog-1',
@@ -104,7 +103,7 @@ const VISUAL_PROGRAMS = [
   },
   {
     id: 'prog-3',
-    category: 'Bansos Daerah',
+    category: 'Bansos SPM',
     title: 'Paket SPM Pangan Daerah',
     sponsor: 'Pemerintah Daerah',
     tag: 'Bansos Resmi',
@@ -126,98 +125,70 @@ const VISUAL_PROGRAMS = [
 
 export function CitizenHome({
   session,
-  client,
   programs,
   registrations,
-  hasNotice,
   isKader = false,
-  isAdmin = false,
 }: Props) {
-  const program = programs.find(item => item.status === 'published' && (item.target_audience ?? 'warga') === 'warga');
   const latest = registrations[0];
-  const name = typeof session?.user.user_metadata?.display_name === 'string'
-    ? session.user.user_metadata.display_name.trim().split(/\s+/)[0] : '';
   const next = latest?.status === 'needs_correction' ? `/warga/daftar?case=${latest.id}` : '/warga/status';
 
-  // Active filter state
+  // Filter chips state
   const [selectedCategory, setSelectedCategory] = useState('Semua');
 
-  // Carousel slide state
+  // Hero carousel auto-rotate state
   const [activeSlide, setActiveSlide] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % PROMO_SLIDES.length);
-    }, 4500);
+      setActiveSlide((prev) => (prev + 1) % TANGERANG_BANNER_SLIDES.length);
+    }, 5000);
     return () => clearInterval(timer);
   }, []);
 
-  // Filtered programs
   const displayedPrograms = selectedCategory === 'Semua'
     ? VISUAL_PROGRAMS
     : VISUAL_PROGRAMS.filter(p => p.category === selectedCategory || (selectedCategory === 'Donatur' && p.quizTag.includes('Kuis')));
 
   return (
     <div className="citizen-app-root">
-      {/* 1. Header Bar: Profile greeting + Notification */}
-      <header className="citizen-top-bar">
-        <div className="citizen-user-greeting">
-          <div className="citizen-user-avatar" aria-hidden="true">
-            {name ? name.slice(0, 1).toUpperCase() : <User size={18} strokeWidth={2.5}/>}
-          </div>
-          <div className="citizen-user-info">
-            <span className="citizen-welcome-sub">Selamat datang,</span>
-            <strong className="citizen-user-name">{name || 'Warga'}</strong>
-          </div>
+      {/* 1. Gambar 1: Banner Iklan Geser Tangerang (Auto-rotating 5s) */}
+      <section className="citizen-hero-slider" aria-label="Iklan Layanan Warga">
+        <div className="citizen-carousel-viewport">
+          {TANGERANG_BANNER_SLIDES.map((slide, idx) => (
+            <div 
+              key={slide.id} 
+              className={`citizen-slide-item ${activeSlide === idx ? 'active' : ''}`}
+              style={{
+                backgroundImage: `linear-gradient(90deg, rgba(8, 48, 116, 0.94) 0%, rgba(7, 70, 160, 0.82) 58%, rgba(6, 79, 165, 0.35) 100%), url(${slide.image})`
+              }}
+            >
+              <div className="citizen-slide-content">
+                <span className="citizen-slide-badge">{slide.badge}</span>
+                <h2>{slide.title}</h2>
+                <p>{slide.description}</p>
+                <Link to={slide.link} className="citizen-slide-cta">
+                  {slide.cta} <ChevronRight size={14}/>
+                </Link>
+              </div>
+            </div>
+          ))}
         </div>
 
-        <div className="citizen-top-actions">
-          <Link to={session ? '/warga/status' : '/masuk'} className="citizen-bell-btn" aria-label="Notifikasi">
-            <Bell size={20}/>
-            <span className="citizen-bell-badge" aria-hidden="true"/>
-          </Link>
-        </div>
-      </header>
-
-      {/* Role Mode Switcher if Kader / Admin */}
-      {session && isKader ? (
-        <div className="citizen-role-switcher-wrap">
-          <RoleModeSwitcher
-            session={session}
-            currentPortal="warga"
-            isKader={isKader}
-            isAdmin={isAdmin}
-          />
-        </div>
-      ) : null}
-
-      {/* 2. Gopay-Style Wallet / Voucher Card */}
-      <section className="citizen-wallet-card" aria-label="Status Voucher Anda">
-        <div className="wallet-card-main">
-          <div className="wallet-badge-row">
-            <span className="wallet-label">VOUCHER WARGA</span>
-            <span className="wallet-dot">•</span>
-            <span className="wallet-timer"><Clock size={11}/> 18 hari tersisa</span>
-          </div>
-          <h2 className="wallet-voucher-title">1 Paket Sembako Siap Ambil</h2>
-          <span className="wallet-voucher-meta">Posyandu RW 04 • Beras 5kg &amp; Minyak</span>
-        </div>
-
-        <div className="wallet-actions-divider"/>
-
-        <div className="wallet-card-actions">
-          <Link to={session ? '/warga/qr' : '/masuk?lanjut=/warga/qr'} className="wallet-action-pill" aria-label="Pakai QR Voucher">
-            <QrCode size={18} strokeWidth={2.4}/>
-            <span>Pindai QR</span>
-          </Link>
-          <Link to={session ? '/warga/status' : '/masuk'} className="wallet-action-pill outline" aria-label="Riwayat Bantuan">
-            <Ticket size={16}/>
-            <span>Riwayat</span>
-          </Link>
+        {/* Carousel Indicator Dots */}
+        <div className="citizen-slider-dots">
+          {TANGERANG_BANNER_SLIDES.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              className={`citizen-slider-dot ${activeSlide === idx ? 'active' : ''}`}
+              onClick={() => setActiveSlide(idx)}
+              aria-label={`Buka slide ${idx + 1}`}
+            />
+          ))}
         </div>
       </section>
 
-      {/* 3. Gojek-Style Service Icons (Single row, visual flat icon shortcuts) */}
+      {/* 2. Menu Layanan Cepat (Gojek-Style Single Row Flat Icons) */}
       <nav className="citizen-service-grid" aria-label="Menu Layanan Utama">
         <Link to="/warga/program" className="citizen-service-item">
           <div className="service-icon-box bg-blue">
@@ -255,75 +226,50 @@ export function CitizenHome({
         </Link>
       </nav>
 
-      {/* 4. Active Status Card (Gojek Driver Status Style) */}
+      {/* 3. Gambar 4: Status Verifikasi 3x Lebih Simple & Minimalis */}
       {latest ? (
-        <section className="citizen-tracker-card" aria-label="Status Layanan Aktif">
-          <div className="tracker-top-bar">
-            <span className="tracker-status-indicator"/>
-            <span className="tracker-header-text">Status: <strong>{statusText[latest.status]}</strong></span>
-            <Link to={next} className="tracker-link">
-              Lihat <ChevronRight size={13}/>
-            </Link>
+        <Link to={next} className="citizen-status-minimal" aria-label="Status pendaftaran">
+          <div className="status-minimal-left">
+            <span className="status-pulse-dot" />
+            <span className="status-minimal-badge">{statusText[latest.status]}</span>
+            <span className="status-minimal-divider">•</span>
+            <strong className="status-minimal-name">{latest.full_name}</strong>
           </div>
-          <div className="tracker-body">
-            <div className="tracker-info">
-              <strong className="tracker-name">{latest.full_name}</strong>
-              <span className="tracker-sub">Verifikasi identitas warga oleh kader</span>
-            </div>
-            <Link to={next} className="tracker-action-btn">
-              Detail
-            </Link>
+          <div className="status-minimal-right">
+            <span>Detail</span>
+            <ChevronRight size={14} />
           </div>
-        </section>
+        </Link>
       ) : session ? (
-        <section className="citizen-onboarding-chip" aria-label="Lengkapi data profil">
-          <div className="onboarding-chip-content">
-            <ShieldCheck size={18} className="onboarding-icon"/>
-            <span>Lengkapi NIK &amp; Kartu Keluarga</span>
+        <Link to="/warga/daftar" className="citizen-status-minimal onboarding" aria-label="Lengkapi data profil">
+          <div className="status-minimal-left">
+            <ShieldCheck size={16} className="status-shield-icon" />
+            <span className="status-minimal-name">Lengkapi NIK &amp; Kartu Keluarga</span>
           </div>
-          <Link to="/warga/daftar" className="onboarding-chip-btn">
-            Lengkapi <ArrowRight size={12}/>
-          </Link>
-        </section>
+          <div className="status-minimal-right">
+            <span>Lengkapi</span>
+            <ArrowRight size={13} />
+          </div>
+        </Link>
       ) : null}
 
-      {/* 5. GoFood Kitchen Style Visual Promo Banner */}
-      <section className="citizen-promo-slider" aria-label="Iklan Layanan & Promo">
-        <div className="promo-viewport">
-          {PROMO_SLIDES.map((slide, idx) => (
-            <div
-              key={slide.id}
-              className={`promo-slide-item ${activeSlide === idx ? 'active' : ''}`}
-              style={{
-                backgroundImage: `linear-gradient(90deg, rgba(7, 36, 86, 0.95) 0%, rgba(9, 64, 153, 0.82) 60%, rgba(9, 64, 153, 0.3) 100%), url(${slide.image})`
-              }}
-            >
-              <div className="promo-content">
-                <span className="promo-badge">{slide.badge}</span>
-                <h3 className="promo-title">{slide.title}</h3>
-                <span className="promo-sub">{slide.subtitle}</span>
-                <Link to={slide.link} className="promo-btn">
-                  {slide.cta} <ArrowRight size={13}/>
-                </Link>
-              </div>
-            </div>
-          ))}
+      {/* 4. Voucher Siap Ambil Card (Clean & Compact) */}
+      <section className="citizen-voucher-strip" aria-label="Voucher Aktif Anda">
+        <div className="voucher-strip-left">
+          <div className="voucher-strip-badge">
+            <Ticket size={12}/>
+            <span>1 VOUCHER SIAP AMBIL</span>
+          </div>
+          <strong>Paket Sembako Posyandu RW 04</strong>
+          <small><Clock size={11}/> Beras 5kg, Minyak 2L • Sisa 18 hari</small>
         </div>
-
-        <div className="promo-dots">
-          {PROMO_SLIDES.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              className={`promo-dot ${activeSlide === idx ? 'active' : ''}`}
-              onClick={() => setActiveSlide(idx)}
-              aria-label={`Slide ${idx + 1}`}
-            />
-          ))}
-        </div>
+        <Link to={session ? '/warga/qr' : '/masuk'} className="voucher-strip-btn">
+          <QrCode size={15}/>
+          <span>Buka QR</span>
+        </Link>
       </section>
 
-      {/* 6. Filter Chips (Gojek Pill Filters: [All] [Entertainment] [Food] [Lifestyle]) */}
+      {/* 5. Filter Chips (Gojek Pill Filters) */}
       <section className="citizen-chips-wrapper" aria-label="Filter Kategori Bantuan">
         <div className="citizen-chips-scroll">
           {CATEGORIES.map(cat => (
@@ -339,7 +285,7 @@ export function CitizenHome({
         </div>
       </section>
 
-      {/* 7. Product / Program Cards Grid (Reference: Japanese / Indian / Pizza Place cards) */}
+      {/* 6. Gambar 3: Program Pilihan SLIDE KANAN KIRI (Interaktif Horizontal Swipe) */}
       <section className="citizen-program-section" aria-label="Daftar Program Bantuan">
         <div className="section-head-row">
           <h2 className="section-title">Program Pilihan</h2>
@@ -348,7 +294,7 @@ export function CitizenHome({
           </Link>
         </div>
 
-        <div className="citizen-visual-grid">
+        <div className="citizen-visual-scroll">
           {displayedPrograms.map(prog => (
             <Link key={prog.id} to={prog.link} className="citizen-program-card">
               <div className="program-card-thumb">

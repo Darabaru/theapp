@@ -277,6 +277,66 @@ function useScrollParallax() {
   return false;
 }
 
+function GlobalAppHeader({
+  session,
+  tasks,
+  portal,
+  isKader,
+  isAdmin
+}: {
+  session: Session | null;
+  tasks: Task[];
+  portal: string;
+  isKader?: boolean;
+  isAdmin?: boolean;
+}) {
+  const name = typeof session?.user.user_metadata?.display_name === 'string'
+    ? session.user.user_metadata.display_name.trim().split(/\s+/)[0]
+    : (session?.user.email ? session.user.email.split('@')[0] : '');
+
+  const initial = name ? name.slice(0, 1).toUpperCase() : 'W';
+  const avatarUrl = session?.user.user_metadata?.avatar_url;
+
+  return (
+    <div className="global-app-header">
+      <Link to={session ? "/akun" : "/masuk"} className="global-header-user" aria-label="Profil Akun">
+        <div className="global-user-avatar" aria-hidden="true">
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="" className="global-user-avatar-img" />
+          ) : (
+            <span>{initial}</span>
+          )}
+        </div>
+        <div className="global-user-info">
+          <span className="global-welcome-sub">Selamat datang,</span>
+          <strong className="global-user-name">{name || 'Warga'}</strong>
+        </div>
+      </Link>
+
+      <div className="global-header-actions">
+        {session ? (
+          <TopbarNotifications tasks={tasks} session={session} portal={portal}/>
+        ) : (
+          <Link to="/masuk" className="topbar-icon-btn topbar-notification-btn" aria-label="Masuk">
+            <Bell size={19} strokeWidth={2.2}/>
+            <span className="topbar-bell-badge" aria-hidden="true"/>
+          </Link>
+        )}
+
+        {session && isKader ? (
+          <RoleModeSwitcher
+            session={session}
+            currentPortal={portal}
+            isKader={!!isKader}
+            isAdmin={!!isAdmin}
+            iconOnly={true}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task[];children:ReactNode;session:Session|null;roles:Role[];portal:PortalMode;isKader?:boolean;isAdmin?:boolean}) {
   const location=useLocation();
   useEffect(()=>{window.scrollTo(0,0);document.querySelector<HTMLElement>('h1')?.focus({preventScroll:true})},[location.pathname]);
@@ -390,53 +450,55 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
       </aside>
     ) : null}
     <div className="pilot-workspace">
-      {!isAuthPage ? (
+      {!isAuthPage && portal !== 'donatur' ? (
         <header className={`pilot-topbar${isHeaderHidden ? ' topbar-hidden' : ''}`}>
-          <div className="topbar-left" style={{display:'flex', alignItems:'center'}}>
-            {session ? (
-              <KaderAccountMenu session={session}/>
-            ) : (
-              <Link to="/masuk" className="topbar-avatar-btn" aria-label="Masuk ke Akun">
-                <UserRound size={20} color="#475569"/>
-              </Link>
-            )}
-          </div>
-
-          <div className="topbar-center-brand">
-            <Link to={brandTo} className="topbar-brand-link" aria-label="Beranda darabaru">
-              darabaru
-            </Link>
-          </div>
-
-          <div className="topbar-right" style={{display:'flex', alignItems:'center', gap:'10px', marginLeft:'auto'}}>
-            {session ? (
-              <TopbarNotifications tasks={tasks} session={session} portal={portal}/>
-            ) : null}
-
-            {session ? (
-              <RoleModeSwitcher
-                session={session}
-                currentPortal={portal}
-                isKader={!!isKader}
-                isAdmin={!!isAdmin}
-                iconOnly={true}
-              />
-            ) : null}
-
-            {!session ? (
-              <Link className="top-auth-btn" to="/masuk"><LogIn size={16}/> Masuk</Link>
-            ) : null}
-          </div>
+          {location.pathname === '/akun' ? (
+            <div className="settings-topbar-row" style={{display:'flex', alignItems:'center', width:'100%', justifyContent:'space-between'}}>
+              <div className="topbar-left" style={{display:'flex', alignItems:'center'}}>
+                {session ? (
+                  <KaderAccountMenu session={session}/>
+                ) : (
+                  <Link to="/masuk" className="topbar-avatar-btn" aria-label="Masuk ke Akun">
+                    <UserRound size={20} color="#475569"/>
+                  </Link>
+                )}
+              </div>
+              <div className="topbar-center-brand">
+                <Link to={brandTo} className="topbar-brand-link" aria-label="Beranda darabaru">
+                  darabaru
+                </Link>
+              </div>
+              <div className="topbar-right" style={{display:'flex', alignItems:'center', gap:'10px'}}>
+                {session ? (
+                  <RoleModeSwitcher
+                    session={session}
+                    currentPortal={portal}
+                    isKader={!!isKader}
+                    isAdmin={!!isAdmin}
+                    iconOnly={true}
+                  />
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <GlobalAppHeader
+              session={session}
+              tasks={tasks}
+              portal={portal}
+              isKader={!!isKader}
+              isAdmin={!!isAdmin}
+            />
+          )}
         </header>
       ) : null}
       <main id="content">{children}</main>
-      {!isAuthPage ? (
+      {!isAuthPage && portal !== 'donatur' ? (
         <footer className="pilot-footer">
           DaraBaru · pendaftaran, bantuan, dan verifikasi warga
         </footer>
       ) : null}
     </div>
-    {!isAuthPage ? (
+    {!isAuthPage && portal !== 'donatur' ? (
       <nav className="pilot-bottom" aria-label="Navigasi bawah">
         {portal==='warga'?<>
           <NavLink to="/warga" end><Home size={20}/><span>Beranda</span></NavLink>
@@ -473,7 +535,7 @@ function TopbarNotifications({tasks, session, portal}:{tasks:Task[]; session:Ses
       onClick={()=>dialog.current?.showModal()}
     >
       <Bell size={19} strokeWidth={2.2}/>
-      {count > 0 && <span className="topbar-badge">{count}</span>}
+      <span className="topbar-bell-badge" aria-hidden="true"/>
     </button>
     <dialog ref={dialog} className="header-dialog" aria-labelledby="notifications-title">
       <header><h2 id="notifications-title">Notifikasi</h2><button type="button" aria-label="Tutup notifikasi" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>
