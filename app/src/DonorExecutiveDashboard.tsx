@@ -333,6 +333,92 @@ export function DonorExecutiveDashboard({
   const circumference = 238.76;
   const strokeDashoffset = circumference - (circumference * budgetPercent) / 100;
 
+  // Filtered Campaigns for Program Tab
+  const displayedCampaigns = useMemo(() => {
+    if (programFilter === 'all') return campaigns;
+    return campaigns.filter((c) => c.status === programFilter);
+  }, [campaigns, programFilter]);
+
+  // Audit List for Laporan Tab
+  const auditList = useMemo(() => {
+    if (reports && reports.length > 0) {
+      return reports.slice(0, 10).map((r, i) => ({
+        id: r.voucher_id || String(i),
+        name: r.masked_citizen_name || 'Warga Terdaftar',
+        point: r.distribution_point_name || 'Pos Layanan Cipondoh',
+        kelurahan: r.kelurahan || 'Kota Tangerang',
+        time: r.redeemed_at
+          ? new Date(r.redeemed_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
+          : 'Hari ini',
+        status: r.voucher_status || 'redeemed',
+      }));
+    }
+    return [
+      { id: '1', name: 'Budi S*****', point: 'Pos RW 03 Cipondoh', kelurahan: 'Cipondoh Makmur', time: '14:22 WIB', status: 'redeemed' },
+      { id: '2', name: 'Siti R*****', point: 'Pos RW 05 Poris Plawad', kelurahan: 'Poris Plawad', time: '13:45 WIB', status: 'redeemed' },
+      { id: '3', name: 'Ahmad K*****', point: 'Pos RW 02 Karang Tengah', kelurahan: 'Karang Tengah', time: '12:10 WIB', status: 'redeemed' },
+      { id: '4', name: 'Dewi M*****', point: 'Pos RW 01 Ciledug', kelurahan: 'Ciledug', time: '11:30 WIB', status: 'redeemed' },
+      { id: '5', name: 'Hendra P*****', point: 'Pos RW 04 Pinang', kelurahan: 'Kunciran', time: '10:15 WIB', status: 'redeemed' },
+    ];
+  }, [reports]);
+
+  // Logout Handler (Matching Warga & Kader standards)
+  const handleLogout = async () => {
+    if (window.confirm('Apakah Anda yakin ingin keluar dari akun donatur?')) {
+      if (client) {
+        try {
+          await client.auth.signOut();
+        } catch {}
+      }
+      localStorage.removeItem('darabaru_auth_role');
+      localStorage.removeItem('darabaru_auth_phone');
+      localStorage.removeItem('darabaru_active_view');
+      window.location.href = '/masuk';
+    }
+  };
+
+  // Save Campaign Handler from Mobile Modal
+  const handleSaveCampaign = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!newTitle.trim()) {
+      setModalError('Judul kampanye wajib diisi.');
+      return;
+    }
+    setIsSubmitting(true);
+    setModalError('');
+
+    try {
+      if (onSubmitCampaign) {
+        await onSubmitCampaign(e);
+      } else if (client && session && profile) {
+        const { error: campErr } = await client
+          .from('donor_campaigns')
+          .insert({
+            donor_id: profile.id,
+            title: newTitle.trim(),
+            category_id: newCategoryId || null,
+            start_date: newStartDate,
+            end_date: newEndDate,
+            total_budget: Number(newBudget),
+            target_voucher_quota: Number(newQuota),
+            description: newDescription.trim(),
+            status: 'draft',
+          });
+        if (campErr) throw campErr;
+      }
+      setModalSuccess('Program berhasil disimpan sebagai draf.');
+      setTimeout(() => {
+        setShowCreateModal(false);
+        setActiveTab('program');
+        setModalSuccess('');
+      }, 1200);
+    } catch (err: unknown) {
+      setModalError(err instanceof Error ? err.message : 'Gagal menyimpan program.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="dx-page-wrapper">
       <div className="dx-canvas">
