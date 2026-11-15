@@ -11,8 +11,10 @@ import {
   Trash2,
   Copy,
   AlertTriangle,
-  RotateCcw
+  RotateCcw,
+  Clock
 } from 'lucide-react';
+import { compressImage } from './imageUtils';
 import type {
   FamilyNote,
   NoteColor,
@@ -499,22 +501,23 @@ export function FamilyNoteEditorModal({
               />
             </div>
 
-            {/* Creative Tab Switcher */}
-            <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
+            {/* Creative Tab Switcher (Modern Segmented Switch) */}
+            <div className="modal-segmented-switch">
               <button
                 type="button"
-                className={`ink-tool-btn ${activeTab === 'basic' ? 'active' : ''}`}
+                className={`segmented-switch-btn ${activeTab === 'basic' ? 'active' : ''}`}
                 onClick={() => setActiveTab('basic')}
               >
-                Pengaturan Waktu
+                <Clock size={14} />
+                <span>Pengaturan Waktu</span>
               </button>
               <button
                 type="button"
-                className={`ink-tool-btn ${activeTab === 'creative' ? 'active' : ''}`}
+                className={`segmented-switch-btn ${activeTab === 'creative' ? 'active' : ''}`}
                 onClick={() => setActiveTab('creative')}
               >
-                <PenTool size={13} style={{ display: 'inline', marginRight: 4 }} />
-                Gambar &amp; Coretan Jari
+                <PenTool size={14} />
+                <span>Gambar &amp; Coretan Jari</span>
               </button>
             </div>
 
@@ -684,12 +687,12 @@ export function FamilyNoteEditorModal({
               </div>
             )}
 
-            {/* Actions */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
-              <button type="button" className="board-btn-secondary" onClick={onClose} disabled={busy}>
+            {/* Actions (Modern Super-App Buttons) */}
+            <div className="modal-action-footer">
+              <button type="button" className="modal-btn-cancel" onClick={onClose} disabled={busy}>
                 Batal
               </button>
-              <button type="submit" className="board-btn-primary" disabled={busy}>
+              <button type="submit" className="modal-btn-submit" disabled={busy}>
                 {busy ? 'Menyimpan…' : isEditing ? 'Simpan Perubahan' : 'Tempelkan Note'}
               </button>
             </div>

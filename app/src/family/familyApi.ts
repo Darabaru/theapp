@@ -6,6 +6,7 @@ import type {
   FamilyNoteElement,
   NoteElementInput,
   FamilyPost,
+  FamilyPostComment,
   NoteColor
 } from './types';
 
@@ -341,4 +342,28 @@ export async function uploadFamilyMedia(
 
   if (error) throw error;
   return storagePath;
+}
+
+export async function listFamilyPostComments(
+  client: SupabaseClient,
+  postId: string
+): Promise<FamilyPostComment[]> {
+  const { data, error } = await client.rpc('list_family_post_comments', {
+    p_post_id: postId
+  });
+  if (error) throw error;
+  return (data || []) as FamilyPostComment[];
+}
+
+export async function addFamilyPostComment(
+  client: SupabaseClient,
+  postId: string,
+  body: string
+): Promise<FamilyPostComment> {
+  const { data, error } = await client.rpc('add_family_post_comment', {
+    p_post_id: postId,
+    p_body: body.trim()
+  });
+  if (error) throw error;
+  return data as FamilyPostComment;
 }

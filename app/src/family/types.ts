@@ -84,6 +84,17 @@ export interface FamilyPost {
   updated_at: string;
 }
 
+export interface FamilyPostComment {
+  id: string;
+  post_id: string;
+  household_id: string;
+  created_by: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface FamilyFeature {
   code: string;
   title: string;

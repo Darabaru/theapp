@@ -7,6 +7,7 @@ import {
   getAuthenticatedMediaUrl,
   releaseAuthenticatedMediaUrl
 } from './familyApi';
+import { ImageLightboxModal } from './ImageLightboxModal';
 
 interface FamilyNoteCardProps {
   client: SupabaseClient;
@@ -44,6 +45,7 @@ export function FamilyNoteCard({
 }: FamilyNoteCardProps) {
   const [elements, setElements] = useState<FamilyNoteElement[]>([]);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [showLightbox, setShowLightbox] = useState(false);
 
   useEffect(() => {
     if (note.id.startsWith('preview-')) return;
@@ -175,12 +177,30 @@ export function FamilyNoteCard({
       {/* Title */}
       <h3 className="fun-note-title">{note.title || 'Catatan Kulkas'}</h3>
 
-      {/* Image if present */}
+      {/* Image if present (Click to zoom) */}
       {imageElement && imageElement.media_path && imageUrls[imageElement.media_path] && (
-        <img
+        <div
+          className="note-photo-thumbnail-box"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowLightbox(true);
+          }}
+          title="Klik untuk melihat foto lebih besar"
+        >
+          <img
+            src={imageUrls[imageElement.media_path]}
+            alt="Foto catatan"
+            className="fun-note-photo"
+          />
+          <span className="photo-zoom-badge">🔍 Zoom</span>
+        </div>
+      )}
+
+      {showLightbox && imageElement && imageElement.media_path && imageUrls[imageElement.media_path] && (
+        <ImageLightboxModal
           src={imageUrls[imageElement.media_path]}
-          alt="Foto catatan"
-          className="fun-note-photo"
+          alt={note.title}
+          onClose={() => setShowLightbox(false)}
         />
       )}
 

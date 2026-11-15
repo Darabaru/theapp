@@ -1,26 +1,43 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
+  Award,
   BarChart3,
   Bell,
   Calendar,
   CalendarDays,
+  Check,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
+  FileText,
+  Filter,
   Heart,
+  HelpCircle,
   Home,
+  Info,
+  Lock,
+  LogOut,
   MapPin,
   Megaphone,
   MessageSquare,
+  Phone,
   Plus,
   QrCode,
+  Search,
   Settings,
+  ShieldCheck,
+  Smartphone,
   Store,
   Tag,
   Ticket,
+  UploadCloud,
   Users,
   Wallet,
+  X,
   Zap,
 } from 'lucide-react';
 import './donor-executive.css';
@@ -107,6 +124,12 @@ const formatMoneyCompact = (value: number) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 };
 
+const localDate = (days = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 // Featured Programs for Real Carousel Pagination
 const FEATURED_SLIDES = [
   {
@@ -142,12 +165,16 @@ export function DonorExecutiveDashboard({
   setSelected,
   reports,
   points: _points,
+  categories = [],
   ledger,
   proofUrls: _proofUrls,
-  creativeUrls: _creativeUrls,
+  creativeUrls = {},
   error: _error,
+  client,
+  session,
   onPrivacy: _onPrivacy,
   onOpenStudio,
+  onSubmitCampaign,
 }: {
   profile: Profile | null;
   campaigns: Campaign[];
@@ -155,14 +182,42 @@ export function DonorExecutiveDashboard({
   setSelected: (value: string) => void;
   reports: Report[];
   points: Point[];
+  categories?: { id: string; category_name: string }[];
   ledger: Ledger[];
-  proofUrls: Record<string, string>;
-  creativeUrls: Record<string, string>;
-  error: string;
+  proofUrls?: Record<string, string>;
+  creativeUrls?: Record<string, string>;
+  error?: string;
+  client?: SupabaseClient;
+  session?: Session;
   onPrivacy: (field: 'show_party' | 'is_profile_hidden', value: boolean) => void;
-  onOpenStudio: () => void;
+  onOpenStudio?: () => void;
+  onSubmitCampaign?: (e: FormEvent<HTMLFormElement>) => Promise<void>;
 }) {
   const [activeTab, setActiveTab] = useState<'beranda' | 'program' | 'laporan' | 'pengaturan'>('beranda');
+  const [programFilter, setProgramFilter] = useState<'all' | 'active' | 'draft' | 'completed'>('all');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [modalStep, setModalStep] = useState(1);
+  const [anonymous, setAnonymous] = useState(profile?.is_profile_hidden || false);
+  const [showParty, setShowParty] = useState(profile?.show_party ?? true);
+
+  // Form state for creating a campaign
+  const [newTitle, setNewTitle] = useState('');
+  const [newCategoryId, setNewCategoryId] = useState('');
+  const [newBudget, setNewBudget] = useState('1000000000');
+  const [newStartDate, setNewStartDate] = useState(localDate(7));
+  const [newEndDate, setNewEndDate] = useState(localDate(37));
+  const [newPointId, setNewPointId] = useState('');
+  const [newQuota, setNewQuota] = useState('12500');
+  const [newDescription, setNewDescription] = useState('Penyaluran paket bahan pokok dan pangan murah untuk warga prasejahtera.');
+  const [newQuestion, setNewQuestion] = useState('Bantuan sembako ini diperuntukkan bagi warga ber-KTP setempat?');
+  const [newOptionA, setNewOptionA] = useState('Benar, untuk warga terdaftar');
+  const [newOptionB, setNewOptionB] = useState('Salah');
+  const [newOptionC, setNewOptionC] = useState('Hanya untuk pendatang');
+  const [newOptionD, setNewOptionD] = useState('Tidak berlaku');
+  const [newCorrect, setNewCorrect] = useState('A');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [modalError, setModalError] = useState('');
+  const [modalSuccess, setModalSuccess] = useState('');
 
   // Geo Data for Map
   const [geo, setGeo] = useState<GeoData | null>(null);

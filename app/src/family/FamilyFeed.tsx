@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   MessageSquare,
@@ -7,9 +7,11 @@ import {
   Trash2,
   X,
   User,
-  Clock
+  Clock,
+  MessageCircle,
+  CornerDownRight
 } from 'lucide-react';
-import type { FamilyPost } from './types';
+import type { FamilyPost, FamilyPostComment } from './types';
 import {
   listFamilyPosts,
   saveFamilyPost,
@@ -17,8 +19,12 @@ import {
   uploadFamilyMedia,
   getAuthenticatedMediaUrl,
   releaseAuthenticatedMediaUrl,
+  listFamilyPostComments,
+  addFamilyPostComment,
   parseFamilyError
 } from './familyApi';
+import { compressImage } from './imageUtils';
+import { ImageLightboxModal } from './ImageLightboxModal';
 
 interface FamilyFeedProps {
   client: SupabaseClient;
@@ -40,6 +46,43 @@ export function FamilyFeed({
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [postMediaUrls, setPostMediaUrls] = useState<Record<string, string>>({});
+
+  // Lightbox Zoom state
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+
+  // Comments state keyed by post ID
+  const [commentsMap, setCommentsMap] = useState<Record<string, FamilyPostComment[]>>({
+    'preview-post-1': [
+      {
+        id: 'c-prev-1',
+        post_id: 'preview-post-1',
+        household_id: householdId,
+        created_by: 'user-2',
+        author_name: 'Ibu Siti',
+        body: 'Aamiin ya rabbal alamin, semangat kerjanya bapak & keluarga 🤲❤️',
+        created_at: new Date(Date.now() - 3600000).toISOString(),
+        updated_at: new Date(Date.now() - 3600000).toISOString()
+      }
+    ],
+    'preview-post-2': [
+      {
+        id: 'c-prev-2',
+        post_id: 'preview-post-2',
+        household_id: householdId,
+        created_by: 'user-1',
+        author_name: 'Bapak Budi',
+        body: 'Pintar anak bapak! Nanti sore bapak bawakan biskuit kesukaannya ya 👶🍪',
+        created_at: new Date(Date.now() - 3600000 * 3).toISOString(),
+        updated_at: new Date(Date.now() - 3600000 * 3).toISOString()
+      }
+    ]
+  });
+
+  const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({
+    'preview-post-1': true // Expand first post comments by default
+  });
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [submittingComment, setSubmittingComment] = useState<Record<string, boolean>>({});
 
   const fetchPosts = async () => {
     try {
@@ -101,17 +144,24 @@ export function FamilyFeed({
     };
   }, [client]);
 
-  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Photo Select with automatic client-side compression
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       onError('Berkas harus berupa gambar foto');
       return;
     }
-    setSelectedPhoto(file);
-    setPhotoPreview(URL.createObjectURL(file));
+    try {
+      const { blob, previewUrl } = await compressImage(file, 1200, 0.82);
+      setSelectedPhoto(new File([blob], file.name, { type: 'image/webp' }));
+      setPhotoPreview(previewUrl);
+    } catch (err: any) {
+      onError(err?.message || 'Gagal memproses gambar foto');
+    }
   };
 
+  // Submit Post
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newText.trim()) {
@@ -122,7 +172,7 @@ export function FamilyFeed({
     try {
       setBusy(true);
 
-      // Local preview fallback or preview household (guaranteed to work immediately)
+      // Local preview fallback or preview household (works instantly)
       if (!currentUserId || householdId.startsWith('preview-') || (typeof window !== 'undefined' && window.location.port === '6100')) {
         const localId = 'post-' + Date.now();
         const fakePath = photoPreview ? `local-img-${localId}` : null;
@@ -199,6 +249,63 @@ export function FamilyFeed({
     }
   };
 
+  // Toggle & fetch comments for a post
+  const toggleComments = async (postId: string) => {
+    const nextState = !expandedComments[postId];
+    setExpandedComments((prev) => ({ ...prev, [postId]: nextState }));
+
+    // Fetch comments from remote backend if not already loaded and in live mode
+    if (nextState && !postId.startsWith('preview-') && !postId.startsWith('post-') && currentUserId) {
+      try {
+        const comments = await listFamilyPostComments(client, postId);
+        setCommentsMap((prev) => ({ ...prev, [postId]: comments }));
+      } catch (_) {}
+    }
+  };
+
+  // Submit a comment reply
+  const handleSubmitComment = async (postId: string, e: React.FormEvent) => {
+    e.preventDefault();
+    const draft = commentDrafts[postId]?.trim();
+    if (!draft) return;
+
+    try {
+      setSubmittingComment((prev) => ({ ...prev, [postId]: true }));
+
+      // Preview / mock fallback
+      if (postId.startsWith('preview-') || postId.startsWith('post-') || !currentUserId) {
+        const localComment: FamilyPostComment = {
+          id: 'c-loc-' + Date.now(),
+          post_id: postId,
+          household_id: householdId,
+          created_by: currentUserId || 'current-user',
+          author_name: 'Anda',
+          body: draft,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        setCommentsMap((prev) => ({
+          ...prev,
+          [postId]: [...(prev[postId] || []), localComment]
+        }));
+        setCommentDrafts((prev) => ({ ...prev, [postId]: '' }));
+        return;
+      }
+
+      // Live Supabase RPC
+      const created = await addFamilyPostComment(client, postId, draft);
+      setCommentsMap((prev) => ({
+        ...prev,
+        [postId]: [...(prev[postId] || []), created]
+      }));
+      setCommentDrafts((prev) => ({ ...prev, [postId]: '' }));
+    } catch (err) {
+      onError(parseFamilyError(err, 'Gagal mengirim komentar'));
+    } finally {
+      setSubmittingComment((prev) => ({ ...prev, [postId]: false }));
+    }
+  };
+
   const formatPostTime = (isoString: string) => {
     const d = new Date(isoString);
     return d.toLocaleDateString('id-ID', {
@@ -231,7 +338,7 @@ export function FamilyFeed({
         />
 
         {photoPreview && (
-          <div style={{ position: 'relative', width: '80px', height: '80px', marginBottom: '0.5rem' }}>
+          <div style={{ position: 'relative', width: '90px', height: '90px', marginBottom: '0.5rem' }}>
             <img
               src={photoPreview}
               alt="Pratinjau foto kabar"
@@ -263,8 +370,8 @@ export function FamilyFeed({
 
         <div className="feed-bottom-toolbar">
           <label className="feed-photo-btn">
-            <ImageIcon size={14} />
-            <span>Tambah Foto</span>
+            <ImageIcon size={15} />
+            <span>{selectedPhoto ? selectedPhoto.name.slice(0, 14) + '…' : 'Tambah Foto'}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -278,7 +385,7 @@ export function FamilyFeed({
             className="feed-submit-btn"
             disabled={busy || !newText.trim()}
           >
-            <Send size={12} />
+            <Send size={13} />
             <span>{busy ? 'Mengirim…' : 'Bagikan'}</span>
           </button>
         </div>
@@ -290,83 +397,141 @@ export function FamilyFeed({
       ) : posts.length === 0 ? (
         <div className="cal-agenda-empty">Belum ada kabar keluarga yang dibagikan.</div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-          {posts.map((post) => (
-            <div
-              key={post.id}
-              style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '14px',
-                padding: '0.75rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.5rem'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <div
-                    style={{
-                      width: '26px',
-                      height: '26px',
-                      borderRadius: '50%',
-                      background: '#eff6ff',
-                      color: '#0052cc',
-                      display: 'grid',
-                      placeItems: 'center'
-                    }}
-                  >
-                    <User size={13} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {posts.map((post) => {
+            const comments = commentsMap[post.id] || [];
+            const isCommentsOpen = !!expandedComments[post.id];
+
+            return (
+              <div key={post.id} className="feed-post-card">
+                {/* Post Head */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div className="feed-author-avatar">
+                      <User size={13} />
+                    </div>
+                    <div>
+                      <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>
+                        {post.created_by === currentUserId ? 'Anda' : 'Anggota Keluarga'}
+                      </strong>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginLeft: '6px' }}>
+                        • {formatPostTime(post.created_at)}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>
-                      {post.created_by === currentUserId ? 'Anda' : 'Anggota Keluarga'}
-                    </strong>
-                    <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginLeft: '6px' }}>
-                      • {formatPostTime(post.created_at)}
-                    </span>
-                  </div>
+
+                  {post.created_by === currentUserId && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePost(post.id)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#94a3b8',
+                        cursor: 'pointer',
+                        padding: '2px'
+                      }}
+                      title="Hapus"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
                 </div>
 
-                {post.created_by === currentUserId && (
+                {/* Post Body */}
+                <p style={{ margin: 0, fontSize: '0.86rem', color: '#334155', lineHeight: 1.45 }}>
+                  {post.body}
+                </p>
+
+                {/* Photo Thumbnail with Click to Zoom */}
+                {post.image_path && postMediaUrls[post.image_path] && (
+                  <div
+                    className="feed-photo-thumbnail-box"
+                    onClick={() => setLightboxImage(postMediaUrls[post.image_path!])}
+                    title="Klik untuk memperbesar foto"
+                  >
+                    <img
+                      src={postMediaUrls[post.image_path]}
+                      alt="Foto kabar"
+                      className="feed-post-photo"
+                    />
+                    <span className="photo-zoom-badge">🔍 Perbesar Foto</span>
+                  </div>
+                )}
+
+                {/* Post Actions: Komentar */}
+                <div className="feed-post-actions-bar">
                   <button
                     type="button"
-                    onClick={() => handleDeletePost(post.id)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#94a3b8',
-                      cursor: 'pointer',
-                      padding: '2px'
-                    }}
-                    title="Hapus"
+                    className="feed-comment-toggle-btn"
+                    onClick={() => toggleComments(post.id)}
                   >
-                    <Trash2 size={13} />
+                    <MessageCircle size={14} />
+                    <span>
+                      Komentar {comments.length > 0 ? `(${comments.length})` : ''}
+                    </span>
                   </button>
+                </div>
+
+                {/* Collapsible Comments Thread */}
+                {isCommentsOpen && (
+                  <div className="feed-comments-thread">
+                    {/* Comments List */}
+                    {comments.length > 0 ? (
+                      <div className="feed-comments-list">
+                        {comments.map((comment) => (
+                          <div key={comment.id} className="feed-comment-item">
+                            <div className="feed-comment-head">
+                              <span className="feed-comment-author">{comment.author_name}</span>
+                              <span className="feed-comment-time">{formatPostTime(comment.created_at)}</span>
+                            </div>
+                            <p className="feed-comment-body">{comment.body}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="feed-no-comments">Belum ada balasan. Jadilah yang pertama berkomentar!</div>
+                    )}
+
+                    {/* Quick Reply Form */}
+                    <form
+                      onSubmit={(e) => handleSubmitComment(post.id, e)}
+                      className="feed-comment-form"
+                    >
+                      <input
+                        type="text"
+                        className="feed-comment-input"
+                        placeholder="Tulis balasan untuk keluarga..."
+                        maxLength={1000}
+                        value={commentDrafts[post.id] || ''}
+                        onChange={(e) =>
+                          setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
+                        }
+                      />
+                      <button
+                        type="submit"
+                        className="feed-comment-send-btn"
+                        disabled={submittingComment[post.id] || !(commentDrafts[post.id]?.trim())}
+                        title="Kirim Komentar"
+                      >
+                        <Send size={12} />
+                      </button>
+                    </form>
+                  </div>
                 )}
               </div>
-
-              <p style={{ margin: 0, fontSize: '0.85rem', color: '#334155', lineHeight: 1.45 }}>
-                {post.body}
-              </p>
-
-              {post.image_path && postMediaUrls[post.image_path] && (
-                <img
-                  src={postMediaUrls[post.image_path]}
-                  alt="Foto kabar"
-                  style={{
-                    width: '100%',
-                    maxHeight: '220px',
-                    objectFit: 'cover',
-                    borderRadius: '10px',
-                    border: '1px solid #e2e8f0'
-                  }}
-                />
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
+      )}
+
+      {/* Lightbox Modal for Photo Zoom */}
+      {lightboxImage && (
+        <ImageLightboxModal
+          src={lightboxImage}
+          alt="Foto Kabar Keluarga"
+          onClose={() => setLightboxImage(null)}
+        />
       )}
     </section>
   );
