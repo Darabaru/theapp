@@ -973,7 +973,7 @@ function AccountPage({session,refresh,isKader,isAdmin,portal,data}:{session:Sess
   const initialTab = (searchParams.get('tab') as 'menu'|'profile'|'identity'|'security'|'status'|'claims'|'qr'|'certificate') || 'menu';
   const userRegistrations = session ? data.registrations.filter(x => x.owner_user_id === session.user.id) : [];
 
-  return <Page eyebrow="Akun Saya">
+  return <Page>
     <AccountProfile
       key={session?.user.id}
       session={session}
@@ -3804,11 +3804,11 @@ function App(){
     }
   }, []);
 
-  // Kunci kestabilan layar mobile: Cegah gesture zoom iOS Safari tanpa memblokir touch normal
+  // Kunci kestabilan layar mobile: Cegah gesture zoom iOS Safari hanya di portal aplikasi, izinkan zoom di presentasi (hub)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (portal === 'hub') return;
 
-    // Cegah gesture pinch zoom bawaan Safari iOS
     const preventGesture = (e: Event) => {
       e.preventDefault();
     };
