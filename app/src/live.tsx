@@ -33,6 +33,7 @@ import {DonorPortal} from './DonorPortal';
 import {DonorCitizen} from './DonorCitizen';
 import {KaderVoucherScanner} from './KaderVoucherScanner';
 import {GoogleMapView} from './components/GoogleMapView';
+import {PresentationDeck} from './PresentationDeck';
 import './citizen-responsive.css';
 import './citizen-local-preview.css';
 
@@ -373,6 +374,11 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
   const topCaption = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : portal === 'donatur' ? 'Portal Donatur' : 'Layanan Warga';
   const isAuthPage = location.pathname === '/masuk';
   const isHeaderHidden = useScrollParallax();
+
+  const isPresentation = (portal === 'hub' && location.pathname === '/') || location.pathname === '/presentasi';
+  if (isPresentation) {
+    return <main id="content">{children}</main>;
+  }
 
   const links = (() => {
     if (portal === 'kader') {
@@ -3862,8 +3868,11 @@ function App(){
                     <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} programs={data.programs} claims={data.claims} refresh={refresh} isKader={isKader} isAdmin={isAdmin}/>
                   ) : <NotKaderNotice session={session}/>
                 ) : <Navigate to="/masuk" replace/>
-              ) : portal === 'donatur' ? (session && client ? <DonorPortal client={client} session={session}/> : <Navigate to="/masuk" replace/>) : portal === 'hub' ? <PortalHub/> : <Navigate to={defaultRoot} replace/>
+              ) : portal === 'donatur' ? (session && client ? <DonorPortal client={client} session={session}/> : <Navigate to="/masuk" replace/>) : portal === 'hub' ? <PresentationDeck/> : <Navigate to={defaultRoot} replace/>
             }/>
+
+            <Route path="/presentasi" element={<PresentationDeck/>}/>
+            <Route path="/hub" element={<PortalHub/>}/>
 
             {/* Backwards-compatible /kader redirects */}
             <Route path="/kader" element={<Navigate to="/" replace/>}/>
