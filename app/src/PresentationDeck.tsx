@@ -1324,60 +1324,92 @@ export function PresentationDeck() {
                         </div>
                       </div>
 
-                      {/* DEVICE 3: LAPTOP/MONITOR DEWAN & LPM */}
-                      <div className="db-laptop-frame">
-                        <div className="db-laptop-bar">
-                          <span>
-                            Dashboard Eksekutif Dewan & LPM · Wilayah Cipondoh Indah
-                          </span>
-                          <span style={{ color: '#38bdf8' }}>Live Aggregate</span>
-                        </div>
-                        <div className="db-laptop-body">
-                          <div className="db-grid-3" style={{ gap: '10px' }}>
-                            <div className="db-metric-box" style={{ padding: '10px' }}>
-                              <span className="db-metric-value" style={{ fontSize: '20px' }}>
-                                512
-                              </span>
-                              <span className="db-metric-label" style={{ fontSize: '9.5px' }}>
-                                UMKM Terdaftar
-                              </span>
-                            </div>
-                            <div className="db-metric-box" style={{ padding: '10px' }}>
-                              <span className="db-metric-value" style={{ fontSize: '20px' }}>
-                                99.2%
-                              </span>
-                              <span className="db-metric-label" style={{ fontSize: '9.5px' }}>
-                                Bansos Tepat NIK
-                              </span>
-                            </div>
-                            <div className="db-metric-box" style={{ padding: '10px' }}>
-                              <span
-                                className="db-metric-value"
-                                style={{ fontSize: '20px', color: '#16a34a' }}
+                      {/* DEVICE 3: SMARTPHONE DEWAN & LPM */}
+                      <div className="db-phone-frame" style={{ borderColor: '#1e293b' }}>
+                        <div className="db-phone-notch" style={{ background: '#1e293b' }} />
+                        <div className="db-phone-screen">
+                          <div
+                            className="db-phone-header"
+                            style={{ background: '#0f172a', borderBottomColor: '#1e293b' }}
+                          >
+                            <div>
+                              <strong
+                                style={{ fontSize: '11px', display: 'block', color: '#ffffff' }}
                               >
-                                1.8%
-                              </span>
-                              <span className="db-metric-label" style={{ fontSize: '9.5px' }}>
-                                Prevalensi Stunting
+                                dewan.darabaru.online
+                              </strong>
+                              <span style={{ fontSize: '9.5px', color: '#94a3b8' }}>
+                                Kendali Dewan & LPM
                               </span>
                             </div>
+                            <span
+                              className="db-badge-blue"
+                              style={{ background: '#1e293b', color: '#38bdf8' }}
+                            >
+                              Live Pantau
+                            </span>
                           </div>
+                          <div className="db-phone-body">
+                            <div
+                              style={{
+                                display: 'grid',
+                                gridTemplateColumns: '1fr 1fr 1fr',
+                                gap: '6px',
+                              }}
+                            >
+                              <div
+                                className="db-metric-box"
+                                style={{ padding: '7px 4px', textAlign: 'center' }}
+                              >
+                                <span className="db-metric-value" style={{ fontSize: '14px' }}>
+                                  512
+                                </span>
+                                <span className="db-metric-label" style={{ fontSize: '8px' }}>
+                                  UMKM Aktif
+                                </span>
+                              </div>
+                              <div
+                                className="db-metric-box"
+                                style={{ padding: '7px 4px', textAlign: 'center' }}
+                              >
+                                <span className="db-metric-value" style={{ fontSize: '14px' }}>
+                                  99.2%
+                                </span>
+                                <span className="db-metric-label" style={{ fontSize: '8px' }}>
+                                  Tepat NIK
+                                </span>
+                              </div>
+                              <div
+                                className="db-metric-box"
+                                style={{ padding: '7px 4px', textAlign: 'center' }}
+                              >
+                                <span
+                                  className="db-metric-value"
+                                  style={{ fontSize: '14px', color: '#16a34a' }}
+                                >
+                                  1.8%
+                                </span>
+                                <span className="db-metric-label" style={{ fontSize: '8px' }}>
+                                  Stunting
+                                </span>
+                              </div>
+                            </div>
 
-                          <div className="db-mini-card" style={{ padding: '12px' }}>
-                            <strong style={{ fontSize: '11.5px', marginBottom: '6px' }}>
-                              Status Penyaluran Program Pangan
-                            </strong>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                              <div className="db-mini-row" style={{ fontSize: '10.5px' }}>
-                                <span>Kupon Beras Subsidi RW 01 - RW 06</span>
-                                <span className="db-badge-green">1.000 / 1.000 Tertebus</span>
+                            <div className="db-mini-card">
+                              <strong style={{ fontSize: '10.5px' }}>
+                                Penyaluran Program Pangan
+                              </strong>
+                              <div className="db-mini-row" style={{ fontSize: '9.5px' }}>
+                                <span>Kupon Beras RW 01–06</span>
+                                <span className="db-badge-green">100% Tuntas</span>
                               </div>
                               <div
                                 style={{
                                   background: '#e2e8f0',
-                                  height: '7px',
+                                  height: '6px',
                                   borderRadius: '4px',
                                   overflow: 'hidden',
+                                  marginTop: '2px',
                                 }}
                               >
                                 <div
@@ -1388,19 +1420,29 @@ export function PresentationDeck() {
                                   }}
                                 />
                               </div>
-                              <span style={{ fontSize: '10px', color: '#64748b' }}>
-                                0% Kebocoran Dana · Pencairan ke Warung Mitra RW
+                              <span style={{ fontSize: '9px', color: '#64748b' }}>
+                                0% Kebocoran · Cair ke Warung Mitra RW
                               </span>
                             </div>
-                          </div>
 
-                          <div className="db-mini-card" style={{ padding: '12px' }}>
-                            <strong style={{ fontSize: '11.5px', marginBottom: '4px' }}>
-                              Aspirasi & Pesan Langsung Warga
-                            </strong>
-                            <p style={{ fontSize: '10.5px', color: '#475569', margin: 0 }}>
-                              Warga RW 03: "Terima kasih jadwal posyandu dan timbang balita bisa dicek lewat HP tanpa kartu antre lagi."
-                            </p>
+                            <div className="db-mini-card">
+                              <div className="db-mini-row">
+                                <strong style={{ fontSize: '10.5px' }}>
+                                  Suara & Kritik Warga
+                                </strong>
+                                <span className="db-badge-blue">Terbuka</span>
+                              </div>
+                              <p
+                                style={{
+                                  fontSize: '9.5px',
+                                  color: '#475569',
+                                  margin: 0,
+                                  lineHeight: 1.4,
+                                }}
+                              >
+                                "Jadwal posyandu dan gizi anak kini transparan lewat HP tanpa kartu manual."
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>
