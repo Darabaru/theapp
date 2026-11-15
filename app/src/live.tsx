@@ -7,7 +7,7 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, Bell, BookOpen, Building2, Camera, Check, CheckCircle2,
-  ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, Copy, ExternalLink, FileText, Gift, Home, Image as ImageIcon, Info, KeyRound,
+  ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardList, Copy, ExternalLink, FileText, Gift, Home, Image as ImageIcon, Info, KeyRound,
   LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Store, Trash2,
   UserRound, UsersRound, X
 } from 'lucide-react';
