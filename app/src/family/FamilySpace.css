@@ -1,0 +1,1211 @@
+/* ==========================================================================
+   Ruang Keluarga DaraBaru - Super App Native Mobile Design System (Gojek-Style)
+   PLAYFUL, TACTILE, VERY FUN FRIDGE STICKY NOTES WITH SPRING BOUNCE ANIMATIONS
+   ========================================================================== */
+
+.family-space-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 0 5rem;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. Family Top Profile Card (Gojek Top-Bar Wallet Style)
+   ========================================================================== */
+.family-profile-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1.15rem 1.25rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.family-profile-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.family-profile-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.family-profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #0052cc;
+  background: #eff6ff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  width: fit-content;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.family-profile-name {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.family-profile-subtitle {
+  font-size: 0.82rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Gojek-Style Category Pill Chips Switcher */
+.family-category-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.family-category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-height: 38px;
+}
+
+.family-category-chip:hover {
+  background: #f8fafc;
+  color: #0f172a;
+  transform: translateY(-1px);
+}
+
+.family-category-chip.active {
+  background: #0052cc;
+  border-color: #0052cc;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.28);
+}
+
+/* ==========================================================================
+   2. Calendar 7-Day Strip (Gojek / Native iOS Health Style)
+   ========================================================================== */
+.family-calendar-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1.15rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cal-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-month-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.cal-nav-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.cal-nav-pill-btn {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+  transition: all 0.15s;
+}
+
+.cal-nav-pill-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.cal-nav-pill-btn.primary {
+  background: #eff6ff;
+  border-color: #dbeafe;
+  color: #0052cc;
+}
+
+/* 7 Capsule Days */
+.cal-days-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.35rem;
+}
+
+.cal-day-capsule {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 0.15rem;
+  border-radius: 14px;
+  border: 1px solid #f1f5f9;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-height: 54px;
+}
+
+.cal-day-capsule:hover {
+  background: #f1f5f9;
+  transform: translateY(-2px);
+}
+
+.cal-day-capsule.active {
+  background: #0052cc;
+  border-color: #0052cc;
+  color: #ffffff;
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.28);
+}
+
+.cal-day-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.cal-day-capsule.active .cal-day-name {
+  color: #dbeafe;
+}
+
+.cal-day-num {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cal-day-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #0052cc;
+  margin-top: 3px;
+}
+
+.cal-day-capsule.active .cal-day-dot {
+  background: #ffffff;
+}
+
+/* Agenda for selected day */
+.cal-agenda-block {
+  border-top: 1px solid #f1f5f9;
+  padding-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cal-agenda-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cal-agenda-card:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transform: translateY(-1px);
+}
+
+.cal-agenda-time-pill {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #0052cc;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  padding: 4px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.cal-agenda-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cal-agenda-title {
+  font-size: 0.88rem;
+  font-weight: 750;
+  color: #0f172a;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-agenda-sub {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-agenda-empty {
+  text-align: center;
+  padding: 0.85rem 0.5rem;
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+/* ==========================================================================
+   3. Notes Section: PLAYFUL, FUN, TACTILE FRIDGE STICKY NOTES
+   ========================================================================== */
+.family-notes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.notes-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.25rem;
+}
+
+.notes-section-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+/* ==========================================================================
+   Interactive Fridge Board Container (Zoom, Pan, Drag & Drop, Tempel Random)
+   ========================================================================== */
+.family-fridge-board-frame {
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05);
+  padding: 1rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  margin-bottom: 1.25rem;
+  position: relative;
+}
+
+.family-fridge-board-frame.board-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  border-radius: 0;
+  height: 100vh;
+  margin: 0;
+  padding: 1rem;
+  background: #ffffff;
+}
+
+.family-fridge-board-frame.board-fullscreen .fridge-canvas-viewport {
+  height: calc(100vh - 135px);
+}
+
+.fridge-board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fridge-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.fridge-badge-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #eff6ff;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  box-shadow: 0 2px 6px rgba(0, 82, 204, 0.12);
+  flex-shrink: 0;
+}
+
+.fridge-header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.fridge-header-title {
+  font-size: 1.05rem;
+  font-weight: 850;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.fridge-count-tag {
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.fridge-header-sub {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin: 2px 0 0;
+}
+
+.fridge-header-primary-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fridge-btn-new-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: linear-gradient(135deg, #0052cc 0%, #2563eb 100%);
+  color: #ffffff;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 0.45rem 0.85rem;
+  border-radius: 12px;
+  cursor: pointer;
+  min-height: 36px;
+  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.28);
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fridge-btn-new-note:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 6px 16px rgba(0, 82, 204, 0.4);
+}
+
+.fridge-btn-new-note:active {
+  transform: scale(0.96);
+}
+
+.fridge-btn-drawer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.45rem 0.75rem;
+  border-radius: 12px;
+  cursor: pointer;
+  min-height: 36px;
+  transition: all 0.15s;
+}
+
+.fridge-btn-drawer:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Toolbar Strip: Zoom & Playful Actions */
+.fridge-toolbar-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #f8fafc;
+  border: 1px solid #edf2f7;
+  border-radius: 14px;
+  padding: 0.35rem 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fridge-zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.fridge-tool-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fridge-tool-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0052cc;
+  transform: translateY(-1px);
+}
+
+.fridge-tool-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fridge-zoom-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #0052cc;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  padding: 0.25rem 0.55rem;
+  border-radius: 9px;
+  cursor: pointer;
+  min-height: 30px;
+  transition: all 0.15s;
+}
+
+.fridge-zoom-pill:hover {
+  background: #dbeafe;
+}
+
+.zoom-reset-icon {
+  opacity: 0.65;
+}
+
+.fridge-action-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fridge-tool-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.35rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  min-height: 30px;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fridge-tool-action-btn:hover {
+  background: #f1f5f9;
+  transform: translateY(-1px);
+  color: #0f172a;
+}
+
+.fridge-tool-action-btn:active {
+  transform: scale(0.96);
+}
+
+.fridge-tool-action-btn.fun-scatter {
+  background: #fefce8;
+  border-color: #fef08a;
+  color: #854d0e;
+}
+
+.fridge-tool-action-btn.fun-scatter:hover {
+  background: #fef08a;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.25);
+}
+
+/* Canvas Viewport */
+.fridge-canvas-viewport {
+  width: 100%;
+  height: 480px;
+  border-radius: 18px;
+  border: 1.5px solid #e2e8f0;
+  position: relative;
+  overflow: hidden;
+  background-color: #f8fafc;
+  background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.fridge-canvas-viewport.is-panning {
+  cursor: grabbing;
+}
+
+.fridge-surface-plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.fridge-surface-plane.is-animating .canvas-note-wrapper {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.canvas-note-wrapper {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+}
+
+.canvas-note-wrapper.is-dragging-card {
+  cursor: grabbing;
+  z-index: 9999 !important;
+}
+
+.canvas-note-wrapper.is-dragging-card .fun-sticky-note {
+  transform: scale(1.06) rotate(0deg) !important;
+  box-shadow: 0 24px 45px -8px rgba(15, 23, 42, 0.35), 0 12px 20px -4px rgba(15, 23, 42, 0.15) !important;
+  opacity: 0.96;
+}
+
+.canvas-slot {
+  width: 220px;
+  min-height: 200px;
+}
+
+/* Bottom Hint Overlay */
+.fridge-canvas-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+/* ==========================================================================
+   Tactile Post-it Note Card (Real Paper Shadow, Corner Fold & Bounce)
+   ========================================================================== */
+.fun-sticky-note {
+  border-radius: 18px;
+  padding: 1.35rem 1rem 0.85rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 165px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 22px -5px rgba(15, 23, 42, 0.09), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+  position: relative;
+  overflow: visible;
+}
+
+/* Fun Hover & Touch Bounce */
+.fun-sticky-note:hover {
+  transform: translateY(-6px) rotate(0deg) scale(1.03) !important;
+  box-shadow: 0 18px 32px -6px rgba(15, 23, 42, 0.16), 0 8px 14px -3px rgba(15, 23, 42, 0.08);
+  z-index: 10;
+}
+
+.fun-sticky-note:active {
+  transform: scale(0.98) !important;
+}
+
+/* 3D Cute Fridge Magnet */
+.fridge-magnet-button {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.16), inset 0 2px 2px rgba(255, 255, 255, 0.8), inset 0 -2px 2px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 5;
+}
+
+.magnet-emoji {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.fun-sticky-note:hover .fridge-magnet-button {
+  transform: translateX(-50%) scale(1.2) rotate(12deg);
+}
+
+/* Color Palettes */
+.fun-sticky-note.color-yellow {
+  background: #fef9c3;
+  border-color: #fde047;
+}
+.fun-sticky-note.color-mint {
+  background: #dcfce7;
+  border-color: #86efac;
+}
+.fun-sticky-note.color-pink {
+  background: #fce7f3;
+  border-color: #f472b6;
+}
+.fun-sticky-note.color-blue {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
+.fun-sticky-note.color-lavender {
+  background: #ede9fe;
+  border-color: #c4b5fd;
+}
+.fun-sticky-note.color-orange {
+  background: #ffedd5;
+  border-color: #fdba74;
+}
+
+.fun-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
+}
+
+.fun-note-sticker {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.fun-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.fun-action-btn {
+  background: transparent;
+  border: none;
+  padding: 3px;
+  border-radius: 6px;
+  color: #475569;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.15s;
+}
+
+.fun-action-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #0f172a;
+}
+
+.fun-note-title {
+  font-size: 0.95rem;
+  font-weight: 850;
+  color: #0f172a;
+  margin: 0 0 0.35rem;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.fun-note-body {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #1e293b;
+  margin: 0 0 0.75rem;
+  word-break: break-word;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fun-note-photo {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 0.5rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.fun-note-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px dashed rgba(0, 0, 0, 0.1);
+  padding-top: 0.45rem;
+  margin-top: auto;
+}
+
+.fun-time-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Paper curl corner fold at bottom-right */
+.paper-corner-curl {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 0 14px 14px;
+  border-color: transparent transparent rgba(0, 0, 0, 0.07) transparent;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Playful Interactive New Note Slot (Post-it with smiley)
+   ========================================================================== */
+.fun-new-note-slot {
+  background: #ffffff;
+  border: 2px dashed #cbd5e1;
+  border-radius: 18px;
+  padding: 1.25rem 0.75rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 165px;
+  cursor: pointer;
+  position: relative;
+  text-align: center;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.02);
+}
+
+.fun-new-note-slot:hover {
+  border-color: #0052cc;
+  background: #eff6ff;
+  transform: translateY(-5px) scale(1.02);
+  box-shadow: 0 12px 24px -4px rgba(0, 82, 204, 0.15);
+}
+
+.fun-slot-magnet {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.fun-slot-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fffbeb;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.5rem;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.15);
+}
+
+.fun-slot-label {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 2px;
+}
+
+.fun-slot-sub {
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+/* ==========================================================================
+   4. Kabar Keluarga (Feed Privat)
+   ========================================================================== */
+.family-feed-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1.15rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.feed-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.feed-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.feed-input-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.feed-textarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 0.88rem;
+  color: #0f172a;
+  font-family: inherit;
+  outline: none;
+  resize: none;
+  line-height: 1.45;
+}
+
+.feed-bottom-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 0.5rem;
+}
+
+.feed-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0052cc;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+  transition: all 0.15s;
+}
+
+.feed-photo-btn:hover {
+  background: #eff6ff;
+}
+
+.feed-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #0052cc;
+  color: #ffffff;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 750;
+  padding: 0.4rem 0.85rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.feed-submit-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+
+.feed-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   5. Makan Bareng Card (Gojek GoFood Banner Style)
+   ========================================================================== */
+.makan-bareng-banner {
+  background: #ffffff;
+  border: 1px solid #fed7aa;
+  border-radius: 20px;
+  padding: 1rem 1.15rem;
+  box-shadow: 0 2px 10px rgba(249, 115, 22, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.makan-bareng-banner:hover {
+  background: #fffaf5;
+  border-color: #fdba74;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(249, 115, 22, 0.12);
+}
+
+.makan-info-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.makan-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #fff7ed;
+  color: #ea580c;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.makan-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 2px;
+}
+
+.makan-sub {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.makan-status-pill {
+  font-size: 0.72rem;
+  font-weight: 750;
+  color: #ea580c;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   6. Modals (Bottom-Sheet Native Mobile Style)
+   ========================================================================== */
+.family-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 10000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (min-width: 521px) {
+  .family-modal-overlay {
+    align-items: center;
+    padding: 1rem;
+  }
+}
+
+.family-modal-box {
+  background: #ffffff;
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (min-width: 521px) {
+  .family-modal-box {
+    border-radius: 20px;
+  }
+}
+
+.modal-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.15rem 1.25rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.modal-header-bar h3 {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.modal-close-btn {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.modal-body-form {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-label {
+  font-size: 0.82rem;
+  font-weight: 750;
+  color: #334155;
+}
+
+.form-input,
+.form-textarea,
+.form-select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: #0f172a;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus {
+  border-color: #0052cc;
+  box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.12);
+}
+
+.color-swatch-group {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.color-swatch-item {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.color-swatch-item:hover {
+  transform: scale(1.15);
+}
+
+.color-swatch-item.selected {
+  border-color: #0f172a;
+  transform: scale(1.15);
+}

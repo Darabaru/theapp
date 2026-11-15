@@ -1,87 +1,64 @@
-import {useIdentityOptions} from './identity-options';
-import {useEffect, useState} from 'react';
-import {Link} from 'react-router-dom';
-import type {Session, SupabaseClient} from '@supabase/supabase-js';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
-  ArrowLeft, Baby, Check, CheckCircle2, ChevronRight, Copy, ExternalLink,
-  Heart, Home, Info, Plus, QrCode, ShieldCheck, Sparkles, User, UserPlus, Users, X,
-  Activity, TrendingUp, Calendar, AlertTriangle
+  ArrowLeft,
+  Home,
+  Users,
+  Plus,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  Sparkles,
+  LayoutGrid,
+  ShieldCheck
 } from 'lucide-react';
+import type {
+  HouseholdData,
+  FamilyMember,
+  FamilyRequestItem,
+  FamilySpace,
+  FamilyNote
+} from './family/types';
+import {
+  getFamilySpace,
+  setFamilyNoteArchived,
+  parseFamilyError
+} from './family/familyApi';
+import { FamilyCalendar } from './family/FamilyCalendar';
+import { FamilyBoard } from './family/FamilyBoard';
+import { FamilyFeed } from './family/FamilyFeed';
+import { FamilyLockedFeatures } from './family/FamilyLockedFeatures';
+import { FamilyAdministrativeSection } from './family/FamilyAdministrativeSection';
+import { FamilyNoteEditorModal } from './family/FamilyNoteEditorModal';
+import { FamilyNotesDrawer } from './family/FamilyNotesDrawer';
 import './CitizenFamily.css';
+import './family/FamilySpace.css';
 
-type FamilyRequest = {id:string;kind:"code"|"invite";email:string;head_name:string;status:string;can_decide:boolean};
-
-type Household = {
-  is_owner: boolean;
-  id: string;
-  kk_number: string;
-  household_code: string;
-  head_name: string;
-  head_nik: string;
-  address_street: string;
-  rt: string;
-  rw: string;
-  subdistrict: string;
-  district: string;
-  city: string;
-  house_landmark: string;
-  contact_phone: string;
-  status: string;
-  posyandu?: {
-    id: string;
-    name: string;
-    code: string;
-    rw: string;
-    rt: string;
-    address: string;
-    leader_name: string;
-    leader_phone: string;
-    operational_schedule: string;
-  };
-};
-
-type Member = {
-  id: string;
-  household_id: string;
-  nik: string;
-  full_name: string;
-  relationship: string;
-  gender: 'L' | 'P';
-  birth_place: string | null;
-  birth_date: string;
-  blood_type: string | null;
-  bpjs_number: string | null;
-  is_pregnant: boolean;
-  is_disability: boolean;
-  qr_token: string;
-};
-
-type Props = {
+interface CitizenFamilyProps {
   session: Session | null;
   client: SupabaseClient | null;
   friendlyError: (err: unknown) => string;
-};
+}
 
-export function CitizenFamily({session, client, friendlyError}: Props) {
-  const options = useIdentityOptions(client);
+export function CitizenFamily({ session, client, friendlyError }: CitizenFamilyProps) {
   const [loading, setLoading] = useState(true);
-  const [household, setHousehold] = useState<Household | null>(null);
-  const [members, setMembers] = useState<Member[]>([]);
-  const [requests,setRequests] = useState<FamilyRequest[]>([]);
-  const [inviteEmail,setInviteEmail] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [showMemberModal, setShowMemberModal] = useState(false);
+  const [message, setMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  // Household state
+  const [household, setHousehold] = useState<HouseholdData | null>(null);
+  const [members, setMembers] = useState<FamilyMember[]>([]);
+  const [requests, setRequests] = useState<FamilyRequestItem[]>([]);
+  const [activeTab, setActiveTab] = useState<'space' | 'admin'>('space');
+
+  // Modals for empty state
   const [showHouseModal, setShowHouseModal] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
-  const [selectedQrMember, setSelectedQrMember] = useState<Member | null>(null);
-  const [selectedGrowthMember, setSelectedGrowthMember] = useState<Member | null>(null);
-  const [growthSummary, setGrowthSummary] = useState<any | null>(null);
-  const [growthLoading, setGrowthLoading] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState('');
-  const [message, setMessage] = useState('');
+  const [joinCode, setJoinCode] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Form states - House
+  // Form states for creating new house
   const [kkNumber, setKkNumber] = useState('');
   const [headName, setHeadName] = useState('');
   const [headNik, setHeadNik] = useState('');
@@ -89,108 +66,262 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
   const [rt, setRt] = useState('');
   const [rw, setRw] = useState('');
   const [subdistrict, setSubdistrict] = useState('');
-  const [city,setCity] = useState('');
+  const [city, setCity] = useState('');
   const [district, setDistrict] = useState('');
-  const [landmark, setLandmark] = useState('');
   const [contactPhone, setContactPhone] = useState('');
-  const [joinCode, setJoinCode] = useState('');
 
-  // Form states - Member
-  const [memberNik, setMemberNik] = useState('');
-  const [memberName, setMemberName] = useState('');
-  const [memberRelation, setMemberRelation] = useState('');
-  const [memberGender, setMemberGender] = useState<string>('');
-  const [memberBirthDate, setMemberBirthDate] = useState('');
-  const [memberBlood, setMemberBlood] = useState('');
-  const [memberBpjs, setMemberBpjs] = useState('');
-  const [memberPregnant, setMemberPregnant] = useState(false);
+  // Family Space state
+  const [familySpace, setFamilySpace] = useState<FamilySpace | null>(null);
+  const [showNoteEditor, setShowNoteEditor] = useState(false);
+  const [editingNote, setEditingNote] = useState<FamilyNote | null>(null);
+  const [showNotesDrawer, setShowNotesDrawer] = useState(false);
+  const [locatedNote, setLocatedNote] = useState<FamilyNote | null>(null);
 
-  const fetchHousehold = async () => {
-    if (!client || !session) return;
-    setLoading(true);
-    try {
-      const {data, error} = await client.rpc('get_my_household');
-      if (error) throw error;
-      const inbox = await client.rpc('family_requests');
-      if (inbox.error) throw inbox.error;
-      setRequests(inbox.data ?? []);
-      if (data && data.has_household) {
-        setHousehold(data.household);
-        setMembers(data.members || []);
-        // Populate form if existing
-        setKkNumber(data.household.kk_number || '');
-        setHeadName(data.household.head_name || '');
-        setHeadNik(data.household.head_nik || '');
-        setAddressStreet(data.household.address_street || '');
-        setRt(data.household.rt || '');
-        setRw(data.household.rw || '');
-        setSubdistrict(data.household.subdistrict || '');
-        setCity(data.household.city || '');
-        setDistrict(data.household.district || '');
-        setLandmark(data.household.house_landmark || '');
-        setContactPhone(data.household.contact_phone || '');
-      } else {
-        setHousehold(null);
-        setMembers([]);
+  const isMountedRef = useRef(true);
+
+  // Fetch household foundation data
+  const fetchHouseholdAndSpace = useCallback(
+    async (isPolling = false) => {
+      // Local preview fallback on port 6100 if no active session
+      if (!session) {
+        if (typeof window !== 'undefined' && window.location.port === '6100') {
+          const now = new Date();
+          const mockSpace: FamilySpace = {
+            household_id: 'preview-home-001',
+            board: { width: 4000, height: 4000 },
+            notes: [
+              {
+                id: 'preview-note-1',
+                household_id: 'preview-home-001',
+                created_by: null,
+                title: 'Titip Belanja Sore',
+                body: 'Tolong belikan sayur bayam, telur 1 kg, dan buah pisang ya.',
+                color: 'yellow',
+                x: 0,
+                y: 0,
+                width: 240,
+                height: 240,
+                rotation: 0,
+                layer: 1,
+                content_revision: 1,
+                expires_at: new Date(Date.now() + 86400000 * 3).toISOString(),
+                archived_at: null,
+                created_at: now.toISOString(),
+                updated_at: now.toISOString()
+              },
+              {
+                id: 'preview-note-2',
+                household_id: 'preview-home-001',
+                created_by: null,
+                title: 'Jadwal Posyandu Balita',
+                body: 'Hari Rabu jam 09:00 WIB di Posyandu Melati. Jangan lupa bawa KMS Rayyan!',
+                color: 'mint',
+                x: 0,
+                y: 0,
+                width: 240,
+                height: 240,
+                rotation: 0,
+                layer: 2,
+                content_revision: 1,
+                expires_at: new Date(Date.now() + 86400000 * 7).toISOString(),
+                archived_at: null,
+                created_at: now.toISOString(),
+                updated_at: now.toISOString()
+              },
+              {
+                id: 'preview-note-3',
+                household_id: 'preview-home-001',
+                created_by: null,
+                title: 'Makan Malam Bersama',
+                body: 'Hari Sabtu kumpul keluarga di rumah kakek jam 18:30 WIB.',
+                color: 'pink',
+                x: 0,
+                y: 0,
+                width: 240,
+                height: 240,
+                rotation: 0,
+                layer: 3,
+                content_revision: 1,
+                expires_at: null,
+                archived_at: null,
+                created_at: now.toISOString(),
+                updated_at: now.toISOString()
+              }
+            ],
+            events: [
+              {
+                id: 'preview-event-1',
+                household_id: 'preview-home-001',
+                created_by: null,
+                title: 'Kumpul Warga RT 05',
+                details: 'Pembahasan persiapan kerja bakti akhir bulan',
+                location: 'Balai Warga RT 05',
+                starts_at: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 19, 30).toISOString(),
+                ends_at: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0).toISOString(),
+                reminder_minutes: 30,
+                revision: 1,
+                cancelled_at: null,
+                created_at: now.toISOString(),
+                updated_at: now.toISOString()
+              }
+            ],
+            features: [
+              {
+                code: 'makan_bareng',
+                title: 'Makan Bareng',
+                description: 'Rencanakan menu dan usulkan ide masakan bersama keluarga. Hadir di tahap berikutnya.',
+                status: 'locked'
+              }
+            ]
+          };
+
+          const mockHouse: HouseholdData = {
+            id: 'preview-home-001',
+            is_owner: true,
+            kk_number: '3671042001090001',
+            household_code: 'HOUSE-PREVIEW',
+            head_name: 'Budi Santoso',
+            head_nik: '3671041508850001',
+            address_street: 'Jl. Melati Indah No. 12',
+            rt: '04',
+            rw: '07',
+            subdistrict: 'Cipondoh Indah',
+            district: 'Cipondoh',
+            city: 'Kota Tangerang',
+            house_landmark: 'Pagar cat biru dekat pos ronda',
+            contact_phone: '081299887766',
+            status: 'verified_by_kader'
+          };
+
+          const mockMembers: FamilyMember[] = [
+            {
+              id: 'm1',
+              household_id: 'preview-home-001',
+              nik: '3671041508850001',
+              full_name: 'Budi Santoso',
+              relationship: 'kepala_keluarga',
+              gender: 'L',
+              birth_place: 'Tangerang',
+              birth_date: '1985-08-15',
+              blood_type: 'O',
+              bpjs_number: '0001234567890',
+              is_pregnant: false,
+              is_disability: false,
+              qr_token: 'QR-BUDI-3671041508850001'
+            },
+            {
+              id: 'm2',
+              household_id: 'preview-home-001',
+              nik: '3671045209880002',
+              full_name: 'Siti Aminah',
+              relationship: 'istri',
+              gender: 'P',
+              birth_place: 'Jakarta',
+              birth_date: '1988-09-12',
+              blood_type: 'A',
+              bpjs_number: '0001234567891',
+              is_pregnant: false,
+              is_disability: false,
+              qr_token: 'QR-SITI-3671045209880002'
+            },
+            {
+              id: 'm3',
+              household_id: 'preview-home-001',
+              nik: '3671041005230003',
+              full_name: 'Rayyan Al-Fatih',
+              relationship: 'anak',
+              gender: 'L',
+              birth_place: 'Tangerang',
+              birth_date: '2023-05-10',
+              blood_type: 'O',
+              bpjs_number: null,
+              is_pregnant: false,
+              is_disability: false,
+              qr_token: 'QR-RAYYAN-3671041005230003'
+            }
+          ];
+
+          if (isMountedRef.current) {
+            setHousehold(mockHouse);
+            setMembers(mockMembers);
+            setFamilySpace(mockSpace);
+            setLoading(false);
+          }
+          return;
+        }
+        return;
       }
-    } catch (err) {
-      setMessage(friendlyError(err));
-    } finally {
-      setLoading(false);
-    }
-  };
+
+      if (!client) return;
+      if (!isPolling) setLoading(true);
+
+      try {
+        const { data: houseData, error: houseErr } = await client.rpc('get_my_household');
+        if (houseErr) throw houseErr;
+
+        const inbox = await client.rpc('family_requests');
+        if (inbox.error) throw inbox.error;
+        if (isMountedRef.current) {
+          setRequests(inbox.data ?? []);
+        }
+
+        if (houseData && houseData.has_household) {
+          if (isMountedRef.current) {
+            setHousehold(houseData.household);
+            setMembers(houseData.members || []);
+          }
+
+          try {
+            const space = await getFamilySpace(client);
+            if (isMountedRef.current) {
+              setFamilySpace(space);
+            }
+          } catch (spaceErr) {
+            console.warn('Ruang keluarga space notice:', spaceErr);
+          }
+        } else {
+          if (isMountedRef.current) {
+            setHousehold(null);
+            setMembers([]);
+            setFamilySpace(null);
+          }
+        }
+      } catch (err) {
+        if (!isPolling && isMountedRef.current) {
+          setErrorMessage(friendlyError(err));
+        }
+      } finally {
+        if (!isPolling && isMountedRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [client, session, friendlyError]
+  );
 
   useEffect(() => {
-    void fetchHousehold();
-  }, [client, session]);
+    isMountedRef.current = true;
+    void fetchHouseholdAndSpace(false);
 
-  const copyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const openQrModal = async (member: Member) => {
-    setSelectedQrMember(member);
-    try {
-      const QRCode = (await import('qrcode')).default;
-      const url = await QRCode.toDataURL(member.qr_token, {
-        width: 320,
-        margin: 2,
-        color: {dark: '#0f172a', light: '#ffffff'}
-      });
-      setQrDataUrl(url);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const openGrowthSummaryModal = async (member: Member) => {
-    setSelectedGrowthMember(member);
-    setGrowthLoading(true);
-    setGrowthSummary(null);
-    try {
-      if (client) {
-        const { data, error } = await client.rpc('rpc_get_child_growth_summary', {
-          p_member_id: member.id
-        });
-        if (error) throw error;
-        setGrowthSummary(data);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchHouseholdAndSpace(true);
       }
-    } catch (err) {
-      console.error('Gagal mengambil ringkasan pertumbuhan:', err);
-    } finally {
-      setGrowthLoading(false);
-    }
-  };
+    }, 8000);
 
+    return () => {
+      isMountedRef.current = false;
+      clearInterval(interval);
+    };
+  }, [fetchHouseholdAndSpace]);
+
+  // House creation from empty state
   const handleSaveHouse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!client) return;
     setBusy(true);
-    setMessage('');
     try {
-      const {data, error} = await client.rpc('save_household_address', {
+      const { error } = await client.rpc('save_household_address', {
         p_kk_number: kkNumber.trim(),
         p_head_name: headName.trim(),
         p_head_nik: headNik.trim(),
@@ -200,17 +331,17 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
         p_rw: rw.trim(),
         p_subdistrict: subdistrict.trim(),
         p_district: district.trim(),
-        p_house_landmark: landmark.trim(),
+        p_house_landmark: '',
         p_contact_phone: contactPhone.trim(),
-        p_posyandu_id: household?.posyandu?.id ?? null
+        p_posyandu_id: null
       });
       if (error) throw error;
       setShowHouseModal(false);
-      setMessage('Data Kartu Keluarga dan Rumah berhasil disimpan.');
+      setMessage('Rumah & Kartu Keluarga berhasil dibuat! Selamat datang di Ruang Keluarga.');
       window.dispatchEvent(new Event('identity-updated'));
-      await fetchHousehold();
+      await fetchHouseholdAndSpace(false);
     } catch (err) {
-      setMessage(friendlyError(err));
+      setErrorMessage(friendlyError(err));
     } finally {
       setBusy(false);
     }
@@ -220,697 +351,409 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
     e.preventDefault();
     if (!client) return;
     setBusy(true);
-    setMessage('');
     try {
-      const {error} = await client.rpc('join_household_by_code', {
+      const { error } = await client.rpc('join_household_by_code', {
         p_code: joinCode.trim()
       });
       if (error) throw error;
       setShowJoinModal(false);
-      setMessage('Permintaan dikirim. Menunggu persetujuan kepala keluarga.');
-      await fetchHousehold();
+      setMessage('Permintaan bergabung telah dikirim. Menunggu persetujuan kepala keluarga.');
+      await fetchHouseholdAndSpace(false);
     } catch (err) {
-      setMessage(friendlyError(err));
+      setErrorMessage(friendlyError(err));
     } finally {
       setBusy(false);
-    }
-  };
-
-  async function invite(event: React.FormEvent) {
-    event.preventDefault();
-    if (!client) return;
-    setBusy(true);
-    try {
-      const {data} = await client.auth.getSession();
-      if (!data.session) throw new Error('Masuk kembali untuk mengundang anggota.');
-      const res = await fetch('/api/family-invite',{method:'POST',
-        headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
-        body:JSON.stringify({email:inviteEmail})});
-      const result = await res.json();
-      setMessage(result.message);
-      if (res.ok) setInviteEmail('');
-      await fetchHousehold();
-    } catch(err) {setMessage(friendlyError(err));}
-    finally {setBusy(false);}
-  }
-  async function decide(id:string,accept:boolean) {
-    if (!client) return;
-    setBusy(true);
-    try {
-      const {error}=await client.rpc('decide_household_request',{p_id:id,p_accept:accept});
-      if (error) throw error;
-      setMessage(accept?'Keanggotaan disetujui.':'Permintaan ditolak.');
-      await fetchHousehold();
-    } catch(err) {setMessage(friendlyError(err));}
-    finally {setBusy(false);}
-  }
-
-  const handleAddMember = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!client || !household) return;
-    setBusy(true);
-    setMessage('');
-    try {
-      const {data, error} = await client.rpc('save_household_member', {
-        p_household_id: household.id,
-        p_nik: memberNik.trim(),
-        p_full_name: memberName.trim(),
-        p_relationship: memberRelation,
-        p_gender: memberGender,
-        p_birth_date: memberBirthDate,
-        p_blood_type: memberBlood || null,
-        p_bpjs_number: memberBpjs.trim() || null,
-        p_is_pregnant: memberPregnant,
-        p_is_disability: false
-      });
-      if (error) throw error;
-      setShowMemberModal(false);
-      // Reset form
-      setMemberNik('');
-      setMemberName('');
-      setMemberRelation(''); setMemberBirthDate(''); setMemberGender(''); setMemberBlood('');
-      setMemberBpjs('');
-      setMemberPregnant(false);
-      setMessage('Anggota keluarga berhasil didaftarkan!');
-      await fetchHousehold();
-    } catch (err) {
-      setMessage(friendlyError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const getAgeLabel = (birthDate: string) => {
-    const birth = new Date(birthDate);
-    const now = new Date();
-    const months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
-    if (months < 24) return `${months} Bulan`;
-    const years = Math.floor(months / 12);
-    const remMonths = months % 12;
-    return remMonths > 0 ? `${years} Thn ${remMonths} Bln` : `${years} Tahun`;
-  };
-
-  const getRelationLabel = (rel: string) => {
-    switch (rel) {
-      case 'kepala_keluarga': return 'Kepala Keluarga';
-      case 'istri': return 'Istri';
-      case 'suami': return 'Suami';
-      case 'anak': return 'Anak';
-      case 'orang_tua': return 'Orang Tua / Lansia';
-      default: return 'Keluarga';
     }
   };
 
   if (loading) {
     return (
-      <div className="family-page">
-        <div className="family-loading">
-          <div className="family-spinner" />
-
-        </div>
+      <div className="family-space-container" style={{ padding: '3rem 1rem', textAlign: 'center' }}>
+        <div className="family-spinner" style={{ margin: '0 auto' }} />
+        <p style={{ marginTop: '1rem', color: '#64748b', fontSize: '0.88rem' }}>
+          Menyiapkan Ruang Keluarga…
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="family-page">
-      {/* Top Header */}
-      <header className="family-header">
-        <Link to="/warga" className="family-back-btn">
-          <ArrowLeft size={18} />
-          <span>Kembali ke Beranda</span>
-        </Link>
-        <div className="family-header-content">
-          <h1>Profil Keluarga &amp; QR Warga</h1>
-        </div>
-      </header>
+    <div className="family-space-container">
+      {/* 1. Gojek-Style Top Profile Card */}
+      {household && (
+        <section className="family-profile-card">
+          <div className="family-profile-top">
+            <div className="family-profile-title-block">
+              <span className="family-profile-badge">
+                <Sparkles size={11} /> Ruang Privat Keluarga
+              </span>
+              <h1 className="family-profile-name">Rumah {household.head_name}</h1>
+              <p className="family-profile-subtitle">
+                Catatan kulkas, jadwal agenda, dan kabar hangat untuk keluarga serumah.
+              </p>
+            </div>
+          </div>
 
-      {message ? (
-        <div className="family-alert">
-          <CheckCircle2 size={18} />
+          {/* Gojek Category Pill Chips */}
+          <div className="family-category-chips">
+            <button
+              type="button"
+              className={`family-category-chip ${activeTab === 'space' ? 'active' : ''}`}
+              onClick={() => setActiveTab('space')}
+            >
+              <LayoutGrid size={14} />
+              <span>Papan &amp; Agenda</span>
+            </button>
+            <button
+              type="button"
+              className={`family-category-chip ${activeTab === 'admin' ? 'active' : ''}`}
+              onClick={() => setActiveTab('admin')}
+            >
+              <Users size={14} />
+              <span>Data Rumah &amp; QR ({members.length})</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Alert Notices */}
+      {message && (
+        <div className="family-alert" role="status" style={{ margin: '0' }}>
+          <CheckCircle2 size={16} />
           <span>{message}</span>
           <button type="button" onClick={() => setMessage('')} className="family-alert-close">
-            <X size={14} />
+            <X size={13} />
           </button>
-        </div>
-      ) : null}
-
-      {!!requests.length && <section className="family-card family-consent"><h2>Undangan dan permintaan</h2>
-        {requests.map(r=><div className="family-request" key={r.id}>
-          <strong>{r.kind==='invite'?'Undangan keluarga':'Permintaan bergabung'} · {r.head_name}</strong>
-          <span>{r.email} · {r.status==='accepted'?'Disetujui':r.status==='declined'?'Ditolak':'Menunggu jawaban'}</span>
-          {r.can_decide && <div><button className="family-btn-primary" disabled={busy} onClick={()=>void decide(r.id,true)}>Setujui</button>
-            <button className="family-btn-secondary" disabled={busy} onClick={()=>void decide(r.id,false)}>Tolak</button></div>}
-        </div>)}</section>}
-      {!household ? (
-        /* Empty State: Haven't created household yet */
-        <div className="family-empty-card">
-          <div className="family-empty-icon">
-            <Home size={40} />
-          </div>
-          <h2>Rumah &amp; Kartu Keluarga</h2>
-          <div className="family-empty-actions" style={{marginTop: '1rem'}}>
-            <button type="button" className="family-btn-primary" onClick={() => setShowHouseModal(true)}>
-              <Plus size={18} /> Buat Rumah &amp; Kartu Keluarga
-            </button>
-            <button type="button" className="family-btn-secondary" onClick={() => setShowJoinModal(true)}>
-              <Users size={18} /> Gabung dengan Kode Rumah
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* Household Profile & Members */
-        <div className="family-grid">
-          {/* Main Household Card */}
-          <section className="family-card house-overview">
-            <div className="house-header-row">
-              <div className="house-title-block">
-                <span className="house-badge">
-                  <ShieldCheck size={14} /> {household.status === 'verified_by_kader' ? 'Terverifikasi Posyandu' : 'Aktif'}
-                </span>
-                <h2>{household.head_name}</h2>
-                <p className="house-kk-number">No. KK: <strong>{household.kk_number || '–'}</strong></p>
-              </div>
-              {household.is_owner && <button type="button" className="house-edit-btn" onClick={() => setShowHouseModal(true)}>
-                Ubah Alamat
-              </button>}
-            </div>
-
-            <div className="house-detail-list">
-              <div className="house-detail-item">
-                <span className="label">Alamat Lengkap</span>
-                <strong className="value">{household.address_street}</strong>
-              </div>
-              <div className="house-detail-row">
-                <div className="house-detail-item">
-                  <span className="label">RT / RW</span>
-                  <strong className="value">RT {household.rt} / RW {household.rw}</strong>
-                </div>
-                <div className="house-detail-item">
-                  <span className="label">Kelurahan</span>
-                  <strong className="value">{household.subdistrict}</strong>
-                </div>
-                <div className="house-detail-item">
-                  <span className="label">Kecamatan</span>
-                  <strong className="value">{household.district}</strong>
-                </div>
-              </div>
-              {household.house_landmark ? (
-                <div className="house-detail-item">
-                  <span className="label">Patokan Rumah</span>
-                  <strong className="value">{household.house_landmark}</strong>
-                </div>
-              ) : null}
-            </div>
-
-            {/* Sync Household Code Banner */}
-            <div className="house-sync-dock">
-              <div className="sync-info">
-                <span className="sync-title">
-                  <Sparkles size={14} /> Kode Sinkronisasi Rumah
-                </span>
-                <span className="sync-code">{household.household_code}</span>
-                <p>Bagikan kode ini kepada anggota keluarga. Kepala keluarga akan menerima permintaan bergabung.</p>
-              </div>
-              <button
-                type="button"
-                className={`sync-copy-btn ${copied ? 'copied' : ''}`}
-                onClick={() => copyCode(household.household_code)}
-              >
-                {copied ? <Check size={16} /> : <Copy size={16} />}
-                <span>{copied ? 'Tersalin' : 'Salin Kode'}</span>
-              </button>
-            </div>
-
-            {/* Posyandu Domisili */}
-            {household.posyandu && <div className="house-posyandu-info">
-              <span className="posyandu-label">Posyandu Binaan Wilayah</span>
-              <strong>{household.posyandu.name}</strong>
-              {household.posyandu.operational_schedule && <p>Jadwal buka: {household.posyandu.operational_schedule}</p>}
-            </div>}
-          </section>
-
-          {/* Members List Section */}
-          <section className="family-members-section">
-            <div className="section-title-row">
-              <div>
-                <h2>Anggota Keluarga ({members.length})</h2>
-                <p>Ketuk anggota untuk menampilkan QR Warga Posyandu.</p>
-              </div>
-              {household.is_owner && <button type="button" className="family-btn-primary add-member-btn" onClick={() => setShowMemberModal(true)}>
-                <UserPlus size={16} /> Tambah Anggota
-              </button>}
-            </div>
-
-            <div className="members-stack">
-              {members.map((member) => (
-                <div key={member.id} className="member-card">
-                  <div className="member-avatar">
-                    {member.relationship === 'anak' ? (
-                      <Baby size={24} />
-                    ) : (
-                      <User size={24} />
-                    )}
-                  </div>
-                  <div className="member-info">
-                    <div className="member-name-row">
-                      <strong>{member.full_name}</strong>
-                      <span className={`member-tag ${member.relationship}`}>
-                        {getRelationLabel(member.relationship)}
-                      </span>
-                      {member.is_pregnant ? <span className="member-tag bumil">Hamil</span> : null}
-                    </div>
-                    <div className="member-meta">
-                      <span>NIK: {member.nik}</span>
-                      <span>·</span>
-                      <span>Usia: {getAgeLabel(member.birth_date)}</span>
-                      {member.bpjs_number ? (
-                        <>
-                          <span>·</span>
-                          <span>BPJS: {member.bpjs_number}</span>
-                        </>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="member-actions-row">
-                    {member.relationship === 'anak' ? (
-                      <button
-                        type="button"
-                        className="member-growth-btn"
-                        onClick={() => void openGrowthSummaryModal(member)}
-                        title="Lihat Hasil & Kesimpulan Timbangan Posyandu"
-                      >
-                        <Activity size={16} />
-                        <span>KMS & Gizi</span>
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="member-qr-btn"
-                      onClick={() => void openQrModal(member)}
-                      title="Tampilkan QR Posyandu"
-                    >
-                      <QrCode size={18} />
-                      <span>QR Warga</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
         </div>
       )}
 
-      {/* MODAL 1: QR CODE DISPLAY */}
-      {selectedQrMember ? (
-        <div className="family-modal-overlay" onClick={() => setSelectedQrMember(null)}>
-          <div className="family-modal-content qr-modal" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="modal-close" onClick={() => setSelectedQrMember(null)}>
-              <X size={20} />
-            </button>
-            <div className="qr-modal-head">
-              <span className="badge-ilp">KARTU DIGITAL POSYANDU</span>
-              <h2>{selectedQrMember.full_name}</h2>
-              <p>NIK: {selectedQrMember.nik} · {getRelationLabel(selectedQrMember.relationship)}</p>
-            </div>
+      {errorMessage && (
+        <div
+          className="family-alert"
+          role="alert"
+          style={{
+            margin: '0',
+            background: '#fef2f2',
+            borderColor: '#fecaca',
+            color: '#991b1b'
+          }}
+        >
+          <AlertCircle size={16} />
+          <span>{errorMessage}</span>
+          <button type="button" onClick={() => setErrorMessage('')} className="family-alert-close">
+            <X size={13} />
+          </button>
+        </div>
+      )}
 
-            <div className="qr-code-box">
-              {qrDataUrl ? (
-                <img src={qrDataUrl} alt="QR Code Warga Posyandu" className="qr-image" />
-              ) : (
-                <div className="qr-loading">Membuat QR…</div>
-              )}
+      {/* State A: User does not have a household yet */}
+      {!household ? (
+        <div style={{ marginTop: '0.5rem' }}>
+          {requests.some((r) => r.status === 'pending') && (
+            <div
+              className="family-card"
+              style={{
+                marginBottom: '1rem',
+                borderLeft: '4px solid #0052cc',
+                background: '#eff6ff',
+                borderRadius: '16px'
+              }}
+            >
+              <h3 style={{ fontSize: '0.98rem', fontWeight: 800, margin: '0 0 0.35rem', color: '#1e40af' }}>
+                Permintaan Bergabung Sedang Menunggu
+              </h3>
+              <p style={{ fontSize: '0.82rem', color: '#1e3a8a', margin: 0, lineHeight: 1.45 }}>
+                Permintaan Anda untuk bergabung dengan keluarga sedang menunggu konfirmasi kepala keluarga.
+              </p>
             </div>
+          )}
 
-            <div className="qr-token-pill">
-              <code>{selectedQrMember.qr_token}</code>
+          <div className="family-empty-card" style={{ borderRadius: '20px' }}>
+            <div className="family-empty-icon" style={{ background: '#eff6ff', color: '#0052cc' }}>
+              <Home size={34} />
             </div>
-
-            <div className="qr-instructions">
-              <Info size={16} />
-              <p>Tunjukkan QR ini ke Kader saat tiba di Posyandu. Data anak/warga akan langsung terisi otomatis tanpa perlu kertas antrean Meja 1.</p>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Selamat Datang di Ruang Keluarga</h2>
+            <p style={{ fontSize: '0.85rem' }}>
+              Hubungkan akun Anda dengan rumah untuk menikmati catatan kulkas bersama, kalender kegiatan,
+              dan QR posyandu anggota keluarga.
+            </p>
+            <div className="family-empty-actions">
+              <button
+                type="button"
+                className="family-btn-primary"
+                onClick={() => setShowHouseModal(true)}
+              >
+                <Plus size={16} /> Buat Rumah &amp; Kartu Keluarga
+              </button>
+              <button
+                type="button"
+                className="family-btn-secondary"
+                onClick={() => setShowJoinModal(true)}
+              >
+                <Users size={16} /> Gabung dengan Kode Rumah
+              </button>
             </div>
           </div>
         </div>
-      ) : null}
+      ) : activeTab === 'space' ? (
+        /* State B: Ruang Keluarga Gojek-Style Flow */
+        <>
+          {/* 1. Kalender 7 Hari Capsule */}
+          <FamilyCalendar
+            client={client!}
+            events={familySpace?.events || []}
+            onRefresh={() => fetchHouseholdAndSpace(true)}
+            onError={(err) => setErrorMessage(err)}
+          />
 
-      {/* MODAL 2: EDIT / CREATE HOUSEHOLD */}
-      {showHouseModal ? (
+          {/* 2. Catatan Kulkas Bersama (Canvas Interaktif & Tempel Random) */}
+          <FamilyBoard
+            client={client!}
+            notes={familySpace?.notes || []}
+            onOpenCreateNote={() => {
+              setEditingNote(null);
+              setShowNoteEditor(true);
+            }}
+            onOpenNotesDrawer={() => setShowNotesDrawer(true)}
+            onEditNote={(note) => {
+              setEditingNote(note);
+              setShowNoteEditor(true);
+            }}
+            onArchiveNote={async (note) => {
+              try {
+                await setFamilyNoteArchived(client!, note.id, true);
+                setMessage('Catatan berhasil dipindahkan ke arsip.');
+                await fetchHouseholdAndSpace(true);
+              } catch (err) {
+                setErrorMessage(parseFamilyError(err));
+              }
+            }}
+            onRefresh={() => fetchHouseholdAndSpace(true)}
+            onError={(err) => setErrorMessage(err)}
+            locatedNote={locatedNote}
+            onClearLocatedNote={() => setLocatedNote(null)}
+          />
+
+          {/* 3. Kabar Keluarga Privat */}
+          <FamilyFeed
+            client={client!}
+            householdId={household.id}
+            currentUserId={session?.user?.id}
+            onError={(err) => setErrorMessage(err)}
+          />
+
+          {/* 4. Makan Bareng Card */}
+          <FamilyLockedFeatures features={familySpace?.features || []} />
+        </>
+      ) : (
+        /* State C: Data Rumah, Anggota, QR Warga, dan KMS */
+        <FamilyAdministrativeSection
+          client={client!}
+          household={household}
+          members={members}
+          requests={requests}
+          onRefresh={() => fetchHouseholdAndSpace(true)}
+          onError={(err) => setErrorMessage(err)}
+          onSuccess={(msg) => setMessage(msg)}
+          friendlyError={friendlyError}
+        />
+      )}
+
+      {/* Note Editor Modal */}
+      {showNoteEditor && household && (
+        <FamilyNoteEditorModal
+          client={client!}
+          householdId={household.id}
+          note={editingNote}
+          initialX={0}
+          initialY={0}
+          onClose={() => setShowNoteEditor(false)}
+          onSaved={async () => {
+            setMessage('Catatan berhasil disimpan!');
+            await fetchHouseholdAndSpace(true);
+          }}
+          onError={(err) => setErrorMessage(err)}
+        />
+      )}
+
+      {/* Full Notes & Archive Drawer */}
+      {showNotesDrawer && (
+        <FamilyNotesDrawer
+          client={client!}
+          activeNotes={familySpace?.notes || []}
+          isOpen={showNotesDrawer}
+          onClose={() => setShowNotesDrawer(false)}
+          onLocateNote={(note) => {
+            setLocatedNote(note);
+            setShowNotesDrawer(false);
+          }}
+          onRefresh={() => fetchHouseholdAndSpace(true)}
+          onError={(err) => setErrorMessage(err)}
+        />
+      )}
+
+      {/* Modal: Buat Rumah */}
+      {showHouseModal && (
         <div className="family-modal-overlay" onClick={() => setShowHouseModal(false)}>
-          <div className="family-modal-content" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="modal-close" onClick={() => setShowHouseModal(false)}>
-              <X size={20} />
-            </button>
-            <div className="modal-head">
-              <h2>Data Rumah &amp; Kartu Keluarga</h2>
-              <p>Masukkan identitas kepala keluarga dan alamat domisili untuk verifikasi.</p>
+          <div className="family-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header-bar">
+              <h3>Buat Rumah &amp; Kartu Keluarga</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowHouseModal(false)}
+              >
+                <X size={18} />
+              </button>
             </div>
-            <form onSubmit={handleSaveHouse} className="family-form">
-              <label>
-                Nomor Kartu Keluarga (KK 16 Digit)
+            <form onSubmit={handleSaveHouse} className="modal-body-form">
+              <div className="form-group">
+                <label className="form-label">Nomor Kartu Keluarga (KK 16 Digit)</label>
                 <input
                   type="text"
                   required
                   pattern="[0-9]{16}"
                   maxLength={16}
+                  className="form-input"
                   value={kkNumber}
                   onChange={(e) => setKkNumber(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Contoh: 3671042001090001"
+                  placeholder="3671042001090001"
                 />
-              </label>
-              <div className="form-two-col">
-                <label>
-                  Nama Kepala Keluarga
-                  <input
-                    type="text"
-                    required
-                    value={headName}
-                    onChange={(e) => setHeadName(e.target.value)}
-                    placeholder="Nama Kepala Keluarga"
-                  />
-                </label>
-                <label>
-                  NIK Kepala Keluarga (16 Digit)
-                  <input
-                    type="text"
-                    required
-                    pattern="[0-9]{16}"
-                    maxLength={16}
-                    value={headNik}
-                    onChange={(e) => setHeadNik(e.target.value.replace(/\D/g, ''))}
-                    placeholder="367104..."
-                  />
-                </label>
               </div>
-              <label>
-                Alamat Lengkap (Jalan, Gang, Blok, No Rumah)
+              <div className="form-group">
+                <label className="form-label">Nama Kepala Keluarga</label>
                 <input
                   type="text"
                   required
-                  value={addressStreet}
-                  onChange={(e) => setAddressStreet(e.target.value)}
-                  placeholder="Nama jalan dan nomor rumah"
+                  className="form-input"
+                  value={headName}
+                  onChange={(e) => setHeadName(e.target.value)}
+                  placeholder="Nama Kepala Keluarga"
                 />
-              </label>
-              <div className="form-four-col">
-                <label>
-                  RT
-                  <input type="text" required maxLength={3} value={rt} onChange={(e) => setRt(e.target.value)} />
-                </label>
-                <label>
-                  RW
-                  <input type="text" required maxLength={3} value={rw} onChange={(e) => setRw(e.target.value)} />
-                </label>
-                <label>
-                  Kelurahan
-                  <input type="text" required value={subdistrict} onChange={(e) => setSubdistrict(e.target.value)} />
-                </label>
-                <label>
-                  Kecamatan
-                  <input type="text" required value={district} onChange={(e) => setDistrict(e.target.value)} />
-                </label>
               </div>
-              <label>Kota / kabupaten<input required value={city} onChange={e=>setCity(e.target.value)} /></label>
-              <label>
-                Patokan Rumah (Landmark)
+              <div className="form-group">
+                <label className="form-label">NIK Kepala Keluarga (16 Digit)</label>
                 <input
                   type="text"
-                  value={landmark}
-                  onChange={(e) => setLandmark(e.target.value)}
-                  placeholder="Contoh: Depan taman RT 08, pagar warna hijau"
+                  required
+                  pattern="[0-9]{16}"
+                  maxLength={16}
+                  className="form-input"
+                  value={headNik}
+                  onChange={(e) => setHeadNik(e.target.value.replace(/\D/g, ''))}
+                  placeholder="367104..."
                 />
-              </label>
-              <label>
-                Nomor WhatsApp Kontak
+              </div>
+              <div className="form-group">
+                <label className="form-label">Alamat Lengkap</label>
+                <input
+                  type="text"
+                  required
+                  className="form-input"
+                  value={addressStreet}
+                  onChange={(e) => setAddressStreet(e.target.value)}
+                  placeholder="Nama jalan, gang, nomor rumah"
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                <div className="form-group">
+                  <label className="form-label">RT</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={3}
+                    className="form-input"
+                    value={rt}
+                    onChange={(e) => setRt(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">RW</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={3}
+                    className="form-input"
+                    value={rw}
+                    onChange={(e) => setRw(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Nomor WhatsApp Kontak</label>
                 <input
                   type="tel"
                   required
+                  className="form-input"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  placeholder="Nomor WhatsApp"
+                  placeholder="0812..."
                 />
-              </label>
-              <div className="modal-actions">
-                <button type="button" className="family-btn-secondary" onClick={() => setShowHouseModal(false)}>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="cal-nav-pill-btn"
+                  onClick={() => setShowHouseModal(false)}
+                >
                   Batal
                 </button>
-                <button type="submit" className="family-btn-primary" disabled={busy}>
-                  {busy ? 'Menyimpan…' : 'Simpan Data Rumah'}
+                <button type="submit" className="notes-add-btn" disabled={busy}>
+                  {busy ? 'Menyimpan…' : 'Simpan & Buat Ruang Keluarga'}
                 </button>
               </div>
             </form>
           </div>
         </div>
-      ) : null}
+      )}
 
-      {/* MODAL 3: JOIN VIA HOUSE CODE */}
-      {showJoinModal ? (
+      {/* Modal: Gabung Rumah */}
+      {showJoinModal && (
         <div className="family-modal-overlay" onClick={() => setShowJoinModal(false)}>
-          <div className="family-modal-content" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="modal-close" onClick={() => setShowJoinModal(false)}>
-              <X size={20} />
-            </button>
-            <div className="modal-head">
-              <h2>Gabung ke Rumah Keluarga</h2>
-              <p>Masukkan kode rumah yang dibagikan oleh kepala keluarga Anda.</p>
+          <div className="family-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header-bar">
+              <h3>Gabung ke Rumah Keluarga</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowJoinModal(false)}
+              >
+                <X size={18} />
+              </button>
             </div>
-            <form onSubmit={handleJoinHouse} className="family-form">
-              <label>
-                Kode rumah dari kepala keluarga
+            <form onSubmit={handleJoinHouse} className="modal-body-form">
+              <div className="form-group">
+                <label className="form-label">Kode Rumah (Contoh: HOUSE-XXXX)</label>
                 <input
                   type="text"
                   required
+                  className="form-input"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   placeholder="HOUSE-..."
-                  style={{letterSpacing: '1px', fontWeight: 600}}
+                  style={{ letterSpacing: '1px', fontWeight: 700 }}
                 />
-              </label>
-              <div className="modal-actions">
-                <button type="button" className="family-btn-secondary" onClick={() => setShowJoinModal(false)}>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="cal-nav-pill-btn"
+                  onClick={() => setShowJoinModal(false)}
+                >
                   Batal
                 </button>
-                <button type="submit" className="family-btn-primary" disabled={busy || !joinCode}>
-                  {busy ? 'Mengirim…' : 'Minta bergabung'}
+                <button
+                  type="submit"
+                  className="notes-add-btn"
+                  disabled={busy || !joinCode.trim()}
+                >
+                  {busy ? 'Mengirim…' : 'Minta Bergabung'}
                 </button>
               </div>
             </form>
           </div>
         </div>
-      ) : null}
-
-      {/* MODAL 4: ADD FAMILY MEMBER */}
-      {showMemberModal ? (
-        <div className="family-modal-overlay" onClick={() => setShowMemberModal(false)}>
-          <div className="family-modal-content" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="modal-close" onClick={() => setShowMemberModal(false)}>
-              <X size={20} />
-            </button>
-            <div className="modal-head">
-              <h2>Tambah Anggota Keluarga</h2>
-              <p>Daftarkan anak balita, istri/suami, atau orang tua untuk Posyandu.</p>
-            </div>
-            <form onSubmit={handleAddMember} className="family-form">
-              <label>
-                Nama Lengkap Sesuai KK / Akta
-                <input
-                  type="text"
-                  required
-                  value={memberName}
-                  onChange={(e) => setMemberName(e.target.value)}
-                  placeholder="Contoh: Muhammad Rayyan Al-Fatih"
-                />
-              </label>
-              <div className="form-two-col">
-                <label>
-                  NIK Anggota (16 Digit)
-                  <input
-                    type="text"
-                    required
-                    pattern="[0-9]{16}"
-                    maxLength={16}
-                    value={memberNik}
-                    onChange={(e) => setMemberNik(e.target.value.replace(/\D/g, ''))}
-                    placeholder="367104..."
-                  />
-                </label>
-                <label>
-                  Hubungan dalam Keluarga
-                  <select required
-                    value={memberRelation}
-                    onChange={(e) => setMemberRelation(e.target.value)}
-                  >
-                    <option value="">Pilih</option>
-                  {options.filter(o=>o.category==="relation").map(o=><option key={o.code} value={o.code}>{o.label}</option>)}
-                </select>
-                </label>
-              </div>
-              <div className="form-two-col">
-                <label>
-                  Jenis Kelamin
-                  <select required
-                    value={memberGender}
-                    onChange={(e) => setMemberGender(e.target.value as 'L' | 'P')}
-                  >
-                    <option value="">Pilih</option>
-                  {options.filter(o=>o.category==="gender").map(o=><option key={o.code} value={o.code}>{o.label}</option>)}
-                </select>
-                </label>
-                <label>
-                  Tanggal Lahir
-                  <input
-                    type="date"
-                    required
-                    value={memberBirthDate}
-                    onChange={(e) => setMemberBirthDate(e.target.value)}
-                  />
-                </label>
-              </div>
-              <div className="form-two-col">
-                <label>
-                  Golongan Darah
-                  <select value={memberBlood} onChange={(e) => setMemberBlood(e.target.value)}>
-                    <option value="">Pilih</option>
-                  {options.filter(o=>o.category==="blood").map(o=><option key={o.code} value={o.code}>{o.label}</option>)}
-                </select>
-                </label>
-                <label>
-                  Nomor BPJS / KIS (Opsional)
-                  <input
-                    type="text"
-                    value={memberBpjs}
-                    onChange={(e) => setMemberBpjs(e.target.value)}
-                    placeholder="000123..."
-                  />
-                </label>
-              </div>
-              {memberGender === 'P' && memberRelation !== 'orang_tua' ? (
-                <label className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={memberPregnant}
-                    onChange={(e) => setMemberPregnant(e.target.checked)}
-                  />
-                  <span>Sedang Hamil / Masa Nifas (Pemeriksaan Ibu Hamil)</span>
-                </label>
-              ) : null}
-              <div className="modal-actions">
-                <button type="button" className="family-btn-secondary" onClick={() => setShowMemberModal(false)}>
-                  Batal
-                </button>
-                <button type="submit" className="family-btn-primary" disabled={busy}>
-                  {busy ? 'Mendaftarkan…' : 'Daftarkan Anggota & Buat QR'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {/* MODAL 5: KESIMPULAN & RINGKASAN KMS BALITA (DARI INPUT POSYANDU) */}
-      {selectedGrowthMember ? (
-        <div className="family-modal-overlay" onClick={() => setSelectedGrowthMember(null)}>
-          <div className="family-modal-content growth-modal" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="modal-close" onClick={() => setSelectedGrowthMember(null)}>
-              <X size={20} />
-            </button>
-            <div className="growth-modal-head">
-              <span className="badge-kms">
-                <Baby size={14} /> BUKU KIA &amp; KMS DIGITAL
-              </span>
-              <h2>{selectedGrowthMember.full_name}</h2>
-              <p>Ringkasan pemeriksaan berkala dari Kader Posyandu</p>
-            </div>
-
-            {growthLoading ? (
-              <div className="family-loading" style={{ padding: '2rem' }}>
-                <div className="family-spinner" />
-
-              </div>
-            ) : growthSummary && growthSummary.has_records && growthSummary.latest_summary ? (
-              <div className="growth-summary-content">
-                {/* 1. Status Banner Kesimpulan */}
-                <div className="growth-status-banner"><strong>Hasil pengukuran tersimpan</strong><p>Penilaian pertumbuhan perlu dikonfirmasi oleh petugas kesehatan.</p></div>
-
-                {/* 2. Grid Timbangan Terakhir */}
-                <div className="growth-metrics-grid">
-                  <div className="metric-box">
-                    <span className="metric-title">Berat Badan</span>
-                    <span className="metric-val">{growthSummary.latest_summary.weight_kg}</span>
-                    <span className="metric-unit">kg</span>
-                    <div className="metric-sub">BB/U (WAZ: {growthSummary.latest_summary.waz_score})</div>
-                  </div>
-                  <div className="metric-box">
-                    <span className="metric-title">Tinggi Badan</span>
-                    <span className="metric-val">{growthSummary.latest_summary.height_cm}</span>
-                    <span className="metric-unit">cm</span>
-                    <div className="metric-sub">TB/U (HAZ: {growthSummary.latest_summary.haz_score})</div>
-                  </div>
-                  <div className="metric-box">
-                    <span className="metric-title">Lingkar Lengan</span>
-                    <span className="metric-val">{growthSummary.latest_summary.arm_circ_cm || '-'}</span>
-                    <span className="metric-unit">cm</span>
-                    <div className="metric-sub">Lingkar lengan terukur</div>
-                  </div>
-                </div>
-
-                {/* 3. Vitamin A, PMT, dan Imunisasi */}
-                <div className="growth-interventions-row">
-                  {growthSummary.latest_summary.vitamin_a ? (
-                    <span className="intervention-pill">
-                      <Check size={14} /> Vitamin A Diberikan
-                    </span>
-                  ) : null}
-                  {growthSummary.latest_summary.pmt ? (
-                    <span className="intervention-pill">
-                      <Check size={14} /> PMT / Makanan Tambahan
-                    </span>
-                  ) : null}
-                </div>
-
-                {/* 4. Catatan dari Meja Kader */}
-                {growthSummary.latest_summary.notes ? (
-                  <div className="kader-notes-box">
-                    <div className="kader-notes-title">
-                      <Activity size={14} /> Catatan &amp; Saran Kader Posyandu
-                    </div>
-                    <p>"{growthSummary.latest_summary.notes}"</p>
-                  </div>
-                ) : null}
-
-                {/* 5. Riwayat Kunjungan Posyandu */}
-                {growthSummary.history && growthSummary.history.length > 0 ? (
-                  <div className="growth-history-section">
-                    <h3>Riwayat Penimbangan ({growthSummary.total_checkups}x Hadir)</h3>
-                    <div className="growth-history-list">
-                      {growthSummary.history.map((hist: any, idx: number) => (
-                        <div key={idx} className="history-item">
-                          <span className="history-date">{hist.measurement_date} ({hist.age_in_months} bln)</span>
-                          <span className="history-stats">
-                            BB: <strong>{hist.weight_kg} kg</strong> · TB: <strong>{hist.height_cm} cm</strong>
-                          </span>
-                          <span className={`history-badge ${hist.growth_status === 'NORMAL' ? 'normal' : 'risk'}`}>
-                            Menunggu penilaian
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <div className="growth-empty-state">
-                <Activity size={40} />
-                <p>Belum ada data penimbangan untuk anak ini.</p>
-                <p style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: '#94a3b8' }}>
-                  Kader Posyandu akan menginput hasil saat sesi penimbangan bulanan.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
-
+      )}
     </div>
   );
 }
