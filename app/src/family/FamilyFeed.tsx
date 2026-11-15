@@ -56,6 +56,17 @@ export function FamilyFeed({
             deleted_at: null,
             created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
             updated_at: new Date(Date.now() - 3600000 * 2).toISOString()
+          },
+          {
+            id: 'preview-post-2',
+            household_id: householdId,
+            created_by: 'current',
+            body: 'Rayyan tadi pagi sudah sarapan bubur ayam habis sepiring, sekarang lagi tidur siang 👶💤',
+            image_path: null,
+            revision: 1,
+            deleted_at: null,
+            created_at: new Date(Date.now() - 3600000 * 5).toISOString(),
+            updated_at: new Date(Date.now() - 3600000 * 5).toISOString()
           }
         ]);
         setLoading(false);
@@ -111,6 +122,35 @@ export function FamilyFeed({
     try {
       setBusy(true);
 
+      // Local preview fallback or preview household (guaranteed to work immediately)
+      if (!currentUserId || householdId.startsWith('preview-') || (typeof window !== 'undefined' && window.location.port === '6100')) {
+        const localId = 'post-' + Date.now();
+        const fakePath = photoPreview ? `local-img-${localId}` : null;
+        if (fakePath && photoPreview) {
+          setPostMediaUrls((prev) => ({ ...prev, [fakePath]: photoPreview }));
+        }
+
+        const newPost: FamilyPost = {
+          id: localId,
+          household_id: householdId,
+          created_by: currentUserId || 'current-user',
+          body: newText.trim(),
+          image_path: fakePath,
+          revision: 1,
+          deleted_at: null,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+
+        setPosts((prev) => [newPost, ...prev]);
+        setNewText('');
+        setSelectedPhoto(null);
+        setPhotoPreview(null);
+        setBusy(false);
+        return;
+      }
+
+      // Live authenticated backend
       const created = await saveFamilyPost(client, {
         id: null,
         expectedRevision: null,
@@ -145,6 +185,11 @@ export function FamilyFeed({
     if (!window.confirm('Hapus kabar keluarga ini?')) return;
     try {
       setBusy(true);
+      if (id.startsWith('preview-') || id.startsWith('post-') || !currentUserId) {
+        setPosts((prev) => prev.filter((p) => p.id !== id));
+        setBusy(false);
+        return;
+      }
       await deleteFamilyPost(client, id);
       await fetchPosts();
     } catch (err) {

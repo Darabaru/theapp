@@ -384,13 +384,7 @@ export function CitizenFamily({ session, client, friendlyError }: CitizenFamilyP
         <section className="family-profile-card">
           <div className="family-profile-top">
             <div className="family-profile-title-block">
-              <span className="family-profile-badge">
-                <Sparkles size={11} /> Ruang Privat Keluarga
-              </span>
               <h1 className="family-profile-name">Rumah {household.head_name}</h1>
-              <p className="family-profile-subtitle">
-                Catatan kulkas, jadwal agenda, dan kabar hangat untuk keluarga serumah.
-              </p>
             </div>
           </div>
 

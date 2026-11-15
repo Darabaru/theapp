@@ -663,11 +663,6 @@ export function FamilyBoard({
             </button>
           </div>
         </div>
-
-        {/* Bottom Floating Hint Overlay */}
-        <div className="fridge-canvas-hint">
-          <span>🖐️ Cubit 2 jari untuk zoom in/out · Geser &amp; tempel bebas</span>
-        </div>
       </div>
     </section>
   );
