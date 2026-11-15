@@ -826,11 +826,40 @@ a.secondary-button {
   transform: none !important;
   width: 100% !important;
   max-width: 100% !important;
-  background: #ffffff !important;
+  min-height: 64px !important;
+  height: auto !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
   border-top: 1px solid #e2e8f0 !important;
   box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08) !important;
-  padding: 6px 12px calc(8px + env(safe-area-inset-bottom)) !important;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
   justify-content: space-around !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+
+.kader-pwa-shell .pilot-bottom a {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  padding: 4px 2px !important;
+  gap: 3px !important;
+  font-size: 0.68rem !important;
+  line-height: 1.15 !important;
+  outline: none !important;
+}
+
+.kader-pwa-shell .pilot-bottom a:focus,
+.kader-pwa-shell .pilot-bottom a:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.kader-pwa-shell .pilot-bottom a span {
+  display: block !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 /* 1. TABLET PORTRAIT (768px - 1023px, e.g. iPad 10.2", iPad Air, iPad Pro 11", Galaxy Tab Portrait) */

@@ -704,11 +704,10 @@
   box-shadow: 0 2px 8px rgba(0, 82, 204, 0.25);
 }
 
-/* On tablets and wider screens (>= 540px), distribute all 4 tabs evenly without horizontal scroll */
-@media (min-width: 540px) {
+/* On wider screens (>= 680px), distribute all 5 tabs evenly */
+@media (min-width: 680px) {
   .place-pill-tabs {
     justify-content: space-between;
-    overflow-x: visible;
   }
   .place-tab-btn {
     flex: 1;

@@ -2014,15 +2014,14 @@ function KaderPage({session,tasks,programs=[],claims=[],refresh,isKader,isAdmin}
             isAdmin={isAdmin}
           />
           {session && client ? <KaderDonationTasks client={client} session={session}/> : null}
-          {session && client ? <div style={{maxWidth:560,margin:'1rem auto',padding:'0 1rem'}}><Link className="primary-button" to="/kader/voucher">Scanner voucher donatur</Link></div> : null}
           {kaderOnlyPrograms.length > 0 ? (
-            <div style={{ maxWidth: '560px', margin: '0.75rem auto 6.5rem', padding: '0 1rem' }}>
+            <div style={{ width: '100%', margin: '0.25rem auto 5.5rem', padding: 0 }}>
               <div style={{
                 background: '#ffffff',
-                border: '1px solid #bfdbfe',
-                borderRadius: '16px',
-                padding: '1.25rem',
-                boxShadow: '0 4px 16px rgba(0, 82, 204, 0.06)'
+                border: '1px solid #e2e8f0',
+                borderRadius: '20px',
+                padding: '1.15rem',
+                boxShadow: '0 6px 20px -4px rgba(15, 23, 42, 0.06)'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '8px' }}>
                   <span style={{

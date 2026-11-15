@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import {
-  Users, ClipboardCheck, CheckCircle2, QrCode, FileText, Calendar,
-  Star, LayoutGrid, Megaphone, Heart, Home, BarChart3, MessageSquare,
-  ChevronRight, ArrowRight, MapPin, Check, Sparkles, Navigation
+  Users, ClipboardCheck, CheckCircle2, QrCode, FileText,
+  Megaphone, Heart, Home, BarChart3,
+  ChevronRight, MapPin, Sparkles, Baby, Ticket, Scale,
+  ShieldCheck, Building2, GraduationCap, Droplets, PhoneCall
 } from 'lucide-react';
 import { RoleModeSwitcher } from './components/RoleModeSwitcher';
 import './KaderDashboard.css';
@@ -36,22 +37,91 @@ interface KaderDashboardProps {
   isAdmin?: boolean;
 }
 
+type FormCategory = 'all' | 'kesehatan' | 'sosial' | 'lingkungan';
+
+const KADER_FORMS_CATALOG = [
+  {
+    slug: 'kader_posyandu_ilp',
+    title: 'Layanan Posyandu ILP',
+    subtitle: 'Ibu hamil, balita, remaja & lansia (5 meja)',
+    agency: 'Kemenkes RI',
+    category: 'kesehatan' as const,
+    badgeColor: 'green',
+    rating: 'Wajib Bulanan',
+    icon: Heart
+  },
+  {
+    slug: 'kader_tpk_stunting',
+    title: 'Pendampingan TPK Stunting',
+    subtitle: 'Pemantauan gizi buruk, KMS & PMT balita',
+    agency: 'BKKBN',
+    category: 'kesehatan' as const,
+    badgeColor: 'rose',
+    rating: 'Prioritas Gizi',
+    icon: Baby
+  },
+  {
+    slug: 'kader_posyandu_aduan_spm',
+    title: 'Pengaduan 6 Bidang SPM',
+    subtitle: 'Laporan darurat kesehatan, sosial & tramtibum',
+    agency: 'Permendagri 13/2024',
+    category: 'sosial' as const,
+    badgeColor: 'amber',
+    rating: 'Respon Cepat',
+    icon: Megaphone
+  },
+  {
+    slug: 'kader_bansos_dtks',
+    title: 'Verifikasi Bansos & DTKS',
+    subtitle: 'Validasi lapangan PKH, sembako & warga rentan',
+    agency: 'Kemensos RI',
+    category: 'sosial' as const,
+    badgeColor: 'blue',
+    rating: 'Validasi KK',
+    icon: Users
+  },
+  {
+    slug: 'kader_stbm_rumah_sehat',
+    title: 'Inspeksi Sanitasi & STBM',
+    subtitle: 'Air bersih, jamban sehat, sampah & jentik DBD',
+    agency: 'Dinkes Lingkungan',
+    category: 'lingkungan' as const,
+    badgeColor: 'teal',
+    rating: 'Survei Rumah',
+    icon: Droplets
+  },
+  {
+    slug: 'kader_rtlh_bedah_rumah',
+    title: 'Survei Bedah Rumah (RTLH)',
+    subtitle: 'Penilaian atap, lantai, dinding & utilitas rumah',
+    agency: 'Kementerian PUPR',
+    category: 'lingkungan' as const,
+    badgeColor: 'indigo',
+    rating: 'Infrastruktur',
+    icon: Home
+  },
+  {
+    slug: 'kader_spm_pendidikan',
+    title: 'Pendataan Anak Putus Sekolah',
+    subtitle: 'Usia sekolah 7–18 tahun & kendala biaya/KIP',
+    agency: 'Kemendikdasmen',
+    category: 'sosial' as const,
+    badgeColor: 'purple',
+    rating: 'SPM Pendidikan',
+    icon: GraduationCap
+  }
+];
+
 export function KaderDashboard({
   session,
   tasks,
-  refresh,
   onOpenScanner,
   isAdmin = false
 }: KaderDashboardProps) {
-  // Dynamic Cadre Name & Wilayah
-  const displayName = session?.user?.user_metadata?.display_name || 'Kader';
-  const avatarUrl = session?.user?.user_metadata?.avatar_url ||
-    (typeof window !== 'undefined' && session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null);
-  const [failedAvatar,setFailedAvatar]=useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<FormCategory>('all');
 
-  // Date formatted
   const today = new Date();
-  const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const dayName = days[today.getDay()];
   const dateNum = today.getDate();
@@ -59,207 +129,291 @@ export function KaderDashboard({
 
   const completedCount = tasks.filter(t => t.status === 'completed').length;
   const assignedCount = tasks.length;
+  const pendingTasks = tasks.filter(t => t.status !== 'completed');
   const verifiedCount = completedCount;
+  const kpiPct = Math.min(100, Math.round((verifiedCount / 5) * 100));
+
+  const filteredForms = activeCategory === 'all'
+    ? KADER_FORMS_CATALOG
+    : KADER_FORMS_CATALOG.filter(f => f.category === activeCategory);
 
   return (
     <div className="kader-dash-root">
-      {/* 1. HERO PROFILE BANNER (Squircle Glassmorphic Card) */}
-      <div className="kader-hero-banner">
-        <img
-          src="/assets/monas-hero.png"
-          alt="Monumen"
-          className="kader-hero-monas-bg"
+      {/* 1. COMPACT TOP MODE BAR (Single-line pill switcher, zero duplicate profile header) */}
+      <div className="gojek-top-bar-row">
+        <RoleModeSwitcher
+          session={session}
+          currentPortal="kader"
+          isKader={true}
+          isAdmin={isAdmin}
+          compact={true}
         />
-
-        <div className="kader-hero-content">
-          <div className="kader-hero-avatar-wrap">
-             {avatarUrl && failedAvatar !== avatarUrl ? <img src={avatarUrl} alt={displayName} className="kader-hero-portrait-img" onError={()=>setFailedAvatar(avatarUrl)}/> : <Users size={32} aria-label="Profil tanpa foto"/>}
-          </div>
-
-          <div className="kader-hero-meta">
-            <div className="kader-active-pill">
-              <Check size={12} strokeWidth={3} />
-              <span>Kader Aktif</span>
-            </div>
-
-            <h1 className="kader-hero-name" title={displayName}>
-              {displayName}
-            </h1>
-
-            <div className="kader-hero-location">
-              <MapPin size={12} style={{ flexShrink: 0 }} />
-              <span>{Array.from(new Set(tasks.map(t=>t.area_code))).join(', ') || 'Wilayah mengikuti penugasan'}</span>
-            </div>
-
-            <p className="kader-hero-motto">
-              “Bersama Warga, Untuk Masyarakat”
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* 1B. 2-SWITCH WARGA <-> KADER */}
-      <RoleModeSwitcher
-        session={session}
-        currentPortal="kader"
-        isKader={true}
-        isAdmin={isAdmin}
-      />
-
-      {/* 2. THREE BENTO METRIC CARDS */}
-      <div className="kader-bento-metrics">
-        {/* Metric 1 */}
-        <div className="kader-metric-card">
-          <div className="kader-metric-icon-wrap">
-            <Users size={16} />
-          </div>
-          <div className="kader-metric-number">{verifiedCount}</div>
-          <div className="kader-metric-label">Kunjungan Selesai</div>
-        </div>
-
-        {/* Metric 2 */}
-        <div className="kader-metric-card">
-          <div className="kader-metric-icon-wrap">
-            <ClipboardCheck size={16} />
-          </div>
-          <div className="kader-metric-number">{assignedCount}</div>
-          <div className="kader-metric-label">Tugas Kunjungan</div>
-        </div>
-
-        {/* Metric 3 */}
-        <div className="kader-metric-card">
-          <div className="kader-metric-icon-wrap">
-            <CheckCircle2 size={16} />
-          </div>
-          <div className="kader-metric-number">{tasks.length ? Math.round(completedCount / tasks.length * 100)+'%' : '—'}</div>
-          <div className="kader-metric-label">Tingkat Penyelesaian</div>
-        </div>
-      </div>
-
-      {/* 3. TWO BIG ACTION CARDS (SIDE BY SIDE) */}
-      <div className="kader-actions-dual">
-        {/* Left: Scan QR Warga */}
-        <button
-          type="button"
-          className="kader-action-scan-btn"
-          onClick={onOpenScanner}
-        >
-          <div className="kader-action-icon-pill white-trans">
-            <QrCode size={24} />
-          </div>
-
-          <div className="kader-action-text-block">
-            <div className="kader-action-title">Scan QR Warga</div>
-            <p className="kader-action-sub" style={{ color: '#bfdbfe' }}>
-              Verifikasi & Validasi Data
-            </p>
-          </div>
-
-          <div className="kader-action-chevron glass">
-            <ChevronRight size={16} />
-          </div>
-        </button>
-
-        {/* Right: Isi Formulir Layanan */}
-        <Link
-          to="/formulir"
-          className="kader-action-form-btn"
-        >
-          <div className="kader-action-icon-pill blue-soft">
-            <FileText size={22} />
-          </div>
-
-          <div className="kader-action-text-block">
-            <div className="kader-action-title">Isi Formulir Layanan</div>
-            <p className="kader-action-sub" style={{ color: '#64748b' }}>
-              Aduan, ILP, Posyandu
-            </p>
-          </div>
-
-          <div className="kader-action-chevron gray">
-            <ChevronRight size={16} />
-          </div>
+        <Link to="/posyandu" className="gojek-unit-pill" title="Buka Posyandu RW 07">
+          <span className="gojek-unit-dot" />
+          <span>Posyandu RW 07</span>
+          <ChevronRight size={13} />
         </Link>
       </div>
 
-      <section className="kader-section">
-        <h2 className="kader-section-title">Tugas kunjungan</h2>
-        {tasks.length===0 ? <p>Belum ada tugas kunjungan.</p> : tasks.map(task=><article className="kader-agenda-card" key={task.id}>
-          <div><strong>{task.full_name || 'Verifikasi warga'}</strong>
-            <p>{task.due_on} · {task.status==='completed'?'Selesai':'Ditugaskan'}</p>
-            {task.visit_address && <p>{task.visit_address}</p>}
+      {/* 2. GOPAY-INSPIRED BLUE COMMAND CARD (Wallet/KPI Box + 3 Inline Quick Actions) */}
+      <div className="gojek-command-card">
+        <Link to="/posyandu" className="gojek-wallet-box">
+          <div className="gojek-wallet-badge">
+            <ShieldCheck size={13} />
+            <span>Posyandu Kasih Ibu RW 07</span>
           </div>
-          {task.visit_address && <a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(task.visit_address)} target="_blank" rel="noopener noreferrer">Lihat alamat</a>}
-        </article>)}
-      </section>
-      <section className="kader-section"><Link className="kader-program-banner" to="/warga/program">Lihat katalog program</Link></section>
-      {/* 6. SECTION: LAYANAN CEPAT (5 CAPSULE GRID BUTTONS) */}
-      <div className="kader-section">
-        <div className="kader-section-header">
-          <h2 className="kader-section-title">
-            <LayoutGrid size={18} style={{ color: '#0b4ec8' }} />
-            <span>Layanan Cepat</span>
-          </h2>
-        </div>
-
-        <div className="kader-quick-grid">
-          {/* Button 1: Pengaduan Warga */}
-          <Link
-            to="/formulir/kader_posyandu_aduan_spm"
-            className="kader-quick-item"
-          >
-            <div className="kader-quick-icon-wrap">
-              <Megaphone size={19} />
-              
+          <div className="gojek-wallet-score">
+            <strong>{verifiedCount} Selesai</strong>
+            <span>· {assignedCount} Tugas</span>
+          </div>
+          <div className="gojek-wallet-progress-wrap">
+            <div className="gojek-wallet-progress-bar">
+              <div className="gojek-wallet-progress-fill" style={{ width: `${Math.max(12, kpiPct)}%` }} />
             </div>
-            <span className="kader-quick-label">Pengaduan Warga</span>
+            <span className="gojek-wallet-sub">Insentif Kader: {verifiedCount}/5 Warga</span>
+          </div>
+        </Link>
+
+        <div className="gojek-command-actions">
+          <button type="button" className="gojek-cmd-btn" onClick={onOpenScanner}>
+            <span className="gojek-cmd-icon">
+              <QrCode size={19} />
+            </span>
+            <span className="gojek-cmd-label">Scan QR</span>
+          </button>
+
+          <Link to="/kader/voucher" className="gojek-cmd-btn">
+            <span className="gojek-cmd-icon">
+              <Ticket size={19} />
+              <span className="gojek-cmd-badge">Baru</span>
+            </span>
+            <span className="gojek-cmd-label">Voucher</span>
           </Link>
 
-          {/* Button 2: Data Kesehatan */}
-          <Link
-            to="/formulir/kader_posyandu_ilp"
-            className="kader-quick-item"
-          >
-            <div className="kader-quick-icon-wrap">
-              <Heart size={19} />
-            </div>
-            <span className="kader-quick-label">Data Kesehatan</span>
-          </Link>
-
-          {/* Button 3: Program Bansos */}
-          <Link
-            to="/formulir/kader_bansos_dtks"
-            className="kader-quick-item"
-          >
-            <div className="kader-quick-icon-wrap">
-              <Home size={19} />
-            </div>
-            <span className="kader-quick-label">Program Bansos</span>
-          </Link>
-
-          {/* Button 4: Laporan Kegiatan */}
-          <Link
-            to="/posyandu?tab=spj"
-            className="kader-quick-item"
-          >
-            <div className="kader-quick-icon-wrap">
-              <BarChart3 size={19} />
-            </div>
-            <span className="kader-quick-label">Laporan Kegiatan</span>
-          </Link>
-
-          {/* Button 5: Forum Kader */}
-          <Link
-            to="/posyandu?tab=kaders"
-            className="kader-quick-item"
-          >
-            <div className="kader-quick-icon-wrap">
-              <MessageSquare size={19} />
-            </div>
-            <span className="kader-quick-label">Forum Kader</span>
+          <Link to="/posyandu?tab=timbang" className="gojek-cmd-btn">
+            <span className="gojek-cmd-icon">
+              <Scale size={19} />
+            </span>
+            <span className="gojek-cmd-label">Timbang</span>
           </Link>
         </div>
       </div>
+
+      {/* 3. GOJEK SERVICE ICON DOCK (1-Row Pill Strip with Colorful Circular Badges) */}
+      <div className="gojek-service-dock">
+        <Link to="/posyandu?tab=timbang" className="gojek-dock-item">
+          <span className="gojek-dock-circle green">
+            <Baby size={20} />
+          </span>
+          <span className="gojek-dock-label">Meja Timbang</span>
+        </Link>
+
+        <Link to="/verifikasi" className="gojek-dock-item">
+          <span className="gojek-dock-circle blue">
+            <ClipboardCheck size={20} />
+          </span>
+          <span className="gojek-dock-label">Verifikasi</span>
+        </Link>
+
+        <Link to="/formulir" className="gojek-dock-item">
+          <span className="gojek-dock-circle amber">
+            <FileText size={20} />
+          </span>
+          <span className="gojek-dock-label">7 Formulir</span>
+        </Link>
+
+        <Link to="/posyandu?tab=spj" className="gojek-dock-item">
+          <span className="gojek-dock-circle teal">
+            <BarChart3 size={20} />
+          </span>
+          <span className="gojek-dock-label">Laporan SPJ</span>
+        </Link>
+
+        <Link to="/posyandu?tab=kaders" className="gojek-dock-item">
+          <span className="gojek-dock-circle purple">
+            <Building2 size={20} />
+          </span>
+          <span className="gojek-dock-label">Posyandu</span>
+        </Link>
+      </div>
+
+      {/* 4. GOJEK DRIVER-STYLE LIVE TASK & POSYANDU STATUS CARD (Green Header Strip + Photo + Bottom CTA) */}
+      <div className="gojek-driver-card">
+        <div className="gojek-driver-strip">
+          <div className="gojek-driver-strip-left">
+            <span className="gojek-driver-icon-badge">
+              <CheckCircle2 size={14} />
+            </span>
+            <span>
+              {pendingTasks.length > 0
+                ? `${pendingTasks.length} tugas kunjungan warga menunggu verifikasi`
+                : 'Posyandu Kasih Ibu RW 07 · Siap Melayani Warga'}
+            </span>
+          </div>
+          <span className="gojek-driver-eta">{dayName}, {dateNum} {monthName}</span>
+        </div>
+
+        <div className="gojek-driver-body">
+          {tasks.length > 0 ? (
+            <div className="gojek-task-list">
+              {tasks.slice(0, 3).map(task => (
+                <div key={task.id} className="gojek-task-item">
+                  <div className="gojek-task-info">
+                    <div className="gojek-task-top">
+                      <strong>{task.full_name || 'Verifikasi Warga'}</strong>
+                      <span className={`gojek-task-pill ${task.status === 'completed' ? 'done' : 'pending'}`}>
+                        {task.status === 'completed' ? 'Selesai' : 'Ditugaskan'}
+                      </span>
+                    </div>
+                    <p className="gojek-task-sub">
+                      <MapPin size={12} style={{ flexShrink: 0 }} />
+                      <span>{task.visit_address || `Wilayah ${task.area_code || 'RW 07'}`} · Tenggat {task.due_on}</span>
+                    </p>
+                  </div>
+                  <div className="gojek-task-actions">
+                    {task.visit_address && (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(task.visit_address)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="gojek-task-map-btn"
+                        title="Buka Google Maps"
+                      >
+                        Maps
+                      </a>
+                    )}
+                    <Link to="/verifikasi" className="gojek-task-go-btn">
+                      Buka <ChevronRight size={14} />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="gojek-driver-main">
+              <div className="gojek-driver-info">
+                <div className="gojek-driver-code">RW 07 · CIPONDOH INDAH</div>
+                <div className="gojek-driver-name">
+                  <span>Posyandu Kasih Ibu RW 07</span>
+                  <span className="gojek-driver-dot">•</span>
+                  <span className="gojek-driver-trips">106 Sasaran ILP</span>
+                </div>
+                <p className="gojek-driver-desc">
+                  54 Balita · 12 Ibu Hamil · 40 Lansia · Jadwal Rutin Selasa Minggu Ke-2 (08:00–11:30 WIB)
+                </p>
+              </div>
+              <div className="gojek-driver-avatar-wrap">
+                <img
+                  src="/assets/community-clean.png"
+                  alt="Posyandu RW 07"
+                  className="gojek-driver-avatar"
+                />
+                <span className="gojek-driver-rating">★ 4.9</span>
+              </div>
+            </div>
+          )}
+
+          <div className="gojek-driver-footer">
+            <Link to="/verifikasi" className="gojek-driver-call-btn" title="Antrean Verifikasi Warga">
+              <PhoneCall size={16} />
+            </Link>
+            <Link to="/posyandu" className="gojek-driver-chat-bar">
+              <span>Kelola Meja Timbang, Presensi Acara &amp; SPJ Posyandu RW 07</span>
+              <ChevronRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. "TOP PICKS FOR YOU" STYLE: INSTRUMEN & FORMULIR KADER WITH FILTER PILLS + 2-COL GRID */}
+      <section className="gojek-picks-section">
+        <div className="gojek-picks-header">
+          <div>
+            <h2 className="gojek-picks-title">Instrumen &amp; Formulir Kader</h2>
+            <p className="gojek-picks-sub">Pilih instrumen pendataan resmi sesuai kebutuhan warga di lapangan</p>
+          </div>
+          <Link to="/formulir" className="gojek-see-all">
+            Semua (7) <ChevronRight size={14} />
+          </Link>
+        </div>
+
+        {/* Category Filter Pills (Like Gojek All / Entertainment / Food / Lifestyle) */}
+        <div className="gojek-filter-pills">
+          <button
+            type="button"
+            className={`gojek-filter-pill ${activeCategory === 'all' ? 'active' : ''}`}
+            onClick={() => setActiveCategory('all')}
+          >
+            Semua (7)
+          </button>
+          <button
+            type="button"
+            className={`gojek-filter-pill ${activeCategory === 'kesehatan' ? 'active' : ''}`}
+            onClick={() => setActiveCategory('kesehatan')}
+          >
+            Kesehatan &amp; Gizi
+          </button>
+          <button
+            type="button"
+            className={`gojek-filter-pill ${activeCategory === 'sosial' ? 'active' : ''}`}
+            onClick={() => setActiveCategory('sosial')}
+          >
+            Bansos &amp; SPM
+          </button>
+          <button
+            type="button"
+            className={`gojek-filter-pill ${activeCategory === 'lingkungan' ? 'active' : ''}`}
+            onClick={() => setActiveCategory('lingkungan')}
+          >
+            Lingkungan &amp; Rumah
+          </button>
+        </div>
+
+        {/* 2-Column Visual Service Cards */}
+        <div className="gojek-forms-grid">
+          {filteredForms.map(item => {
+            const IconComponent = item.icon;
+            return (
+              <Link
+                key={item.slug}
+                to={`/formulir/${item.slug}`}
+                className="gojek-form-card"
+              >
+                <div className={`gojek-form-visual ${item.badgeColor}`}>
+                  <div className="gojek-form-icon-box">
+                    <IconComponent size={22} />
+                  </div>
+                  <span className="gojek-form-agency-tag">{item.agency}</span>
+                </div>
+                <div className="gojek-form-body">
+                  <h3 className="gojek-form-title">{item.title}</h3>
+                  <p className="gojek-form-desc">{item.subtitle}</p>
+                  <div className="gojek-form-meta">
+                    <span className="gojek-form-star">★ {item.rating}</span>
+                    <span className="gojek-form-cta">Isi Data →</span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 6. GOFOOD KITCHEN STYLE PROMO BANNER (Katalog Program & Bantuan Warga) */}
+      <Link to="/warga/program" className="gojek-kitchen-banner">
+        <div className="gojek-kitchen-top">
+          <div className="gojek-kitchen-copy">
+            <span className="gojek-kitchen-badge">
+              <Sparkles size={12} /> Program Warga &amp; Donatur
+            </span>
+            <h3>Katalog Bantuan &amp; Kuota Program</h3>
+            <p>Pantau kuota sembako, PMT balita, dan bantuan warga yang sedang dibuka di wilayah Anda.</p>
+          </div>
+          <div className="gojek-kitchen-cta-circle">
+            <ChevronRight size={20} />
+          </div>
+        </div>
+      </Link>
     </div>
   );
 }
