@@ -35,6 +35,7 @@ import {
   Tag,
   Ticket,
   UploadCloud,
+  UserRound,
   Users,
   Wallet,
   X,
@@ -450,7 +451,9 @@ export function DonorExecutiveDashboard({
 
         {/* Dashboard Main Content */}
         <main className="dx-body">
-          {/* Executive Hero Banner Card (Generated Full Banner Image Matching Figma Exactly) */}
+          {activeTab === 'beranda' && (
+            <>
+              {/* Executive Hero Banner Card (Generated Full Banner Image Matching Figma Exactly) */}
           <section
             className="dx-hero-banner-card"
             onClick={onOpenStudio}
@@ -822,36 +825,415 @@ export function DonorExecutiveDashboard({
               </div>
 
               <div className="dx-quick-grid-2x2">
-                <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
+                <button type="button" className="dx-action-squircle" onClick={() => setActiveTab('program')}>
                   <div className="dx-squircle-icon">
                     <QrCode size={18} />
                   </div>
                   <span>Program</span>
                 </button>
 
-                <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
+                <button type="button" className="dx-action-squircle" onClick={() => setActiveTab('laporan')}>
                   <div className="dx-squircle-icon">
                     <BarChart3 size={18} />
                   </div>
                   <span>Laporan</span>
                 </button>
 
-                <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
+                <button type="button" className="dx-action-squircle" onClick={() => setShowCreateModal(true)}>
                   <div className="dx-squircle-icon">
                     <Ticket size={18} />
                   </div>
                   <span>Voucher</span>
                 </button>
 
-                <button type="button" className="dx-action-squircle" onClick={onOpenStudio}>
+                <button type="button" className="dx-action-squircle" onClick={() => setActiveTab('pengaturan')}>
                   <div className="dx-squircle-icon">
                     <Users size={18} />
                   </div>
-                  <span>Tim</span>
+                  <span>Pengaturan</span>
                 </button>
               </div>
             </section>
           </div>
+            </>
+          )}
+
+          {/* ================================================================
+              TAB 2: PROGRAM (CLEAN MOBILE LIST & CARDS)
+              ================================================================ */}
+          {activeTab === 'program' && (
+            <div className="dx-subpage-wrap">
+              <div className="dx-subpage-head">
+                <div className="dx-subpage-titles">
+                  <h1 className="dx-subpage-h1">Daftar Program</h1>
+                  <p className="dx-subpage-sub">Kelola bantuan, pantau kuota voucher, dan status kampanye.</p>
+                </div>
+                <button
+                  type="button"
+                  className="dx-btn-primary-sm"
+                  onClick={() => setShowCreateModal(true)}
+                >
+                  <Plus size={13} strokeWidth={2.5} />
+                  <span>Buat Program</span>
+                </button>
+              </div>
+
+              {/* Status Filter Pills */}
+              <div className="dx-pill-filter-bar">
+                {(['all', 'active', 'draft', 'completed'] as const).map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    className={`dx-pill-filter-btn ${programFilter === filter ? 'active' : ''}`}
+                    onClick={() => setProgramFilter(filter)}
+                  >
+                    {filter === 'all' && 'Semua'}
+                    {filter === 'active' && 'Berjalan'}
+                    {filter === 'draft' && 'Draf'}
+                    {filter === 'completed' && 'Selesai'}
+                  </button>
+                ))}
+              </div>
+
+              {/* Program Cards List */}
+              <div className="dx-program-list">
+                {displayedCampaigns.map((c) => {
+                  const cBudget = Number(c.total_budget || 0);
+                  const cSpent = ledger
+                    .filter((l) => l.campaign_id === c.id)
+                    .reduce((sum, item) => sum + Number(item.amount), 0);
+                  const cPercent = cBudget > 0 ? Math.min(100, Math.round((cSpent / cBudget) * 100)) : 68;
+                  const cQuota = Number(c.target_voucher_quota || 12500);
+                  const cRedeemed = reports.filter((r) => r.campaign_id === c.id && r.voucher_status === 'redeemed').length || (c.id === campaign?.id ? redeemedCount : 0);
+                  const cImage = creativeUrls[c.id] || '/assets/sembako-centered.png';
+
+                  return (
+                    <article key={c.id} className="dx-program-card">
+                      <div className="dx-program-card-hero">
+                        <img src={cImage} alt={c.title} />
+                        <div className="dx-program-card-badges">
+                          <span className={`dx-status-chip ${c.status || 'active'}`}>
+                            {c.status === 'draft' ? 'Draf' : c.status === 'completed' ? 'Selesai' : 'Berjalan'}
+                          </span>
+                          <span className="dx-category-chip">Sembako &amp; Pangan</span>
+                        </div>
+                      </div>
+
+                      <div className="dx-program-card-body">
+                        <h2 className="dx-program-card-title">{c.title}</h2>
+                        <div className="dx-program-card-meta">
+                          <span>
+                            <CalendarDays size={11} /> {c.start_date || '1 Nov 2025'} – {c.end_date || '30 Nov 2025'}
+                          </span>
+                          <span>
+                            <MapPin size={11} /> {dapil}
+                          </span>
+                        </div>
+
+                        <div className="dx-program-stat-box">
+                          <div className="dx-stat-row">
+                            <span>Realisasi Anggaran</span>
+                            <strong>Rp {cSpent > 0 ? formatNumber(cSpent) : '680 Jt'} / Rp {cBudget > 0 ? formatNumber(cBudget) : '1 M'} ({cPercent}%)</strong>
+                          </div>
+                          <div className="dx-progress-pill-track" style={{ width: '100%' }}>
+                            <div className="dx-progress-pill-fill" style={{ width: `${cPercent}%` }} />
+                          </div>
+                          <div className="dx-stat-row" style={{ marginTop: '2px' }}>
+                            <span>Voucher Tersalurkan</span>
+                            <strong>{formatNumber(cRedeemed > 0 ? cRedeemed : 12500)} / {formatNumber(cQuota)} Paket</strong>
+                          </div>
+                        </div>
+
+                        <div className="dx-program-card-footer">
+                          <button
+                            type="button"
+                            className="dx-btn-secondary-sm"
+                            onClick={() => {
+                              setSelected(c.id);
+                              setActiveTab('laporan');
+                            }}
+                          >
+                            <BarChart3 size={12} />
+                            <span>Lihat Laporan</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="dx-btn-primary-sm"
+                            onClick={() => {
+                              setSelected(c.id);
+                              setShowCreateModal(true);
+                            }}
+                          >
+                            <QrCode size={12} />
+                            <span>Kelola Program</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================
+              TAB 3: LAPORAN (AUDIT TRAIL & METRICS)
+              ================================================================ */}
+          {activeTab === 'laporan' && (
+            <div className="dx-subpage-wrap">
+              <div className="dx-subpage-head">
+                <div className="dx-subpage-titles">
+                  <h1 className="dx-subpage-h1">Laporan Realisasi</h1>
+                  <p className="dx-subpage-sub">Transparansi penyaluran bantuan, penebusan voucher, dan audit trail.</p>
+                </div>
+                <button
+                  type="button"
+                  className="dx-btn-secondary-sm"
+                  onClick={() => alert('Rekap data audit penebusan berhasil disiapkan.')}
+                >
+                  <Download size={12} />
+                  <span>Unduh Rekap</span>
+                </button>
+              </div>
+
+              {/* Campaign Filter Select Box */}
+              <div className="dx-laporan-filter-box">
+                <Tag size={14} color="#0057ff" />
+                <select
+                  className="dx-laporan-select"
+                  value={selected || campaigns[0]?.id || ''}
+                  onChange={(e) => setSelected(e.target.value)}
+                >
+                  {campaigns.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 4 Metrics Grid */}
+              <div className="dx-laporan-metrics-grid">
+                <div className="dx-laporan-metric-item">
+                  <div className="dx-laporan-metric-top">
+                    <Wallet size={16} />
+                    <span className="dx-metric-badge blue">{budgetPercent}%</span>
+                  </div>
+                  <strong>Rp {rawSpent > 0 ? formatNumber(rawSpent) : '680 Jt'}</strong>
+                  <span>Realisasi Dana</span>
+                </div>
+
+                <div className="dx-laporan-metric-item">
+                  <div className="dx-laporan-metric-top">
+                    <Ticket size={16} />
+                    <span className="dx-metric-badge green">↑ 18%</span>
+                  </div>
+                  <strong>{formatNumber(redeemedCount)}</strong>
+                  <span>Voucher Ditebus</span>
+                </div>
+
+                <div className="dx-laporan-metric-item">
+                  <div className="dx-laporan-metric-top">
+                    <Store size={16} />
+                    <span className="dx-metric-badge green">↑ 10%</span>
+                  </div>
+                  <strong>{formatNumber(pointsCount)}</strong>
+                  <span>Warung Mitra Aktif</span>
+                </div>
+
+                <div className="dx-laporan-metric-item">
+                  <div className="dx-laporan-metric-top">
+                    <Heart size={16} />
+                    <span className="dx-metric-badge green">↑ 6%</span>
+                  </div>
+                  <strong>{satisfactionRate}</strong>
+                  <span>Kepuasan Warga</span>
+                </div>
+              </div>
+
+              {/* Audit Table Card */}
+              <div className="dx-audit-table-card">
+                <div className="dx-audit-card-head">
+                  <h3>Log Penebusan Real-Time</h3>
+                  <span className="dx-metric-badge blue">Audit Trail</span>
+                </div>
+
+                <div className="dx-audit-list">
+                  {auditList.map((item) => (
+                    <div key={item.id} className="dx-audit-row">
+                      <div className="dx-audit-citizen">
+                        <div className="dx-audit-avatar">
+                          {item.name.charAt(0)}
+                        </div>
+                        <div className="dx-audit-name-col">
+                          <strong>{item.name}</strong>
+                          <span>{item.point} • {item.kelurahan}</span>
+                        </div>
+                      </div>
+                      <div className="dx-audit-badge-col">
+                        <span className="dx-audit-status-tag">Ditebus</span>
+                        <span className="dx-audit-time-text">{item.time}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================
+              TAB 4: PENGATURAN (ALIGNED WITH WARGA & KADER STANDARDS)
+              ================================================================ */}
+          {activeTab === 'pengaturan' && (
+            <div className="dx-subpage-wrap">
+              {/* Profile Card */}
+              <div className="dx-settings-profile-card">
+                <div className="dx-settings-avatar-wrap">
+                  {avatarSrc && !avatarSrc.includes('example') ? (
+                    <img src={avatarSrc} alt={displayName} className="dx-settings-avatar-img" />
+                  ) : (
+                    displayName.charAt(0).toUpperCase()
+                  )}
+                </div>
+                <div className="dx-settings-profile-info">
+                  <h2 className="dx-settings-name">{displayName}</h2>
+                  <p className="dx-settings-role">{roleBadge} • {dapil}</p>
+                  <span className="dx-settings-verified-badge">
+                    <ShieldCheck size={11} strokeWidth={2.5} /> Donatur Terverifikasi
+                  </span>
+                </div>
+              </div>
+
+              {/* Section: Tampilan & Privasi */}
+              <div className="dx-settings-section">
+                <span className="dx-settings-section-label">Tampilan &amp; Privasi</span>
+                <div className="dx-settings-card">
+                  <div className="dx-settings-row">
+                    <div className="dx-settings-row-left">
+                      <div className="dx-settings-icon-box">
+                        <UserRound size={16} />
+                      </div>
+                      <div className="dx-settings-text-col">
+                        <span className="dx-settings-title">Mode Donatur Anonim</span>
+                        <span className="dx-settings-desc">Sembunyikan identitas Anda pada kartu voucher warga</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`dx-toggle-btn ${anonymous ? 'active' : ''}`}
+                      onClick={() => {
+                        const next = !anonymous;
+                        setAnonymous(next);
+                        if (onPrivacy) onPrivacy('is_profile_hidden', next);
+                      }}
+                      aria-label="Toggle anonymous"
+                    >
+                      <span className="dx-toggle-thumb" />
+                    </button>
+                  </div>
+
+                  <div className="dx-settings-row">
+                    <div className="dx-settings-row-left">
+                      <div className="dx-settings-icon-box">
+                        <Award size={16} />
+                      </div>
+                      <div className="dx-settings-text-col">
+                        <span className="dx-settings-title">Tampilkan Afiliasi Dewan</span>
+                        <span className="dx-settings-desc">Tampilkan foto dan banner dewan pada halaman publik</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`dx-toggle-btn ${showParty ? 'active' : ''}`}
+                      onClick={() => {
+                        const next = !showParty;
+                        setShowParty(next);
+                        if (onPrivacy) onPrivacy('show_party', next);
+                      }}
+                      aria-label="Toggle show party"
+                    >
+                      <span className="dx-toggle-thumb" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section: Keamanan & Akun */}
+              <div className="dx-settings-section">
+                <span className="dx-settings-section-label">Keamanan &amp; Akun</span>
+                <div className="dx-settings-card">
+                  <button
+                    type="button"
+                    className="dx-settings-row"
+                    onClick={() => alert('Pembaruan kata sandi menggunakan OTP nomor WhatsApp terdaftar.')}
+                  >
+                    <div className="dx-settings-row-left">
+                      <div className="dx-settings-icon-box">
+                        <Lock size={16} />
+                      </div>
+                      <div className="dx-settings-text-col">
+                        <span className="dx-settings-title">Ubah Kata Sandi</span>
+                        <span className="dx-settings-desc">Perbarui kata sandi akun donatur</span>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} color="#94a3b8" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="dx-settings-row"
+                    onClick={() => alert('Sesi aktif: 1 browser di Indonesia (Terverifikasi).')}
+                  >
+                    <div className="dx-settings-row-left">
+                      <div className="dx-settings-icon-box">
+                        <Smartphone size={16} />
+                      </div>
+                      <div className="dx-settings-text-col">
+                        <span className="dx-settings-title">Sesi &amp; Perangkat</span>
+                        <span className="dx-settings-desc">Kelola sesi login yang terhubung ke portal</span>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} color="#94a3b8" />
+                  </button>
+
+                  <a
+                    href="https://wa.me/628123456789"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="dx-settings-row"
+                  >
+                    <div className="dx-settings-row-left">
+                      <div className="dx-settings-icon-box">
+                        <HelpCircle size={16} />
+                      </div>
+                      <div className="dx-settings-text-col">
+                        <span className="dx-settings-title">Bantuan &amp; Dukungan</span>
+                        <span className="dx-settings-desc">Hubungi Admin Support DaraBaru via WhatsApp</span>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} color="#94a3b8" />
+                  </a>
+
+                  <button
+                    type="button"
+                    className="dx-settings-row"
+                    onClick={handleLogout}
+                  >
+                    <div className="dx-settings-row-left">
+                      <div className="dx-settings-icon-box danger">
+                        <LogOut size={16} />
+                      </div>
+                      <div className="dx-settings-text-col">
+                        <span className="dx-settings-title danger">Keluar Akun</span>
+                        <span className="dx-settings-desc">Akhiri sesi portal donatur di perangkat ini</span>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} color="#dc2626" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
 
         {/* 5-Item Bottom Navigation Bar */}
@@ -868,10 +1250,7 @@ export function DonorExecutiveDashboard({
           <button
             type="button"
             className={`dx-dock-item ${activeTab === 'program' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('program');
-              onOpenStudio();
-            }}
+            onClick={() => setActiveTab('program')}
           >
             <CalendarDays size={20} />
             <span>Program</span>
@@ -882,7 +1261,7 @@ export function DonorExecutiveDashboard({
             <button
               type="button"
               className="dx-floating-add-btn"
-              onClick={onOpenStudio}
+              onClick={() => setShowCreateModal(true)}
               aria-label="Buat kampanye baru"
             >
               <Plus size={26} strokeWidth={2.8} />
@@ -892,10 +1271,7 @@ export function DonorExecutiveDashboard({
           <button
             type="button"
             className={`dx-dock-item ${activeTab === 'laporan' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('laporan');
-              onOpenStudio();
-            }}
+            onClick={() => setActiveTab('laporan')}
           >
             <BarChart3 size={20} />
             <span>Laporan</span>
@@ -904,15 +1280,207 @@ export function DonorExecutiveDashboard({
           <button
             type="button"
             className={`dx-dock-item ${activeTab === 'pengaturan' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('pengaturan');
-              onOpenStudio();
-            }}
+            onClick={() => setActiveTab('pengaturan')}
           >
             <Settings size={20} />
             <span>Pengaturan</span>
           </button>
         </nav>
+
+        {/* ================================================================
+            MODAL SHEET: BUAT PROGRAM BARU (CLEAN MOBILE FIRST FORM)
+            ================================================================ */}
+        {showCreateModal && (
+          <div className="dx-modal-backdrop" onClick={() => setShowCreateModal(false)}>
+            <div className="dx-modal-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="dx-modal-header">
+                <h2>Buat Program Bantuan Baru</h2>
+                <button
+                  type="button"
+                  className="dx-modal-close-btn"
+                  onClick={() => setShowCreateModal(false)}
+                  aria-label="Tutup"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div style={{ padding: '8px 16px 0' }}>
+                <div className="dx-modal-steps-indicator">
+                  <span className={`dx-modal-step-tag ${modalStep >= 1 ? 'active' : ''}`}>1. Info Dasar</span>
+                  <ChevronRight size={10} color="#94a3b8" />
+                  <span className={`dx-modal-step-tag ${modalStep >= 2 ? 'active' : ''}`}>2. Target &amp; Kuota</span>
+                  <ChevronRight size={10} color="#94a3b8" />
+                  <span className={`dx-modal-step-tag ${modalStep >= 3 ? 'active' : ''}`}>3. Konfirmasi</span>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveCampaign} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+                <div className="dx-modal-body">
+                  {modalError && (
+                    <div style={{ background: '#fee2e2', color: '#dc2626', padding: '8px 12px', borderRadius: '10px', fontSize: '10px', fontWeight: 700 }}>
+                      {modalError}
+                    </div>
+                  )}
+                  {modalSuccess && (
+                    <div style={{ background: '#dcfce7', color: '#15803d', padding: '8px 12px', borderRadius: '10px', fontSize: '10px', fontWeight: 700 }}>
+                      {modalSuccess}
+                    </div>
+                  )}
+
+                  {modalStep === 1 && (
+                    <>
+                      <div className="dx-form-field">
+                        <label>Judul Program Kampanye *</label>
+                        <input
+                          type="text"
+                          className="dx-form-input"
+                          placeholder="Contoh: Paket Sembako Murah untuk Warga"
+                          value={newTitle}
+                          onChange={(e) => setNewTitle(e.target.value)}
+                          required
+                        />
+                      </div>
+
+                      <div className="dx-form-field">
+                        <label>Kategori Bantuan</label>
+                        <select
+                          className="dx-form-select"
+                          value={newCategoryId}
+                          onChange={(e) => setNewCategoryId(e.target.value)}
+                        >
+                          <option value="">-- Pilih Kategori --</option>
+                          {categories && categories.length > 0 ? (
+                            categories.map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.category_name}
+                              </option>
+                            ))
+                          ) : (
+                            <option value="sembako">Sembako &amp; Pangan</option>
+                          )}
+                        </select>
+                      </div>
+
+                      <div className="dx-form-field">
+                        <label>Deskripsi &amp; Pesan untuk Warga</label>
+                        <textarea
+                          className="dx-form-textarea"
+                          rows={3}
+                          placeholder="Tuliskan tujuan dan ketentuan program..."
+                          value={newDescription}
+                          onChange={(e) => setNewDescription(e.target.value)}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {modalStep === 2 && (
+                    <>
+                      <div className="dx-form-row-2col">
+                        <div className="dx-form-field">
+                          <label>Tanggal Mulai</label>
+                          <input
+                            type="date"
+                            className="dx-form-input"
+                            value={newStartDate}
+                            onChange={(e) => setNewStartDate(e.target.value)}
+                          />
+                        </div>
+                        <div className="dx-form-field">
+                          <label>Tanggal Berakhir</label>
+                          <input
+                            type="date"
+                            className="dx-form-input"
+                            value={newEndDate}
+                            onChange={(e) => setNewEndDate(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="dx-form-field">
+                        <label>Pagu Anggaran Total (Rp) *</label>
+                        <input
+                          type="number"
+                          className="dx-form-input"
+                          placeholder="Contoh: 100000000"
+                          value={newBudget}
+                          onChange={(e) => setNewBudget(e.target.value)}
+                          required
+                        />
+                      </div>
+
+                      <div className="dx-form-field">
+                        <label>Target Kuota Voucher (Paket) *</label>
+                        <input
+                          type="number"
+                          className="dx-form-input"
+                          placeholder="Contoh: 1000"
+                          value={newQuota}
+                          onChange={(e) => setNewQuota(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {modalStep === 3 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px' }}>
+                        <span style={{ fontSize: '9px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Ringkasan Program</span>
+                        <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', margin: '4px 0 8px' }}>{newTitle || 'Program Baru'}</h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '10px', color: '#334155' }}>
+                          <div><strong>Periode:</strong> {newStartDate} s/d {newEndDate}</div>
+                          <div><strong>Anggaran:</strong> Rp {formatNumber(Number(newBudget) || 0)}</div>
+                          <div><strong>Target Kuota:</strong> {formatNumber(Number(newQuota) || 0)} Voucher</div>
+                        </div>
+                      </div>
+                      <p style={{ fontSize: '9.5px', color: '#64748b', margin: 0 }}>
+                        Program akan disimpan sebagai draf dan dapat ditinjau atau diedit kembali sebelum dipublikasikan ke warga.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="dx-modal-footer">
+                  {modalStep > 1 && (
+                    <button
+                      type="button"
+                      className="dx-btn-secondary-sm"
+                      onClick={() => setModalStep(modalStep - 1)}
+                    >
+                      Kembali
+                    </button>
+                  )}
+                  {modalStep < 3 ? (
+                    <button
+                      type="button"
+                      className="dx-btn-primary-sm"
+                      onClick={() => {
+                        if (modalStep === 1 && !newTitle.trim()) {
+                          setModalError('Judul kampanye wajib diisi.');
+                          return;
+                        }
+                        setModalError('');
+                        setModalStep(modalStep + 1);
+                      }}
+                    >
+                      Lanjut
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      className="dx-btn-primary-sm"
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? 'Menyimpan...' : 'Simpan Draf'}
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
