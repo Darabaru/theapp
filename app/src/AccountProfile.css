@@ -1,52 +1,74 @@
 /* ==========================================================================
-   DaraBaru Clean Single-Surface Account Hub & Sub-Views
-   - No Container-in-Container Slop
-   - Minimalist, Breathable, Mobile-First
+   DaraBaru Fintech / Civic iOS-Grade Account Hub
+   - Reference Layout: Contact Info Card + 3 Doc Cards + Grouped Lists
+   - Flat Lucide Icons, Clean Palette, Zero Slop
    ========================================================================== */
 
 .account-hub {
   width: 100%;
-  max-width: 600px;
+  max-width: 560px;
   margin: 0 auto;
   box-sizing: border-box;
+  font-family: inherit;
 }
 
-/* User Profile Header Card in Menu */
+/* User Profile Header in Menu */
 .account-user-card {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 18px;
+  gap: 14px;
+  padding: 14px 16px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 18px;
-  margin-bottom: 14px;
+  border-radius: 16px;
+  margin-bottom: 12px;
+}
+
+.account-user-card-clickable {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  border: 1px solid #e2e8f0;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.account-user-card-clickable:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.account-user-phone-sub {
+  display: block;
+  font-size: 0.82rem;
+  color: #64748b;
+  margin-bottom: 4px;
 }
 
 .account-avatar-wrap {
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .account-avatar-img {
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid #0284c7;
 }
 
 .account-avatar-placeholder {
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: #0284c7;
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 700;
-  border: 2px solid #bae6fd;
 }
 
 .account-user-info {
@@ -55,85 +77,73 @@
 }
 
 .account-user-info h2 {
-  margin: 0 0 2px;
-  font-size: 1.15rem;
+  margin: 0 0 4px;
+  font-size: 1.1rem;
   font-weight: 700;
   color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.account-user-sub {
-  margin: 0;
-  font-size: 0.82rem;
-  color: #64748b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.account-user-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
-.account-user-phone {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #0284c7;
-}
-
-/* Menu Item Navigation List */
-.account-nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.account-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+/* Grouped Card (Single Surface container with rounded corners) */
+.account-grouped-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+/* Group Row (List Item) */
+.account-group-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  background: transparent;
+  border: none;
+  width: 100%;
   text-align: left;
   cursor: pointer;
-  width: 100%;
+  text-decoration: none;
   box-sizing: border-box;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease;
 }
 
-.account-nav-item:hover {
+.account-group-row:hover:not(.static) {
   background: #f8fafc;
-  border-color: #cbd5e1;
-  transform: translateY(-1px);
 }
 
-.account-nav-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+.account-group-row.static {
+  cursor: default;
+}
+
+.account-icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #1e293b;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.account-nav-icon.blue {
-  background: #e0f2fe;
-  color: #0284c7;
+.account-icon-box.danger {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
-.account-nav-icon.green {
-  background: #dcfce7;
-  color: #16a34a;
-}
-
-.account-nav-icon.amber {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-.account-nav-text {
+.account-row-content {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -141,30 +151,131 @@
   gap: 2px;
 }
 
-.account-nav-text strong {
-  font-size: 0.95rem;
-  color: #0f172a;
-  font-weight: 650;
+.account-row-label {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 500;
 }
 
-.account-nav-text span {
-  font-size: 0.78rem;
+.account-row-value {
+  font-size: 0.9rem;
+  color: #0f172a;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-row-title {
+  font-size: 0.88rem;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.account-row-title.danger-text {
+  color: #dc2626;
+}
+
+.account-row-desc {
+  font-size: 0.76rem;
   color: #64748b;
   line-height: 1.35;
 }
 
-.account-nav-arrow {
+.account-row-chevron {
   color: #94a3b8;
   flex-shrink: 0;
 }
 
-/* Subview Card (Single Surface) */
+/* Inset Divider (iOS Style inset separator) */
+.account-inset-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin-left: 56px;
+}
+
+/* Section Header (Small, muted, uppercase) */
+.account-section-header {
+  margin: 16px 0 8px 6px;
+}
+
+.account-section-header span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Section 2: Dokumen Kependudukan (3 Rounded Cards Grid) */
+.account-doc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.account-doc-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.account-doc-card:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.account-doc-card.highlight {
+  border-color: #bae6fd;
+  background: #f0f9ff;
+}
+
+.account-doc-icon-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.account-doc-card.highlight .account-doc-icon-wrap {
+  background: #e0f2fe;
+}
+
+.account-doc-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.account-doc-sub {
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+/* Subviews (Slide-in / Transition) */
 .account-subview {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 18px;
-  padding: 1.25rem 1.25rem 1.5rem;
-  animation: fadeInSubView 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  padding: 1.25rem;
+  animation: fadeInSubView 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes fadeInSubView {
@@ -188,6 +299,103 @@
   color: #0f172a;
 }
 
+.account-clean-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.account-clean-back-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+  transform: translateX(-1px);
+}
+
+.account-clean-back-btn:active {
+  transform: scale(0.96);
+}
+
+.page-title-single {
+  font-size: 1.35rem !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.02em !important;
+  margin: 0 !important;
+  line-height: 1.25 !important;
+}
+
+.account-subview .warga-records {
+  padding: 0 !important;
+  max-width: 100% !important;
+}
+
+.account-subview .warga-record {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 12px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.account-subview .warga-record-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Empty State Cards (e.g. E-Certificate) */
+.account-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 36px 20px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+
+.account-empty-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #e0f2fe;
+  color: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.account-empty-card h4 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.account-empty-card p {
+  margin: 0;
+  max-width: 380px;
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.55;
+}
+
 .account-back-btn {
   display: inline-flex;
   align-items: center;
@@ -208,7 +416,7 @@
   color: #0f172a;
 }
 
-/* Form Styling */
+/* Forms inside Subviews */
 .account-form {
   display: flex;
   flex-direction: column;
@@ -284,7 +492,7 @@
   gap: 10px;
 }
 
-/* Avatar Edit in Profile Subview */
+/* Avatar edit inside subview */
 .account-avatar-edit-box {
   display: flex;
   flex-direction: column;
@@ -295,40 +503,39 @@
 
 .account-avatar-large-wrap {
   position: relative;
-  width: 80px;
-  height: 80px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   cursor: pointer;
 }
 
 .account-avatar-large-img {
-  width: 80px;
-  height: 80px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2.5px solid #0284c7;
+  border: 2px solid #0284c7;
 }
 
 .account-avatar-large-placeholder {
-  width: 80px;
-  height: 80px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: #0284c7;
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.8rem;
+  font-size: 1.7rem;
   font-weight: 700;
-  border: 2.5px solid #bae6fd;
 }
 
 .account-camera-badge {
   position: absolute;
   bottom: 0;
   right: 0;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   background: #0284c7;
   color: #ffffff;
   border: 2px solid #ffffff;
@@ -368,9 +575,9 @@
   background: #fef2f2;
 }
 
-/* Upload Berkas (Simple, No Wordy Explanations) */
+/* Upload Berkas */
 .account-upload-box {
-  margin-top: 6px;
+  margin-top: 4px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -434,9 +641,8 @@
   border-radius: 4px;
 }
 
-/* Consent Checkbox - Tight spacing */
 .account-consent-row {
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .account-consent-label {
@@ -457,7 +663,6 @@
   flex-shrink: 0;
 }
 
-/* Submit & Action Buttons */
 .account-submit-btn {
   margin-top: 8px;
   background: #0284c7;
@@ -485,7 +690,7 @@
   cursor: not-allowed;
 }
 
-/* Security Slide & OTP Styling */
+/* Security Slide OTP */
 .account-step-info {
   margin: 0 0 6px;
   font-size: 0.84rem;

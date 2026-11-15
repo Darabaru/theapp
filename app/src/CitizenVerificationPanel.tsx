@@ -14,18 +14,18 @@ export function CitizenVerificationPanel({status,caseId}:Props){
     <div className="citizen-verification-panel">
       <div className="citizen-steps-horizontal" aria-label="Tahapan verifikasi">
         <div className="citizen-step done">
-          <span className="step-icon"><CheckCircle2 size={14}/></span>
-          <span className="step-label">Data Terkirim</span>
+          <span className="step-icon"><CheckCircle2 size={13}/></span>
+          <span className="step-label">Terkirim</span>
         </div>
         <div className={`step-divider ${assigned || verified ? 'active' : ''}`} />
         <div className={`citizen-step ${assigned || verified ? 'done' : ''}`}>
-          <span className="step-icon"><CheckCircle2 size={14}/></span>
-          <span className="step-label">Penugasan Kader</span>
+          <span className="step-icon"><CheckCircle2 size={13}/></span>
+          <span className="step-label">Kader</span>
         </div>
         <div className={`step-divider ${verified ? 'active' : ''}`} />
         <div className={`citizen-step ${verified ? 'done' : ''}`}>
-          <span className="step-icon"><CheckCircle2 size={14}/></span>
-          <span className="step-label">Verifikasi QR</span>
+          <span className="step-icon"><CheckCircle2 size={13}/></span>
+          <span className="step-label">QR</span>
         </div>
       </div>
       {correction ? (

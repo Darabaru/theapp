@@ -1,29 +1,84 @@
 import {useIdentityOptions} from './identity-options';
-import {useEffect, useRef, useState, type FormEvent} from 'react';
+import {useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
+import {Link} from 'react-router-dom';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
 import {
-  ArrowLeft, ArrowRight, Camera, Check, CheckCircle2, ChevronRight,
-  Image as ImageIcon, KeyRound, Lock, MapPin, MessageSquare, ShieldCheck,
-  Trash2, User, AlertCircle
+  ArrowRight, Award, Camera, CheckCircle2, ChevronLeft, ChevronRight,
+  ClipboardCheck, FileText, Files, Gift, Image as ImageIcon,
+  Lock, LogOut, Mail, MapPin, MessageSquare, Phone, QrCode,
+  ShieldCheck, Trash2, User, UserRound, AlertCircle, Info
 } from 'lucide-react';
 import './AccountProfile.css';
+
+type Registration = {
+  id: string;
+  owner_user_id: string;
+  full_name: string;
+  person_type: 'adult' | 'child';
+  guardian_name: string | null;
+  contact_phone: string;
+  visit_address: string;
+  area_code: string;
+  status: 'pending' | 'assigned' | 'needs_correction' | 'verified';
+  decision_note: string | null;
+  identity_confirmed_at: string | null;
+  created_at: string;
+};
+
+type Claim = {
+  id: string;
+  citizen_user_id: string;
+  program_id: string;
+  status: string;
+  created_at: string;
+  eligibility_reason: string | null;
+};
+
+type Program = {
+  id: string;
+  title: string;
+  benefit_description: string;
+  status: string;
+  total_quota: number;
+  reserved_quota: number;
+  fulfilled_quota: number;
+  target_audience?: 'warga' | 'kader';
+  claim_scope?: 'per_user' | 'per_household';
+};
 
 type Props = {
   session: Session | null;
   client: SupabaseClient | null;
   refresh: () => Promise<void>;
   friendlyError: (err: unknown) => string;
+  initialView?: ActiveView;
+  registrations?: Registration[];
+  claims?: Claim[];
+  programs?: Program[];
+  statusComponent?: ReactNode;
+  qrComponent?: ReactNode;
 };
 
-type ActiveView = 'menu' | 'profile' | 'identity' | 'security';
+type ActiveView = 'menu' | 'profile' | 'identity' | 'security' | 'status' | 'claims' | 'qr' | 'certificate';
 type SecurityStep = 'password' | 'otp';
 
-export function AccountProfile({session, client, refresh, friendlyError}: Props) {
+export function AccountProfile({
+  session,
+  client,
+  refresh,
+  friendlyError,
+  initialView = 'menu',
+  registrations = [],
+  claims = [],
+  programs = [],
+  statusComponent,
+  qrComponent
+}: Props) {
   const metadata = session?.user.user_metadata || {};
   const localAvatar = session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null;
   const options = useIdentityOptions(client);
 
-  const [view, setView] = useState<ActiveView>('menu');
+  const [view, setView] = useState<ActiveView>(initialView);
   const [toast, setToast] = useState<string>('');
 
   // 1. Profil Dasar State
@@ -90,18 +145,12 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
     return () => window.clearTimeout(timer);
   }, [resendSeconds]);
 
-  // Lazy load Dukcapil identity ONLY when entering 'identity' subview
+  // Lazy load Dukcapil identity on mount or when opening identity/menu
   useEffect(() => {
     let active = true;
-    if (view === 'identity' && client && session && !identityLoaded) {
-      setBusy(true);
+    if (client && session && !identityLoaded) {
       client.rpc('get_my_identity').then(({data, error}) => {
-        if (!active) return;
-        setBusy(false);
-        if (error) {
-          setErrorMessage('Gagal memuat data identitas. Silakan coba lagi.');
-          return;
-        }
+        if (!active || error) return;
         setIdentityLoaded(true);
         setNik(data?.nik ?? '');
         setKkNumber(data?.kk_number ?? '');
@@ -116,7 +165,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
       });
     }
     return () => { active = false; };
-  }, [view, client, session, identityLoaded]);
+  }, [client, session, identityLoaded]);
 
   // WhatsApp Link Helper
   const getWaLink = (raw: string) => {
@@ -323,7 +372,6 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
         options: { shouldCreateUser: false }
       });
       if (error) {
-        // Fallback to resetPasswordForEmail
         const { error: resetErr } = await client.auth.resetPasswordForEmail(email);
         if (resetErr) throw resetErr;
       }
@@ -408,7 +456,17 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
     }
   };
 
-  // Render Sub-Views
+  // Logout handler
+  const handleLogout = async () => {
+    if (!client) return;
+    if (window.confirm('Apakah Anda yakin ingin keluar dari akun?')) {
+      await client.auth.signOut();
+      window.location.href = '/masuk';
+    }
+  };
+
+  const hasAssigned = registrations.some(r => r.status === 'assigned' && !r.identity_confirmed_at);
+
   return (
     <div className="account-hub">
       {toast ? (
@@ -419,12 +477,16 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
       ) : null}
 
       {/* =========================================================================
-          VIEW 1: MENU UTAMA PENGATURAN (Clean, flat single-surface hub)
+          VIEW 1: MENU UTAMA
           ========================================================================= */}
       {view === 'menu' && (
         <div className="account-menu-view">
-          {/* Header Profil Ringkas */}
-          <div className="account-user-card">
+          {/* HEADER PROFIL: Clickable Top Card (Satu-satunya klik untuk edit profil!) */}
+          <button
+            type="button"
+            className="account-user-card account-user-card-clickable"
+            onClick={() => { setErrorMessage(''); setView('profile'); }}
+          >
             <div className="account-avatar-wrap">
               {avatarUrl ? (
                 <img src={avatarUrl} alt="Avatar" className="account-avatar-img" />
@@ -434,46 +496,138 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
             </div>
             <div className="account-user-info">
               <h2>{displayName || 'Warga DaraBaru'}</h2>
-              <p className="account-user-sub">{session?.user.email}</p>
-              {phone ? <p className="account-user-phone">{phone}</p> : null}
+              <span className="account-user-phone-sub">{phone || 'Atur nomor WhatsApp & profil'}</span>
+              <span className="account-user-badge">Warga Terdaftar</span>
             </div>
-          </div>
+            <ChevronRight size={18} className="account-row-chevron" />
+          </button>
 
-          {/* Navigasi Sub-Halaman */}
-          <div className="account-nav-list">
-            <button
-              type="button"
-              className="account-nav-item"
-              onClick={() => { setErrorMessage(''); setView('profile'); }}
-            >
-              <div className="account-nav-icon blue">
-                <User size={20} />
+          {/* CARD 1: INFORMASI DETAIL (Email & Alamat Domisili KTP) */}
+          <div className="account-grouped-card">
+            <div className="account-group-row static">
+              <div className="account-icon-box">
+                <Mail size={17} strokeWidth={1.8} />
               </div>
-              <div className="account-nav-text">
-                <strong>Profil Akun</strong>
-                <span>Nama tampilan, nomor WhatsApp, foto, &amp; bio singkat</span>
+              <div className="account-row-content">
+                <span className="account-row-label">Email Akun Terdaftar</span>
+                <strong className="account-row-value">{session?.user.email}</strong>
               </div>
-              <ChevronRight size={18} className="account-nav-arrow" />
-            </button>
+            </div>
+
+            <div className="account-inset-divider" />
 
             <button
               type="button"
-              className="account-nav-item"
+              className="account-group-row"
               onClick={() => { setErrorMessage(''); setView('identity'); }}
             >
-              <div className="account-nav-icon green">
-                <ShieldCheck size={20} />
+              <div className="account-icon-box">
+                <MapPin size={17} strokeWidth={1.8} />
               </div>
-              <div className="account-nav-text">
-                <strong>Data Kependudukan (KTP &amp; KK)</strong>
-                <span>NIK, Nomor KK, data Dukcapil, &amp; unggah berkas</span>
+              <div className="account-row-content">
+                <span className="account-row-label">Alamat Domisili KTP</span>
+                <strong className="account-row-value">
+                  {addressKtp ? (addressKtp.length > 30 ? addressKtp.slice(0, 30) + '...' : addressKtp) : 'Atur alamat KTP'}
+                </strong>
               </div>
-              <ChevronRight size={18} className="account-nav-arrow" />
+              <ChevronRight size={16} className="account-row-chevron" />
+            </button>
+          </div>
+
+          {/* SECTION 2: DOKUMEN KEPENDUDUKAN & QR (3 Kartu Horizontal) */}
+          <div className="account-section-header">
+            <span>DOKUMEN SAYA</span>
+          </div>
+          <div className="account-doc-grid">
+            <button
+              type="button"
+              className="account-doc-card"
+              onClick={() => { setErrorMessage(''); setView('identity'); }}
+            >
+              <div className="account-doc-icon-wrap">
+                <FileText size={20} strokeWidth={1.8} />
+              </div>
+              <strong className="account-doc-title">e-KTP (NIK)</strong>
+              <span className="account-doc-sub">
+                {nik ? (nik.slice(0, 4) + '******' + nik.slice(12)) : 'Belum diisi'}
+              </span>
             </button>
 
             <button
               type="button"
-              className="account-nav-item"
+              className="account-doc-card"
+              onClick={() => { setErrorMessage(''); setView('certificate'); }}
+            >
+              <div className="account-doc-icon-wrap">
+                <Award size={20} strokeWidth={1.8} />
+              </div>
+              <strong className="account-doc-title">E-Certificate</strong>
+              <span className="account-doc-sub">
+                Belum ada
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="account-doc-card highlight"
+              onClick={() => { setErrorMessage(''); setView('qr'); }}
+            >
+              <div className="account-doc-icon-wrap">
+                <QrCode size={20} strokeWidth={1.8} />
+              </div>
+              <strong className="account-doc-title">QR Verifikasi</strong>
+              <span className="account-doc-sub">
+                {hasAssigned ? 'Siap Ditunjukkan' : 'Belum Aktif'}
+              </span>
+            </button>
+          </div>
+
+          {/* SECTION 3: LAYANAN & AKTIVITAS */}
+          <div className="account-section-header">
+            <span>LAYANAN &amp; AKTIVITAS</span>
+          </div>
+          <div className="account-grouped-card">
+            <button
+              type="button"
+              className="account-group-row"
+              onClick={() => { setErrorMessage(''); setView('status'); }}
+            >
+              <div className="account-icon-box">
+                <ClipboardCheck size={17} strokeWidth={1.8} />
+              </div>
+              <div className="account-row-content">
+                <strong className="account-row-title">Status Pendaftaran Warga</strong>
+                <span className="account-row-desc">Pantau status verifikasi dan jadwal kader</span>
+              </div>
+              <ChevronRight size={16} className="account-row-chevron" />
+            </button>
+
+            <div className="account-inset-divider" />
+
+            <button
+              type="button"
+              className="account-group-row"
+              onClick={() => { setErrorMessage(''); setView('claims'); }}
+            >
+              <div className="account-icon-box">
+                <Gift size={17} strokeWidth={1.8} />
+              </div>
+              <div className="account-row-content">
+                <strong className="account-row-title">Riwayat Klaim Bantuan</strong>
+                <span className="account-row-desc">Daftar pengajuan sembako dan bantuan program</span>
+              </div>
+              <ChevronRight size={16} className="account-row-chevron" />
+            </button>
+          </div>
+
+          {/* SECTION 4: KEAMANAN & PENGATURAN AKUN */}
+          <div className="account-section-header">
+            <span>KEAMANAN &amp; AKUN</span>
+          </div>
+          <div className="account-grouped-card">
+            <button
+              type="button"
+              className="account-group-row"
               onClick={() => {
                 setErrorMessage('');
                 setSecurityStep('password');
@@ -483,33 +637,65 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
                 setView('security');
               }}
             >
-              <div className="account-nav-icon amber">
-                <KeyRound size={20} />
+              <div className="account-icon-box">
+                <Lock size={17} strokeWidth={1.8} />
               </div>
-              <div className="account-nav-text">
-                <strong>Keamanan &amp; Kata Sandi</strong>
-                <span>Perbarui kata sandi akun dengan kode verifikasi OTP</span>
+              <div className="account-row-content">
+                <strong className="account-row-title">Kata Sandi Akun</strong>
+                <span className="account-row-desc">Perbarui kata sandi dengan verifikasi OTP</span>
               </div>
-              <ChevronRight size={18} className="account-nav-arrow" />
+              <ChevronRight size={16} className="account-row-chevron" />
+            </button>
+
+            <div className="account-inset-divider" />
+
+            <Link to="/privasi" className="account-group-row">
+              <div className="account-icon-box">
+                <ShieldCheck size={17} strokeWidth={1.8} />
+              </div>
+              <div className="account-row-content">
+                <strong className="account-row-title">Kebijakan Privasi Data</strong>
+                <span className="account-row-desc">Pemberitahuan privasi data warga</span>
+              </div>
+              <ChevronRight size={16} className="account-row-chevron" />
+            </Link>
+
+            <div className="account-inset-divider" />
+
+            <button
+              type="button"
+              className="account-group-row danger"
+              onClick={handleLogout}
+            >
+              <div className="account-icon-box danger">
+                <LogOut size={17} strokeWidth={1.8} />
+              </div>
+              <div className="account-row-content">
+                <strong className="account-row-title danger-text">Keluar Akun</strong>
+                <span className="account-row-desc">Akhiri sesi di perangkat ini</span>
+              </div>
+              <ChevronRight size={16} className="account-row-chevron" />
             </button>
           </div>
         </div>
       )}
 
       {/* =========================================================================
-          VIEW 2: SUB-HALAMAN PROFIL AKUN
+          VIEW 2: SUBVIEW KELOLA PROFIL
           ========================================================================= */}
       {view === 'profile' && (
         <div className="account-subview">
           <div className="account-subview-header">
             <button
               type="button"
-              className="account-back-btn"
+              className="account-clean-back-btn"
               onClick={() => { setErrorMessage(''); setView('menu'); }}
+              aria-label="Kembali"
+              title="Kembali"
             >
-              <ArrowLeft size={16} /> Kembali
+              <ChevronLeft size={22} strokeWidth={2.2} />
             </button>
-            <h3>Profil Akun</h3>
+            <h3>Kelola Profil</h3>
           </div>
 
           {errorMessage ? (
@@ -520,7 +706,6 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
           ) : null}
 
           <form onSubmit={handleSaveProfile} className="account-form">
-            {/* Foto Profil */}
             <div className="account-avatar-edit-box">
               <div
                 className="account-avatar-large-wrap"
@@ -580,7 +765,6 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
               />
             </div>
 
-            {/* Input Nama Lengkap */}
             <div className="account-field">
               <label>Nama Lengkap</label>
               <input
@@ -593,9 +777,8 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
               />
             </div>
 
-            {/* Input Nomor Telepon / WA */}
             <div className="account-field">
-              <label>Nomor Telepon / WhatsApp</label>
+              <label>Nomor WhatsApp</label>
               <div className="account-phone-row">
                 <input
                   type="tel"
@@ -612,13 +795,12 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
                     rel="noopener noreferrer"
                     className="account-wa-btn"
                   >
-                    <MessageSquare size={15} /> Chat WhatsApp
+                    <MessageSquare size={15} /> Chat WA
                   </a>
                 ) : null}
               </div>
             </div>
 
-            {/* Input Info & Bio */}
             <div className="account-field">
               <label>Info &amp; Bio Profil</label>
               <input
@@ -632,24 +814,26 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
             </div>
 
             <button type="submit" className="account-submit-btn" disabled={busy}>
-              {busy ? 'Menyimpan...' : 'Simpan Perubahan Profil'}
+              {busy ? 'Menyimpan...' : 'Simpan Perubahan'}
             </button>
           </form>
         </div>
       )}
 
       {/* =========================================================================
-          VIEW 3: SUB-HALAMAN DATA KEPENDUDUKAN (KTP & KK)
+          VIEW 3: SUBVIEW DATA KEPENDUDUKAN (KTP & KK)
           ========================================================================= */}
       {view === 'identity' && (
         <div className="account-subview">
           <div className="account-subview-header">
             <button
               type="button"
-              className="account-back-btn"
+              className="account-clean-back-btn"
               onClick={() => { setErrorMessage(''); setView('menu'); }}
+              aria-label="Kembali"
+              title="Kembali"
             >
-              <ArrowLeft size={16} /> Kembali
+              <ChevronLeft size={22} strokeWidth={2.2} />
             </button>
             <h3>Data Kependudukan (KTP &amp; KK)</h3>
           </div>
@@ -672,7 +856,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
                 className="account-input"
                 value={nik}
                 onChange={(e) => setNik(e.target.value)}
-                placeholder="16 digit NIK sesuai KTP"
+                placeholder="16 digit NIK"
               />
             </div>
 
@@ -699,7 +883,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
                   className="account-input"
                   value={birthPlace}
                   onChange={(e) => setBirthPlace(e.target.value)}
-                  placeholder="Kota tempat lahir"
+                  placeholder="Kota kelahiran"
                 />
               </div>
               <div className="account-field">
@@ -795,7 +979,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
               />
             </div>
 
-            {/* UNGGAH BERKAS - Minimalis, tanpa penjelasan panjang */}
+            {/* UNGGAH BERKAS */}
             <div className="account-upload-box">
               <span className="account-upload-title">Unggah Berkas</span>
               <div className="account-upload-btn-row">
@@ -853,7 +1037,7 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
               />
             </div>
 
-            {/* CHECKBOX PERSETUJUAN - Spacing rapat & rapi */}
+            {/* CHECKBOX PERSETUJUAN */}
             <div className="account-consent-row">
               <label className="account-consent-label">
                 <input
@@ -875,19 +1059,21 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
       )}
 
       {/* =========================================================================
-          VIEW 4: SUB-HALAMAN KEAMANAN & KATA SANDI (Slide Container to OTP)
+          VIEW 4: SUBVIEW KEAMANAN & KATA SANDI (Slide OTP)
           ========================================================================= */}
       {view === 'security' && (
         <div className="account-subview">
           <div className="account-subview-header">
             <button
               type="button"
-              className="account-back-btn"
+              className="account-clean-back-btn"
               onClick={() => { setErrorMessage(''); setView('menu'); }}
+              aria-label="Kembali"
+              title="Kembali"
             >
-              <ArrowLeft size={16} /> Kembali
+              <ChevronLeft size={22} strokeWidth={2.2} />
             </button>
-            <h3>Keamanan &amp; Kata Sandi</h3>
+            <h3>Kata Sandi &amp; Keamanan</h3>
           </div>
 
           {errorMessage ? (
@@ -897,7 +1083,6 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
             </div>
           ) : null}
 
-          {/* STEP 1: INPUT PASSWORD BARU 2 KALI */}
           {securityStep === 'password' && (
             <form onSubmit={handleRequestPasswordOtp} className="account-form">
               <p className="account-step-info">
@@ -936,7 +1121,6 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
             </form>
           )}
 
-          {/* STEP 2: INPUT KODE OTP (Container slide transition) */}
           {securityStep === 'otp' && (
             <form onSubmit={handleVerifyOtpAndChangePassword} className="account-form account-otp-slide-in">
               <p className="account-step-info">
@@ -974,6 +1158,123 @@ export function AccountProfile({session, client, refresh, friendlyError}: Props)
               </button>
             </form>
           )}
+        </div>
+      )}
+
+      {/* =========================================================================
+          VIEW 5: SUBVIEW STATUS PENDAFTARAN WARGA
+          ========================================================================= */}
+      {view === 'status' && (
+        <div className="account-subview">
+          <div className="account-subview-header">
+            <button
+              type="button"
+              className="account-clean-back-btn"
+              onClick={() => { setErrorMessage(''); setView('menu'); }}
+              aria-label="Kembali"
+              title="Kembali"
+            >
+              <ChevronLeft size={22} strokeWidth={2.2} />
+            </button>
+            <h3>Status Pendaftaran Warga</h3>
+          </div>
+          {statusComponent}
+        </div>
+      )}
+
+      {/* =========================================================================
+          VIEW 6: SUBVIEW KODE QR VERIFIKASI
+          ========================================================================= */}
+      {view === 'qr' && (
+        <div className="account-subview">
+          <div className="account-subview-header">
+            <button
+              type="button"
+              className="account-clean-back-btn"
+              onClick={() => { setErrorMessage(''); setView('menu'); }}
+              aria-label="Kembali"
+              title="Kembali"
+            >
+              <ChevronLeft size={22} strokeWidth={2.2} />
+            </button>
+            <h3>Kode QR Verifikasi</h3>
+          </div>
+          {qrComponent}
+        </div>
+      )}
+
+      {/* =========================================================================
+          VIEW 7: SUBVIEW RIWAYAT KLAIM BANTUAN
+          ========================================================================= */}
+      {view === 'claims' && (
+        <div className="account-subview">
+          <div className="account-subview-header">
+            <button
+              type="button"
+              className="account-clean-back-btn"
+              onClick={() => { setErrorMessage(''); setView('menu'); }}
+              aria-label="Kembali"
+              title="Kembali"
+            >
+              <ChevronLeft size={22} strokeWidth={2.2} />
+            </button>
+            <h3>Riwayat Klaim Bantuan</h3>
+          </div>
+
+          {claims.length > 0 ? (
+            <div className="case-list">
+              {claims.map(claim => {
+                const prog = programs.find(p => p.id === claim.program_id);
+                return (
+                  <div className="surface status-card" key={claim.id}>
+                    <div>
+                      <span className="eyebrow">KLAIM BANTUAN</span>
+                      <h2>{prog?.title ?? 'Program'}</h2>
+                      <p>Diajukan pada {new Date(claim.created_at).toLocaleDateString('id-ID')}</p>
+                    </div>
+                    <span className="badge blue">{claim.status}</span>
+                    {claim.eligibility_reason ? (
+                      <div className="status-note"><Info size={16}/>{claim.eligibility_reason}</div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="warga-claim-empty-compact">
+              <p>Belum ada riwayat klaim bantuan aktif. <Link to="/warga/program">Lihat program</Link></p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =========================================================================
+          VIEW 8: SUBVIEW E-CERTIFICATE
+          ========================================================================= */}
+      {view === 'certificate' && (
+        <div className="account-subview">
+          <div className="account-subview-header">
+            <button
+              type="button"
+              className="account-clean-back-btn"
+              onClick={() => { setErrorMessage(''); setView('menu'); }}
+              aria-label="Kembali"
+              title="Kembali"
+            >
+              <ChevronLeft size={22} strokeWidth={2.2} />
+            </button>
+            <h3>E-Certificate</h3>
+          </div>
+
+          <div className="account-empty-card">
+            <div className="account-empty-icon">
+              <Award size={32} strokeWidth={1.8} />
+            </div>
+            <h4>Belum Ada E-Certificate</h4>
+            <p>
+              Setiap aktivitas posyandu, verifikasi data warga, atau keikutsertaan program bantuan yang Anda selesaikan akan menerbitkan e-certificate resmi digital di sini.
+            </p>
+          </div>
         </div>
       )}
     </div>

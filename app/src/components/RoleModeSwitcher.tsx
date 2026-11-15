@@ -1,10 +1,12 @@
 import React from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Home, Stethoscope, ArrowLeftRight } from 'lucide-react';
+import { Home, Stethoscope, ArrowLeftRight, Gift } from 'lucide-react';
+
+type Mode = 'warga' | 'kader' | 'staff' | 'donatur';
 
 export interface RoleModeSwitcherProps {
   session: Session | null;
-  currentPortal: 'warga' | 'kader' | 'staff' | 'hub';
+  currentPortal: Mode | 'hub';
   isKader: boolean;
   isAdmin?: boolean;
   compact?: boolean;
@@ -12,7 +14,7 @@ export interface RoleModeSwitcherProps {
 }
 
 export function buildCrossPortalUrl(
-  targetMode: 'warga' | 'kader' | 'staff',
+  targetMode: Mode,
   _session: Session | null
 ): string {
   if (typeof window === 'undefined') return '/';
@@ -33,6 +35,8 @@ export function buildCrossPortalUrl(
       ? 'https://warga.darabaru.online'
       : targetMode === 'kader'
       ? 'https://kader.darabaru.online'
+      : targetMode === 'donatur'
+      ? 'https://donatur.darabaru.online'
       : 'https://staff.darabaru.online';
 
   return `${targetHost}${targetPath}`;
@@ -45,22 +49,29 @@ export function RoleModeSwitcher({
   compact = false,
   iconOnly = false
 }: RoleModeSwitcherProps) {
-  if (!session || !isKader || (!compact && !iconOnly)) return null;
+  if (!session || (!compact && !iconOnly)) return null;
 
   const activeMode =
     currentPortal === 'kader'
       ? 'kader'
       : currentPortal === 'staff'
       ? 'staff'
+      : currentPortal === 'donatur'
+      ? 'donatur'
       : 'warga';
 
-  const handleSwitch = (target: 'warga' | 'kader' | 'staff') => {
+  const handleSwitch = (target: Mode) => {
     if (target === activeMode) return;
     const url = buildCrossPortalUrl(target, session);
     window.location.href = url;
   };
 
   if (iconOnly) {
+    if (!isKader) {
+      const target = activeMode === 'donatur' ? 'warga' : 'donatur';
+      const title = target === 'warga' ? 'Beralih ke Portal Warga' : 'Beralih ke Portal Donatur';
+      return <button type="button" className="topbar-icon-btn topbar-role-switch-btn" title={title} aria-label={title} onClick={() => handleSwitch(target)}>{target === 'warga' ? <Home size={19}/> : <Gift size={19}/>}</button>;
+    }
     const isCurrentlyKader = activeMode === 'kader';
     const targetMode = isCurrentlyKader ? 'warga' : 'kader';
     const title = isCurrentlyKader ? 'Beralih ke Portal Warga' : 'Beralih ke Portal Kader';
@@ -124,6 +135,8 @@ export function RoleModeSwitcher({
           <Home size={13} />
           <span>Warga</span>
         </button>
+
+        <button type="button" onClick={() => handleSwitch('donatur')} style={{padding:'5px 11px',border:0,borderRadius:999,cursor:'pointer',background:activeMode==='donatur'?'#fff':'transparent',color:activeMode==='donatur'?'#0052cc':'#fff',fontWeight:700}} title="Buka Portal Donatur"><Gift size={13}/> Donatur</button>
 
         <button
           type="button"
@@ -278,6 +291,8 @@ export function RoleModeSwitcher({
             <Stethoscope size={15} />
             <span>Akun Kader</span>
           </button>
+
+          <button type="button" onClick={() => handleSwitch('donatur')} style={{padding:'7px 14px',border:0,borderRadius:9,cursor:'pointer',background:activeMode==='donatur'?'#fff':'transparent',color:activeMode==='donatur'?'#0052cc':'#cbd5e1',fontWeight:700}}><Gift size={15}/> Portal Donatur</button>
 
           
         </div>

@@ -5,7 +5,7 @@ import type {Session, SupabaseClient} from '@supabase/supabase-js';
 import './citizen-auth.css';
 
 type Props = {
-  portal?: 'warga' | 'kader';
+  portal?: 'warga' | 'kader' | 'donatur';
   session: Session | null;
   client: SupabaseClient | null;
   signupsEnabled: boolean;
@@ -15,6 +15,7 @@ type Props = {
 export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, friendlyError}: Props) {
   const [searchParams] = useSearchParams();
   const isKader = portal === 'kader';
+  const isDonatur = portal === 'donatur';
   const [mode, setMode] = useState<'login' | 'signup' | 'verify'>(!isKader && searchParams.get('mode') === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +36,7 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
   const requestedForm = searchParams.get('lanjut') ?? '';
   const returnToForm = /^\/formulir(?:\/[a-zA-Z0-9_-]+)?(?:\?[^#]*)?$/.test(requestedForm);
   if (searchParams.get('mode') === 'pulihkan') return <PasswordRecovery session={session} client={client} friendlyError={friendlyError}/>;
-  if (session) return <Navigate to={isKader ? (returnToForm ? requestedForm : '/') : (searchParams.get('lanjut')==='/warga/qr'?'/warga/qr':'/warga')} replace/>;
+  if (session) return <Navigate to={isDonatur ? '/' : isKader ? (returnToForm ? requestedForm : '/') : (searchParams.get('lanjut')==='/warga/qr'?'/warga/qr':'/warga')} replace/>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +97,7 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
     }
   }
 
-  return <div className={`citizen-auth${isKader ? ' citizen-auth-kader' : ''}`}>
+  return <div className={`citizen-auth${isKader ? ' citizen-auth-kader' : ''}${isDonatur ? ' citizen-auth-donatur' : ''}`}>
     <header className="citizen-auth-hero">
       <img className="citizen-auth-photo" src="/assets/monas-hero.png" width="1536" height="1024" fetchPriority="high" alt=""/>
       <div className="citizen-auth-shade"/>
@@ -106,16 +107,16 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
             <img src="/assets/symbol.png" width="160" height="120" alt="Logo DaraBaru"/>
             <span>DaraBaru</span>
           </div>
-          <span className="citizen-auth-portal-name">{isKader ? 'PORTAL KADER' : 'PORTAL WARGA'}</span>
+          <span className="citizen-auth-portal-name">{isKader ? 'PORTAL KADER' : isDonatur ? 'PORTAL DONATUR' : 'PORTAL WARGA'}</span>
         </div>
         <div className="citizen-auth-intro">
-          <span>{isKader ? 'PORTAL KADER LAPANGAN' : 'LAYANAN WARGA'}</span>
+          <span>{isKader ? 'PORTAL KADER LAPANGAN' : isDonatur ? 'KAMPANYE & LAPORAN' : 'LAYANAN WARGA'}</span>
           <div key={mode} className="citizen-auth-intro-animated">
-            <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : mode === 'login' ? 'Selamat datang kembali' : mode === 'verify' ? 'Periksa email Anda' : 'Mulai bersama DaraBaru'}</h1>
+            <h1 tabIndex={-1}>{isKader ? 'Selamat bertugas, Kader' : isDonatur && mode === 'login' ? 'Kelola bantuan Anda' : mode === 'login' ? 'Selamat datang kembali' : mode === 'verify' ? 'Periksa email Anda' : 'Mulai bersama DaraBaru'}</h1>
             <p>{isKader
               ? 'Masuk untuk mencatat kunjungan ILP, memverifikasi warga, dan mengisi formulir posyandu.'
               : (mode === 'login'
-                ? 'Masuk untuk melanjutkan layanan warga Anda.'
+                ? isDonatur ? 'Masuk untuk menyusun kampanye dan memantau penyaluran.' : 'Masuk untuk melanjutkan layanan warga Anda.'
                 : mode === 'verify'
                 ? 'Masukkan kode untuk mengaktifkan akun warga.'
                 : 'Buat akun Warga dahulu. Lengkapi identitas lengkap setelah masuk.')
@@ -143,7 +144,7 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
       ) : null}
 
       <div key={mode} className="citizen-auth-sheet-heading citizen-auth-sheet-animated">
-        <h2>{isKader ? 'Masuk ke Portal Kader' : mode === 'login' ? 'Masuk ke akun Anda' : mode === 'verify' ? 'Verifikasi email Anda' : 'Daftar akun Warga'}</h2>
+        <h2>{isKader ? 'Masuk ke Portal Kader' : isDonatur && mode === 'login' ? 'Masuk ke Portal Donatur' : mode === 'login' ? 'Masuk ke akun Anda' : mode === 'verify' ? 'Verifikasi email Anda' : isDonatur ? 'Daftar akun Donatur' : 'Daftar akun Warga'}</h2>
         <p>{isKader
           ? 'Gunakan email dan kata sandi akun kader aktif Anda.'
           : (mode === 'login'

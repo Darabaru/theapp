@@ -1,5 +1,8 @@
 import {useState, useEffect} from 'react';
-import {ArrowRight, Bell, Building2, Calendar, CheckCircle2, ClipboardList, Clock, HeartHandshake, Home, MapPin, QrCode, ShieldCheck, ShoppingBasket, Sparkles, Users} from 'lucide-react';
+import {
+  ArrowRight, Bell, Building2, Calendar, CheckCircle2, ChevronRight, ClipboardList, Clock, 
+  Gift, HeartHandshake, Home, MapPin, QrCode, ShieldCheck, ShoppingBasket, Sparkles, Ticket, Users
+} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import type {Session, SupabaseClient} from '@supabase/supabase-js';
 import {RoleModeSwitcher} from './components/RoleModeSwitcher';
@@ -22,6 +25,62 @@ const statusText:Record<Case['status'],string> = {
   needs_correction:'Perlu perbaikan',verified:'Terverifikasi',
 };
 
+// Mock Tangerang Banner Ads
+const TANGERANG_BANNER_SLIDES = [
+  {
+    id: 'slide-1',
+    badge: 'KOTA TANGERANG • LAYANAN WARGA',
+    title: 'Cek Gizi Balita & Jadwal Posyandu Tangerang',
+    description: 'Pemeriksaan rutin setiap bulan di posyandu terdekat di lingkungan Anda.',
+    image: '/assets/community-clean.png',
+    link: '/warga/status',
+  },
+  {
+    id: 'slide-2',
+    badge: 'PROGRAM KELURAHAN • TANGERANG BERSIH',
+    title: 'Gotong Royong Lingkungan Bebas Jentik & Sampah',
+    description: 'Mari jaga kebersihan selokan dan lingkungan demi kesehatan keluarga kita.',
+    image: '/assets/delivery-clean.png',
+    link: '/warga/status',
+  },
+  {
+    id: 'slide-3',
+    badge: 'SOLIDARITAS WARGA • DARABARU',
+    title: 'Satu Pintu Bantuan & Kepedulian Bersama',
+    description: 'Menghubungkan warga, kader posyandu, dan sponsor peduli Tangerang.',
+    image: '/assets/sembako-banner.png',
+    link: '/warga/program',
+  },
+];
+
+// Mock Program Donatur
+const DUMMY_DONOR_PROGRAMS = [
+  {
+    id: 'donor-1',
+    sponsorName: 'H. Andi Pratama, S.E.',
+    sponsorRole: 'Caleg DPR-RI Dapil Tangerang Raya',
+    title: 'Paket Sembako Berkah Merah Putih',
+    items: 'Beras Premium 5kg, Minyak Goreng 2L, Gula 1kg, Teh Celup',
+    remainingQuota: 320,
+    totalQuota: 500,
+    quizSeconds: 30,
+    expiryDays: 21,
+    image: '/assets/program-groceries.png',
+  },
+  {
+    id: 'donor-2',
+    sponsorName: 'CSR PT Tangerang Sejahtera Abadi',
+    sponsorRole: 'Sponsor Korporat & Peduli Gizi',
+    title: 'Nutrisi Sehat Balita & Ibu Hamil KEK',
+    items: 'Susu Formula Pertumbuhan, Biskuit Balita, Telur Ayam 1kg, Multivitamin',
+    remainingQuota: 145,
+    totalQuota: 300,
+    quizSeconds: 30,
+    expiryDays: 21,
+    image: '/assets/community-clean.png',
+  },
+];
+
 export function CitizenHome({session,client,programs,registrations,hasNotice,isKader=false,isAdmin=false}:Props){
   const program=programs.find(item=>item.status==='published' && (item.target_audience ?? 'warga') === 'warga');
   const latest=registrations[0];
@@ -29,6 +88,16 @@ export function CitizenHome({session,client,programs,registrations,hasNotice,isK
   const name=typeof session?.user.user_metadata?.display_name==='string'
     ? session.user.user_metadata.display_name.trim().split(/\s+/)[0] : '';
   const next=latest?.status==='needs_correction'?`/warga/daftar?case=${latest.id}`:'/warga/status';
+
+  // Banner Carousel State
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % TANGERANG_BANNER_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Posyandu Membership & Notification Feed state
   const [posyanduFeed, setPosyanduFeed] = useState<{
@@ -86,10 +155,8 @@ export function CitizenHome({session,client,programs,registrations,hasNotice,isK
 
   return (
     <div className="citizen-home">
-      {/* Hero Banner with Monas background */}
-      <section className="citizen-hero" aria-labelledby="citizen-greeting">
-        <img className="citizen-hero-photo" src="/assets/monas-hero.png" width="1536" height="1024" fetchPriority="high" alt="Monumen Nasional dan taman kota"/>
-        <div className="citizen-hero-shade"/>
+      {/* 1. Hero Banner Iklan Geser (Tangerang Themed Carousel) */}
+      <section className="citizen-hero-slider" aria-label="Informasi dan iklan layanan warga">
         <div className="citizen-brand-row">
           <Link className="citizen-brand" to="/warga" aria-label="DaraBaru, beranda">
             <img src="/assets/symbol.png" width="160" height="120" alt="Logo DaraBaru"/>
@@ -102,9 +169,40 @@ export function CitizenHome({session,client,programs,registrations,hasNotice,isK
             <Bell size={22} strokeWidth={1.9}/>
           </Link>
         </div>
-        <div className="citizen-greeting">
-          <h1 id="citizen-greeting">Halo, {name || 'Warga'}!</h1>
-          <p>Bersama DaraBaru, layanan warga lebih mudah di lingkungan kita.</p>
+
+        {/* Carousel Slide Track */}
+        <div className="citizen-carousel-viewport">
+          {TANGERANG_BANNER_SLIDES.map((slide, idx) => (
+            <div 
+              key={slide.id} 
+              className={`citizen-slide-item ${activeSlide === idx ? 'active' : ''}`}
+              style={{
+                backgroundImage: `linear-gradient(90deg, rgba(8, 57, 135, 0.94) 0%, rgba(7, 80, 174, 0.82) 55%, rgba(6, 79, 165, 0.5) 100%), url(${slide.image})`
+              }}
+            >
+              <div className="citizen-slide-content">
+                <span className="citizen-slide-badge">{slide.badge}</span>
+                <h2>{slide.title}</h2>
+                <p>{slide.description}</p>
+                <Link to={slide.link} className="citizen-slide-cta">
+                  Lihat Selengkapnya <ChevronRight size={14}/>
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Carousel Indicator Dots */}
+        <div className="citizen-slider-dots">
+          {TANGERANG_BANNER_SLIDES.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              className={`citizen-slider-dot ${activeSlide === idx ? 'active' : ''}`}
+              onClick={() => setActiveSlide(idx)}
+              aria-label={`Buka slide ${idx + 1}`}
+            />
+          ))}
         </div>
       </section>
 
@@ -133,50 +231,133 @@ export function CitizenHome({session,client,programs,registrations,hasNotice,isK
           </section>
         ) : null}
 
-        {/* 4 Menu Cepat / Layanan Utama */}
-        <nav className="citizen-actions" aria-label="Layanan cepat">
-          <Link to="/warga/program" className="citizen-action-item">
-            <div className="citizen-action-icon-wrap">
-              <ShoppingBasket size={24}/>
-            </div>
-            <span>Program<br/>Bantuan</span>
-          </Link>
-          <Link to={session ? '/warga/keluarga' : '/masuk'} className="citizen-action-item">
-            <div className="citizen-action-icon-wrap">
-              <Home size={24}/>
-            </div>
-            <span>Rumah &amp;<br/>Keluarga</span>
-          </Link>
-          <Link to={session ? '/warga/qr' : '/masuk?lanjut=/warga/qr'} className="citizen-action-item">
-            <div className="citizen-action-icon-wrap">
-              <QrCode size={24}/>
-            </div>
-            <span>Pindai /<br/>Tampil QR</span>
-          </Link>
-          <Link to={session ? '/warga/status' : '/masuk'} className="citizen-action-item">
-            <div className="citizen-action-icon-wrap">
-              <ShieldCheck size={24}/>
-            </div>
-            <span>Status<br/>Layanan</span>
-          </Link>
-        </nav>
+        {/* 2. Menu Layanan Cepat (1 Baris Slide Horizontal) */}
+        <section className="citizen-actions-scroll-wrapper" aria-label="Layanan cepat">
+          <div className="citizen-actions-scroll">
+            <Link to="/warga/program" className="citizen-action-slide-btn">
+              <div className="citizen-action-icon-wrap">
+                <ShoppingBasket size={22}/>
+              </div>
+              <span>Program Bantuan</span>
+            </Link>
+            <Link to={session ? '/warga/keluarga' : '/masuk'} className="citizen-action-slide-btn">
+              <div className="citizen-action-icon-wrap">
+                <Home size={22}/>
+              </div>
+              <span>Rumah &amp; KK</span>
+            </Link>
+            <Link to={session ? '/warga/qr' : '/masuk?lanjut=/warga/qr'} className="citizen-action-slide-btn">
+              <div className="citizen-action-icon-wrap qr-highlight">
+                <QrCode size={22}/>
+              </div>
+              <span>Pindai / QR</span>
+            </Link>
+            <Link to={session ? '/warga/status' : '/masuk'} className="citizen-action-slide-btn">
+              <div className="citizen-action-icon-wrap">
+                <ShieldCheck size={22}/>
+              </div>
+              <span>Status Layanan</span>
+            </Link>
+            <Link to="/warga/donasi" className="citizen-action-slide-btn">
+              <div className="citizen-action-icon-wrap donor-highlight">
+                <HeartHandshake size={22}/>
+              </div>
+              <span>Bantuan Donatur</span>
+            </Link>
+            <Link to={session ? '/warga/status' : '/masuk'} className="citizen-action-slide-btn">
+              <div className="citizen-action-icon-wrap">
+                <Building2 size={22}/>
+              </div>
+              <span>Cek Posyandu</span>
+            </Link>
+          </div>
+        </section>
 
-        {/* Kartu Keluarga & QR Posyandu Feature Banner */}
-        <section className="citizen-section" aria-labelledby="family-card-heading">
-          <Link className="citizen-family-banner" to={session ? '/warga/keluarga' : '/masuk'}>
-            <div className="family-banner-body">
-              <div className="family-banner-text">
-                <h3>Profil Rumah &amp; QR Posyandu</h3>
-                <span className="family-banner-cta">Kelola KK &amp; QR <ArrowRight size={14}/></span>
+        {/* 3. Kartu Aksi "Voucher Anda" (Urgent Action Card - Posisi Emas di Atas) */}
+        <section className="citizen-section" aria-label="Voucher Aktif Anda">
+          <Link className="citizen-active-voucher-card" to={session ? '/warga/qr' : '/masuk'}>
+            <div className="voucher-card-left">
+              <div className="voucher-ticket-badge">
+                <Ticket size={14}/>
+                <span>1 VOUCHER SIAP AMBIL</span>
               </div>
-              <div className="family-banner-icon">
-                <QrCode size={36} strokeWidth={1.8}/>
+              <h3>Paket Sembako Sejahtera Warga</h3>
+              <p>Beras 5kg, Minyak 2L, Gula 1kg • Berlaku di Posyandu RW 04</p>
+              <div className="voucher-card-expiry">
+                <Clock size={12}/> Sisa masa berlaku: <strong>18 Hari Lagi</strong>
               </div>
+            </div>
+            <div className="voucher-card-right">
+              <span className="voucher-cta-pill">
+                Buka QR <ArrowRight size={13}/>
+              </span>
             </div>
           </Link>
         </section>
 
-        {/* Keanggotaan & Notifikasi Posyandu */}
+        {/* 4. Seksi Program Donatur & Sponsor (Interaktif dengan Kuis & Kuota) */}
+        <section className="citizen-section" aria-labelledby="donor-section-heading">
+          <div className="citizen-section-heading">
+            <div>
+              <h2 id="donor-section-heading">Bantuan Donatur &amp; Sponsor</h2>
+              <small className="citizen-section-sub">Pelajari visi program, ikuti kuis 30 detik, dan klaim kuota</small>
+            </div>
+            <Link to="/warga/donasi">Lihat Semua <ArrowRight size={15}/></Link>
+          </div>
+
+          <div className="citizen-donor-cards-grid">
+            {DUMMY_DONOR_PROGRAMS.map((dp) => (
+              <div key={dp.id} className="citizen-donor-card">
+                <div className="donor-card-header">
+                  <div className="donor-sponsor-info">
+                    <span className="donor-badge">{dp.sponsorRole}</span>
+                    <strong className="donor-name">{dp.sponsorName}</strong>
+                  </div>
+                  <span className="donor-quiz-tag">
+                    <Sparkles size={12}/> Kuis {dp.quizSeconds}s
+                  </span>
+                </div>
+                
+                <div className="donor-card-body">
+                  <h4>{dp.title}</h4>
+                  <p>{dp.items}</p>
+                </div>
+
+                <div className="donor-card-footer">
+                  <div className="donor-quota-pill">
+                    Tersisa <strong>{dp.remainingQuota}</strong> / {dp.totalQuota} kuota
+                  </div>
+                  <Link to="/warga/donasi" className="donor-claim-btn">
+                    Ikuti Program <ArrowRight size={13}/>
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 5. Seksi Program Resmi Pemerintah / Pemda (Simpel & Elegan) */}
+        <section className="citizen-section" aria-labelledby="gov-program-title">
+          <div className="citizen-section-heading">
+            <div>
+              <h2 id="gov-program-title">Layanan &amp; Program Pemda</h2>
+              <small className="citizen-section-sub">Program ketahanan pangan &amp; SPM resmi pemerintah daerah</small>
+            </div>
+            <Link to="/warga/program">Lihat Semua <ArrowRight size={15}/></Link>
+          </div>
+          
+          <Link className="citizen-gov-feature" to="/warga/program">
+            <img src="/assets/program-groceries.png" width="1448" height="1024" loading="lazy" alt="Bantuan pangan Pemda"/>
+            <div className="gov-feature-content">
+              <span className="gov-feature-badge">PROGRAM RESMI PEMDA</span>
+              <h3>{program?.title ?? 'Bantuan Pangan Pokok Keluarga (SPM)'}</h3>
+              <p>{program?.benefit_description ?? 'Beras fortifikasi 5 kg, telur ayam, dan minyak goreng bersubsidi.'}</p>
+              <strong className="gov-feature-cta">Rincian Persyaratan <ArrowRight size={14}/></strong>
+            </div>
+          </Link>
+        </section>
+
+        {/* Keanggotaan & Notifikasi Posyandu (Jika Ada) */}
         {posyanduFeed.units.length > 0 && (
           <section className="citizen-section" aria-labelledby="posyandu-member-heading">
             <div className="citizen-section-heading">
@@ -257,23 +438,6 @@ export function CitizenHome({session,client,programs,registrations,hasNotice,isK
             </div>
           </section>
         )}
-
-        {/* Program Unggulan */}
-        <section className="citizen-section" aria-labelledby="citizen-program-title">
-          <div className="citizen-section-heading">
-            <h2 id="citizen-program-title">Program Bantuan</h2>
-            <Link to="/warga/program">Lihat Semua <ArrowRight size={15}/></Link>
-          </div>
-          <Link className="citizen-feature" to="/warga/program">
-            <img src="/assets/program-groceries.png" width="1448" height="1024" loading="lazy" alt="Keranjang kebutuhan pokok"/>
-            <div>
-              <span>PROGRAM DARABARU</span>
-              <h3>{program?.title ?? 'Paket Kebutuhan Pokok Keluarga'}</h3>
-              <p>{program?.benefit_description ?? 'Beras 5 kg, minyak goreng 1 L, gula pasir 1 kg, dan sarden/protein.'}</p>
-              <strong>Lihat rincian <ArrowRight size={14}/></strong>
-            </div>
-          </Link>
-        </section>
 
         {/* Status Pengajuan Warga */}
         <section className="citizen-section citizen-status-section" aria-labelledby="citizen-status-title">

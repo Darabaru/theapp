@@ -1742,7 +1742,7 @@ export function PosyanduManager({
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               <a
                 href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                  `Halo Ibu/Rekan Calon Kader ${posyandu?.name || 'Belum diisi'}! 👋\n\nSesuai aturan resmi DaraBaru, sebelum didaftarkan sebagai anggota Kader Posyandu, silakan:\n1️⃣ Buat akun Warga terlebih dahulu di https://warga.darabaru.online/masuk\n2️⃣ Isi lengkap Identitas Warga & Profil Keluarga (/warga/daftar atau /warga/keluarga)\n3️⃣ Kirimkan alamat email akun Anda kepada saya (${posyandu?.leader_name || 'Ketua Posyandu'}) untuk diangkat menjadi Kader Resmi.\n\nSetelah diangkat, akun Anda otomatis memiliki tombol 2-Switch untuk berpindah antara Akun Warga & Akun Kader!`
+                  `Halo Ibu/Rekan Calon Kader ${posyandu?.name || 'Belum diisi'}!\n\nSesuai aturan resmi DaraBaru, sebelum didaftarkan sebagai anggota Kader Posyandu, silakan:\n1. Buat akun Warga terlebih dahulu di https://warga.darabaru.online/masuk\n2. Isi lengkap Identitas Warga & Profil Keluarga (/warga/daftar atau /warga/keluarga)\n3. Kirimkan alamat email akun Anda kepada saya (${posyandu?.leader_name || 'Ketua Posyandu'}) untuk diangkat menjadi Kader Resmi.\n\nSetelah diangkat, akun Anda otomatis memiliki tombol 2-Switch untuk berpindah antara Akun Warga & Akun Kader!`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -2280,7 +2280,7 @@ export function PosyanduManager({
                       whiteSpace: 'nowrap'
                     }}
                   >
-                    {identityChecking ? 'Mengecek...' : '🔍 Cek Identitas'}
+                    {identityChecking ? 'Mengecek...' : 'Cek Identitas'}
                   </button>
                 </div>
               </div>

@@ -7,8 +7,8 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowLeft, ArrowRight, Baby, Bell, BookOpen, Building2, Camera, Check, CheckCircle2,
-  ChevronDown, ClipboardCheck, ClipboardList, Copy, ExternalLink, FileText, Gift, Home, Image as ImageIcon, Info, KeyRound,
-  LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Trash2,
+  ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, Copy, ExternalLink, FileText, Gift, Home, Image as ImageIcon, Info, KeyRound,
+  LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Store, Trash2,
   UserRound, UsersRound, X
 } from 'lucide-react';
 import {createClient, type Session} from '@supabase/supabase-js';
@@ -29,6 +29,9 @@ import {KaderDashboard} from './KaderDashboard';
 import {VerificationQueue} from './VerificationQueue';
 import {DonationManagement, KaderDonationTasks} from './DonationManagement';
 import {RoleModeSwitcher, buildCrossPortalUrl} from './components/RoleModeSwitcher';
+import {DonorPortal} from './DonorPortal';
+import {DonorCitizen} from './DonorCitizen';
+import {KaderVoucherScanner} from './KaderVoucherScanner';
 import {GoogleMapView} from './components/GoogleMapView';
 import './citizen-responsive.css';
 import './citizen-local-preview.css';
@@ -49,23 +52,24 @@ type Candidate = {user_id:string;email:string;display_name:string;intent:'warga'
 type QrCase = {task_id:string;registration_id:string;full_name:string;person_type:'adult'|'child';guardian_name:string|null;contact_phone:string;visit_address:string;area_code:string;referral_code?:string};
 type KaderProfile = {user_id:string;email:string;referral_code:string;total_assigned_tasks:number;total_completed_tasks:number;total_referred_warga:number};
 type Role = 'citizen'|'kader'|'admin';
-export type PortalMode = 'warga' | 'kader' | 'staff' | 'hub';
+export type PortalMode = 'warga' | 'kader' | 'staff' | 'donatur' | 'hub';
 const localCitizenPreview = import.meta.env.DEV && typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) && window.location.port === '6100';
 
 export function getPortalMode(): PortalMode {
   if (typeof window === 'undefined') return 'warga';
   if (localCitizenPreview) return 'warga';
   const host = window.location.hostname.toLowerCase();
+  const path = window.location.pathname.toLowerCase();
+  if (host.startsWith('donatur.') || path.startsWith('/donatur')) return 'donatur';
   if (host.startsWith('kader.') || host.includes('kader-')) return 'kader';
   if (host.startsWith('staff.') || host.startsWith('admin.') || host.includes('staff-')) return 'staff';
   if (host.startsWith('warga.') || host.includes('warga-')) return 'warga';
-  const path = window.location.pathname.toLowerCase();
   if (path.startsWith('/kader') || path.startsWith('/formulir') || path.startsWith('/posyandu') || path.startsWith('/verifikasi')) return 'kader';
   if (path.startsWith('/admin')) return 'staff';
   if (path.startsWith('/warga')) return 'warga';
   try {
     const override = sessionStorage.getItem('darabaru_portal_override');
-    if (override === 'warga' || override === 'kader' || override === 'staff') return override;
+    if (override === 'warga' || override === 'kader' || override === 'staff' || override === 'donatur') return override;
   } catch (_) {}
   return 'hub';
 }
@@ -315,8 +319,8 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
     };
   }, []);
 
-  const brandTo = portal === 'kader' ? '/' : portal === 'staff' ? '/admin' : '/warga';
-  const topCaption = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : 'Layanan Warga';
+  const brandTo = portal === 'kader' || portal === 'donatur' ? '/' : portal === 'staff' ? '/admin' : '/warga';
+  const topCaption = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : portal === 'donatur' ? 'Portal Donatur' : 'Layanan Warga';
   const isAuthPage = location.pathname === '/masuk';
   const isHeaderHidden = useScrollParallax();
 
@@ -338,12 +342,16 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
     }
+    if (portal === 'donatur') return [
+      {to:'/',label:'Kampanye & Laporan',icon:Gift},
+      {to:session?'/akun':'/masuk',label:'Akun',icon:UserRound},
+      {to:'/privasi',label:'Privasi',icon:Info}
+    ];
     if (portal === 'warga') {
       return [
         {to:'/warga',label:'Beranda Warga',icon:Home},
         {to:'/warga/program',label:'Program Bantuan',icon:Gift},
-        ...(session?[{to:'/warga/status',label:'Pendaftaran Saya',icon:ShieldCheck}]:[]),
-        ...(session?[{to:'/akun',label:'Keamanan',icon:KeyRound}]:[]),
+        ...(session?[{to:'/akun',label:'Akun Saya',icon:UserRound}]:[]),
         {to:'/privasi',label:'Privasi',icon:Info}
       ];
     }
@@ -351,7 +359,7 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
     return [
       {to:'/warga',label:'Beranda',icon:Home},
       {to:'/warga/program',label:'Program',icon:Gift},
-      ...(session?[{to:'/warga/status',label:'Status',icon:ShieldCheck}]:[]),
+      ...(session?[{to:'/akun',label:'Akun',icon:UserRound}]:[]),
       ...(roles.includes('kader')?[
         {to:'/',label:'Tugas',icon:ClipboardCheck},
         {to:'/formulir',label:'Formulir',icon:ClipboardList}
@@ -362,7 +370,7 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
     ];
   })();
 
-  return <div className={`pilot-shell live-shell${portal==='staff'?' staff-desktop':''}${portal==='staff'&&isAuthPage?' staff-auth':''}${portal==='warga'?' citizen-shell':''}${portal==='kader'?' kader-shell kader-pwa-shell':''}${localCitizenPreview&&portal==='warga'?' citizen-local-preview':''}`}><a className="skip" href="#content">Lewati ke konten</a>
+  return <div className={`pilot-shell live-shell${portal==='staff'?' staff-desktop':''}${portal==='staff'&&isAuthPage?' staff-auth':''}${portal==='warga'?' citizen-shell':''}${portal==='kader'?' kader-shell kader-pwa-shell':''}${portal==='donatur'?' donor-shell':''}${localCitizenPreview&&portal==='warga'?' citizen-local-preview':''}`}><a className="skip" href="#content">Lewati ke konten</a>
     {portal !== 'kader' && !isAuthPage ? (
       <aside className="pilot-sidebar"><Link to={brandTo} className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
         <span className="side-caption">{topCaption}</span>
@@ -375,6 +383,7 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
           {portal !== 'warga' ? <a href={buildCrossPortalUrl('warga', session)}><ExternalLink size={13}/> Akun Warga</a> : null}
           {isKader ? <a href={buildCrossPortalUrl('kader', session)}><ExternalLink size={13}/> Akun Kader</a> : null}
           {portal !== 'staff' && isAdmin ? <a href={buildCrossPortalUrl('staff', session)}><ExternalLink size={13}/> Portal Staff &amp; Admin</a> : null}
+          {portal !== 'donatur' ? <a href={buildCrossPortalUrl('donatur', session)}><ExternalLink size={13}/> Portal Donatur</a> : null}
         </div>
 
         <div className="side-bottom"><p>Data pendaftaran hanya dapat dibuka oleh pemilik akun dan petugas yang berwenang.</p></div>
@@ -404,10 +413,10 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
               <TopbarNotifications tasks={tasks} session={session} portal={portal}/>
             ) : null}
 
-            {session && isKader ? (
+            {session ? (
               <RoleModeSwitcher
                 session={session}
-                currentPortal={portal === 'kader' ? 'kader' : portal === 'staff' ? 'staff' : 'warga'}
+                currentPortal={portal}
                 isKader={!!isKader}
                 isAdmin={!!isAdmin}
                 iconOnly={true}
@@ -432,9 +441,18 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
         {portal==='warga'?<>
           <NavLink to="/warga" end><Home size={20}/><span>Beranda</span></NavLink>
           <NavLink to={session?'/warga/keluarga':'/masuk'}><UsersRound size={20}/><span>Keluarga</span></NavLink>
-          <NavLink className="citizen-nav-qr" to={session?'/warga/qr':'/masuk?lanjut=/warga/qr'} aria-label="Pindai atau tampilkan QR"><QrCode size={24}/><span>QR</span></NavLink>
+          <button
+            type="button"
+            className="pilot-bottom-disabled-btn"
+            disabled
+            title="Marketplace (Segera Hadir)"
+            aria-disabled="true"
+          >
+            <Store size={20}/>
+            <span>Pasar</span>
+          </button>
           <NavLink to="/warga/program"><Gift size={20}/><span>Program</span></NavLink>
-          <NavLink to={session?'/warga/status':'/masuk'}><UserRound size={20}/><span>Status</span></NavLink>
+          <NavLink to={session?'/akun':'/masuk'}><UserRound size={20}/><span>Akun</span></NavLink>
         </>:links.filter(item=>item.to!=='/privasi').map(item=><NavLink key={item.to} to={item.to} end={item.to==='/'||item.to==='/warga'||item.to==='/admin'}><item.icon size={20}/><span>{item.label}</span></NavLink>)}
       </nav>
     ) : null}
@@ -531,7 +549,43 @@ function KaderAccountMenu({session}:{session:Session}) {
   </>;
 }
 
-function Page({title,eyebrow,children}:{title:string;eyebrow:string;children:ReactNode}) {return <div className="pilot-page"><div className="page-heading"><span className="eyebrow">{eyebrow}</span><h1 tabIndex={-1}>{title}</h1></div>{children}</div>}
+function Page({title,eyebrow,children,onBack}:{title?:string;eyebrow?:string;children:ReactNode;onBack?:()=>void}) {
+  return (
+    <div className="pilot-page">
+      {(eyebrow || title || onBack) ? (
+        <div className="page-heading" style={onBack ? {display:'flex', alignItems:'center', gap:'12px'} : undefined}>
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="account-clean-back-btn"
+              aria-label="Kembali"
+              title="Kembali"
+            >
+              <ChevronLeft size={22} strokeWidth={2.2} />
+            </button>
+          ) : null}
+          <div>
+            {eyebrow ? (
+              <span
+                className="eyebrow"
+                role={!title ? "heading" : undefined}
+                aria-level={!title ? 1 : undefined}
+                tabIndex={!title ? -1 : undefined}
+              >
+                {eyebrow}
+              </span>
+            ) : null}
+            {title ? (
+              <h1 tabIndex={-1}>{title}</h1>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}
 function Alert({children}:{children:ReactNode}) {return <p className="live-alert" role="alert">{children}</p>}
 function Status({value}:{value:Registration['status']}) {const label={pending:'Menunggu penugasan',assigned:'Dalam verifikasi',needs_correction:'Perlu perbaikan',verified:'Terverifikasi'}[value];return <span className={`badge ${value==='verified'?'green':value==='needs_correction'?'amber':'blue'}`}>{label}</span>}
 
@@ -756,8 +810,12 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
   </Page>;
 }
 
-function AccountPage({session,refresh,isKader,isAdmin,portal}:{session:Session|null;refresh:()=>Promise<void>;isKader?:boolean;isAdmin?:boolean;portal?:PortalMode}) {
-  return <Page eyebrow="Pengaturan" title="Pengaturan Akun">
+function AccountPage({session,refresh,isKader,isAdmin,portal,data}:{session:Session|null;refresh:()=>Promise<void>;isKader?:boolean;isAdmin?:boolean;portal?:PortalMode;data:Data}) {
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as 'menu'|'profile'|'identity'|'security'|'status'|'claims'|'qr'|'certificate') || 'menu';
+  const userRegistrations = session ? data.registrations.filter(x => x.owner_user_id === session.user.id) : [];
+
+  return <Page eyebrow="Akun Saya">
     {isKader ? (
       <RoleModeSwitcher
         session={session}
@@ -766,13 +824,23 @@ function AccountPage({session,refresh,isKader,isAdmin,portal}:{session:Session|n
         isAdmin={!!isAdmin}
       />
     ) : null}
-    <AccountProfile key={session?.user.id} session={session} client={client} refresh={refresh} friendlyError={friendly}/>
-
-    <div style={{marginTop: '2rem', textAlign: 'center'}}>
-      <Link to="/privasi" style={{fontSize: '0.82rem', color: '#64748b', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600}}>
-        <Info size={15}/> Pemberitahuan & Kebijakan Privasi Data
-      </Link>
-    </div>
+    <AccountProfile
+      key={session?.user.id}
+      session={session}
+      client={client}
+      refresh={refresh}
+      friendlyError={friendly}
+      initialView={initialTab}
+      registrations={userRegistrations}
+      claims={data.claims.filter(x=>x.citizen_user_id===session?.user.id)}
+      programs={data.programs}
+      statusComponent={
+        <MyStatus items={userRegistrations} claims={data.claims.filter(x=>x.citizen_user_id===session?.user.id)} programs={data.programs} refresh={refresh}/>
+      }
+      qrComponent={
+        <CitizenVerificationCodes items={userRegistrations} refresh={refresh}/>
+      }
+    />
   </Page>;
 }
 
@@ -781,7 +849,29 @@ function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {r
     <div className="live-grid"><div className="surface information-card"><ShieldCheck size={25}/><h2>Status pribadi</h2><p>Setiap warga hanya melihat pendaftaran yang dibuat melalui akunnya.</p></div><div className="surface information-card"><Gift size={25}/><h2>Bantuan Model 2</h2><p>Klaim bantuan sembako dan pilihan penyerahan langsung ke rumah.</p></div><div className="surface information-card"><UsersRound size={25}/><h2>Pemeriksaan manusia</h2><p>Kader mencatat kunjungan; keputusan akhir ditetapkan tim DaraBaru.</p></div></div>
     {!notice?<Alert>Pendaftaran belum dibuka karena pemberitahuan privasi belum diterbitkan.</Alert>:null}</Page>}
 
-function PrivacyPage({notice}:{notice:Notice|null}) {return <Page eyebrow="Pemberitahuan Data" title="Privasi pendaftaran">{notice?<div className="surface form-panel live-prose"><p className="eyebrow">Versi {notice.version}</p><h2>{notice.title}</h2>{notice.body.split('\n').filter(Boolean).map((line,index)=><p key={index}>{line}</p>)}</div>:<Alert>Pemberitahuan privasi sedang disiapkan. Pendaftaran belum dibuka.</Alert>}</Page>}
+function PrivacyPage({notice}:{notice:Notice|null}) {
+  const navigate = useNavigate();
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/akun');
+    }
+  };
+  return (
+    <Page eyebrow="Pemberitahuan Data" title="Privasi pendaftaran" onBack={handleBack}>
+      {notice ? (
+        <div className="surface form-panel live-prose">
+          <p className="eyebrow">Versi {notice.version}</p>
+          <h2>{notice.title}</h2>
+          {notice.body.split('\n').filter(Boolean).map((line,index)=><p key={index}>{line}</p>)}
+        </div>
+      ) : (
+        <Alert>Pemberitahuan privasi sedang disiapkan. Pendaftaran belum dibuka.</Alert>
+      )}
+    </Page>
+  );
+}
 
 function StaffVerificationRequired(){return <Page eyebrow="Keamanan Petugas" title="Verifikasi dua langkah diperlukan"><div className="surface form-panel live-narrow"><p>Data warga dan tugas kader hanya dapat dibuka setelah Anda memverifikasi sesi dengan aplikasi autentikator.</p><Link className="primary-button" to="/akun">Buka keamanan akun <ArrowRight size={17}/></Link></div></Page>}
 
@@ -892,7 +982,7 @@ function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,ref
 }
 
 function MyStatus({items,claims,programs,refresh}:{items:Registration[];claims:Claim[];programs:Program[];refresh:()=>Promise<void>}) {
-  return <section className="warga-records"><h1 tabIndex={-1}>Status saya</h1><h2>Pendaftaran warga</h2>
+  return <section className="warga-records">
     {items.length===0?<p>Belum ada pendaftaran. <Link to="/warga/daftar">Mulai mendaftar</Link></p>:items.map(item=>
       <article className="warga-record" key={item.id}>
         <div className="warga-record-head">
@@ -982,11 +1072,11 @@ function CaseQr({item,refresh,compact}:{item:Registration;refresh:(background?:b
         <div style={{display:'inline-flex', padding:'1rem', borderRadius:'50%', background:'#dcfce7', color:'#16a34a', marginBottom:'0.75rem'}}>
           <CheckCircle2 size={46} strokeWidth={2.5}/>
         </div>
-        <h2 style={{color:'#14532d', marginBottom:'0.35rem'}}>Identitas Terverifikasi! 🎉</h2>
+        <h2 style={{color:'#14532d', marginBottom:'0.35rem'}}>Identitas Terverifikasi!</h2>
         <p style={{color:'#166534', maxWidth:'420px', margin:'0 auto 1rem'}}>
           Kader Anda telah memverifikasi data dan KTP Anda secara tatap muka. Pendaftaran Anda kini resmi dan aktif.
         </p>
-        <span className="badge green">Terverifikasi Resmi ✅</span>
+        <span className="badge green">Terverifikasi Resmi</span>
       </div>
     );
   }
@@ -1429,7 +1519,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
           }}>
             <CheckCircle2 size={44} strokeWidth={2.5}/>
           </div>
-          <h2 style={{color: '#14532d', margin: '0 0 0.35rem'}}>Identitas Warga Terverifikasi! 🎉</h2>
+          <h2 style={{color: '#14532d', margin: '0 0 0.35rem'}}>Identitas Warga Terverifikasi!</h2>
           <p style={{color: '#166534', fontSize: '0.92rem', maxWidth: '440px', margin: '0 auto 1.25rem'}}>
             Data <strong>{successResult.citizenName}</strong> telah resmi diverifikasi secara tatap muka. Layar HP warga kini otomatis berstatus terverifikasi.
           </p>
@@ -1451,7 +1541,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
                 to={`/formulir/kader_posyandu_ilp?task=${successResult.taskId}`}
                 style={{justifyContent: 'space-between', padding: '0.65rem 1rem'}}
               >
-                <span>📋 Lanjut Isi Formulir Kunjungan ILP (Siklus Hidup)</span>
+                <span>Lanjut Isi Formulir Kunjungan ILP (Siklus Hidup)</span>
                 <ArrowRight size={16}/>
               </Link>
               <Link
@@ -1459,7 +1549,7 @@ function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promi
                 to={`/formulir/kader_stbm_rumah_sehat?task=${successResult.taskId}`}
                 style={{justifyContent: 'space-between', padding: '0.65rem 1rem'}}
               >
-                <span>🏠 Lanjut Isi Pemantauan STBM 5 Pilar</span>
+                <span>Lanjut Isi Pemantauan STBM 5 Pilar</span>
                 <ArrowRight size={16}/>
               </Link>
               <Link
@@ -1772,6 +1862,7 @@ function KaderPage({session,tasks,programs=[],claims=[],refresh,isKader,isAdmin}
             isAdmin={isAdmin}
           />
           {session && client ? <KaderDonationTasks client={client} session={session}/> : null}
+          {session && client ? <div style={{maxWidth:560,margin:'1rem auto',padding:'0 1rem'}}><Link className="primary-button" to="/kader/voucher">Scanner voucher donatur</Link></div> : null}
           {kaderOnlyPrograms.length > 0 ? (
             <div style={{ maxWidth: '560px', margin: '0.75rem auto 6.5rem', padding: '0 1rem' }}>
               <div style={{
@@ -3198,7 +3289,7 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
 
               <div style={{background: '#f0f7ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '0.85rem', marginBottom: '0.5rem'}}>
                 <label style={{marginBottom: '0.5rem'}}>
-                  <strong>📍 Link Google Maps Lokasi Posyandu</strong>
+                  <strong>Link Google Maps Lokasi Posyandu</strong>
                   <input
                     type="text"
                     value={googleMapsUrl}
@@ -3234,7 +3325,7 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
 
               <div style={{background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '0.85rem', marginBottom: '0.5rem'}}>
                 <label style={{marginBottom: '0.4rem'}}>
-                  <strong>👑 Email Akun Warga Ketua Posyandu</strong>
+                  <strong>Email Akun Warga Ketua Posyandu</strong>
                   <div style={{display: 'flex', gap: '6px', marginTop: '4px'}}>
                     <input
                       type="email"
@@ -3250,7 +3341,7 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
                       disabled={leaderCheckBusy || !leaderEmail.trim()}
                       style={{whiteSpace: 'nowrap', padding: '0 12px', fontSize: '0.78rem'}}
                     >
-                      {leaderCheckBusy ? 'Mengecek…' : '🔍 Cek Warga'}
+                      {leaderCheckBusy ? 'Mengecek…' : 'Cek Warga'}
                     </button>
                   </div>
                 </label>
@@ -3265,10 +3356,10 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
                     border: `1px solid ${leaderCheckInfo.is_complete ? '#a7f3d0' : '#fde68a'}`
                   }}>
                     {leaderCheckInfo.is_complete
-                      ? `✅ Identitas Warga Lengkap (${leaderCheckInfo.full_name}). Siap ditetapkan sebagai Ketua Posyandu!`
+                      ? `[Valid] Identitas Warga Lengkap (${leaderCheckInfo.full_name}). Siap ditetapkan sebagai Ketua Posyandu!`
                       : leaderCheckInfo.exists
-                      ? `⚠️ Akun terdaftar namun belum melengkapi: ${(leaderCheckInfo.missing_fields || []).join(', ')}`
-                      : '⚠️ Email ini belum mendaftar di warga.darabaru.online'}
+                      ? `[Perhatian] Akun terdaftar namun belum melengkapi: ${(leaderCheckInfo.missing_fields || []).join(', ')}`
+                      : '[Perhatian] Email ini belum mendaftar di warga.darabaru.online'}
                   </div>
                 ) : null}
                 <div className="form-two-col">
@@ -3479,7 +3570,7 @@ function StaffManager({kaders,candidates,refresh}:{kaders:Kader[];candidates:Can
         </div>
       ) : null}
 
-      <label>Pilih akun warga<select value={email} onChange={e=>setEmail(e.target.value)}><option value="">Pilih akun</option>{candidates.map(x=><option value={x.email} key={x.user_id}>{x.display_name} · {x.email} · {x.is_identity_complete ? '✅ Identitas Warga Lengkap' : '⚠️ Belum Isi Identitas Warga'}{x.is_kader?' · [Kader Aktif]':''}</option>)}</select></label><div className="live-actions"><button className="secondary-button" disabled={busy||!email} onClick={()=>void change('grant')}>Angkat sebagai kader</button><button className="secondary-button" disabled={busy||!email} onClick={()=>{if(window.confirm('Cabut akses kader untuk akun ini?'))void change('revoke')}}>Cabut peran</button></div>{message?<Alert>{message}</Alert>:null}
+      <label>Pilih akun warga<select value={email} onChange={e=>setEmail(e.target.value)}><option value="">Pilih akun</option>{candidates.map(x=><option value={x.email} key={x.user_id}>{x.display_name} · {x.email} · {x.is_identity_complete ? '[Lengkap] Identitas Warga' : '[Belum Lengkap] Identitas Warga'}{x.is_kader?' · [Kader Aktif]':''}</option>)}</select></label><div className="live-actions"><button className="secondary-button" disabled={busy||!email} onClick={()=>void change('grant')}>Angkat sebagai kader</button><button className="secondary-button" disabled={busy||!email} onClick={()=>{if(window.confirm('Cabut akses kader untuk akun ini?'))void change('revoke')}}>Cabut peran</button></div>{message?<Alert>{message}</Alert>:null}
     </div>
   );
 }
@@ -3548,6 +3639,9 @@ function App(){
       const path = window.location.pathname;
       if (path.startsWith('/warga')) {
         window.location.replace(`https://warga.darabaru.online${path}${window.location.search}${window.location.hash}`);
+      } else if (path.startsWith('/donatur')) {
+        const targetPath = path === '/donatur' ? '/' : path.replace('/donatur/', '/');
+        window.location.replace(`https://donatur.darabaru.online${targetPath}${window.location.search}${window.location.hash}`);
       } else if (path.startsWith('/kader')) {
         const targetPath = path === '/kader' ? '/' : path.replace('/kader/', '/');
         window.location.replace(`https://kader.darabaru.online${targetPath}${window.location.search}${window.location.hash}`);
@@ -3604,7 +3698,7 @@ function App(){
     ? (session ? (isKader ? '/' : '/akses-ditolak') : '/masuk')
     : portal === 'staff'
     ? (session ? '/admin' : '/masuk')
-    : (portal === 'hub' ? '/' : (session ? '/warga' : '/masuk'));
+    : (portal === 'hub' ? '/' : portal === 'donatur' ? (session ? '/' : '/masuk') : (session ? '/warga' : '/masuk'));
 
   return (
     <BrowserRouter>
@@ -3621,7 +3715,7 @@ function App(){
                     <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} programs={data.programs} claims={data.claims} refresh={refresh} isKader={isKader} isAdmin={isAdmin}/>
                   ) : <NotKaderNotice session={session}/>
                 ) : <Navigate to="/masuk" replace/>
-              ) : portal === 'hub' ? <PortalHub/> : <Navigate to={defaultRoot} replace/>
+              ) : portal === 'donatur' ? (session && client ? <DonorPortal client={client} session={session}/> : <Navigate to="/masuk" replace/>) : portal === 'hub' ? <PortalHub/> : <Navigate to={defaultRoot} replace/>
             }/>
 
             {/* Backwards-compatible /kader redirects */}
@@ -3661,7 +3755,7 @@ function App(){
             }/>
 
             {/* Auth page */}
-            <Route path="/masuk" element={portal==='staff'?<AuthPage session={session} portal={portal}/>:<CitizenAuth portal={portal==='kader'?'kader':'warga'} session={session} client={client} signupsEnabled={signupsEnabled} friendlyError={friendly}/>}/>
+            <Route path="/masuk" element={portal==='staff'?<AuthPage session={session} portal={portal}/>:<CitizenAuth portal={portal==='kader'?'kader':portal==='donatur'?'donatur':'warga'} session={session} client={client} signupsEnabled={signupsEnabled} friendlyError={friendly}/>}/>
 
             {/* Role denial pages */}
             <Route path="/akses-ditolak" element={
@@ -3670,13 +3764,14 @@ function App(){
 
             {/* Warga routes */}
             <Route path="/warga" element={session || localCitizenPreview ? <CitizenHome session={session} client={client} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/> : <Navigate to="/masuk" replace/>}/>
+            <Route path="/warga/donasi" element={session && client ? <DonorCitizen client={client} session={session}/> : <Navigate to="/masuk" replace/>}/>
+            <Route path="/kader/voucher" element={session && client && isKader ? <KaderVoucherScanner client={client} session={session}/> : <Navigate to="/masuk" replace/>}/>
+            <Route path="/donatur" element={<Navigate to="/" replace/>}/>
             <Route path="/warga/keluarga" element={session ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/program" element={session ? <ProgramPage programs={data.programs} claims={data.claims} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} session={session} isAdmin={isAdmin} refresh={refresh}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
-            <Route path="/warga/qr" element={session?<CitizenQr>
-              <CitizenVerificationCodes items={data.registrations.filter(item=>item.owner_user_id===session.user.id)} refresh={refresh}/>
-            </CitizenQr>:<Navigate to="/masuk?lanjut=/warga/qr" replace/>}/>
-            <Route path="/warga/status" element={session?<MyStatus items={data.registrations.filter(x=>x.owner_user_id===session.user.id)} claims={data.claims} programs={data.programs} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/warga/qr" element={session?<Navigate to="/akun?tab=qr" replace/>:<Navigate to="/masuk?lanjut=/warga/qr" replace/>}/>
+            <Route path="/warga/status" element={session?<Navigate to="/akun?tab=status" replace/>:<Navigate to="/masuk" replace/>}/>
 
             {/* Admin / Staff routes */}
             <Route path="/admin" element={
@@ -3688,7 +3783,7 @@ function App(){
             }/>
 
             {/* Common routes */}
-            <Route path="/akun" element={session?<AccountPage session={session} refresh={refresh} isKader={isKader} isAdmin={isAdmin} portal={portal}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/akun" element={session?<AccountPage session={session} refresh={refresh} isKader={isKader} isAdmin={isAdmin} portal={portal} data={data}/>:<Navigate to="/masuk" replace/>}/>
             <Route path="/privasi" element={<PrivacyPage notice={data.notice}/>}/>
 
             {/* Catch-all */}
