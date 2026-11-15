@@ -442,43 +442,13 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
     <div className="pilot-workspace">
       {!isAuthPage && portal !== 'donatur' ? (
         <header className={`pilot-topbar${isHeaderHidden ? ' topbar-hidden' : ''}`}>
-          {location.pathname === '/akun' ? (
-            <div className="settings-topbar-row" style={{display:'flex', alignItems:'center', width:'100%', justifyContent:'space-between'}}>
-              <div className="topbar-left" style={{display:'flex', alignItems:'center'}}>
-                {session ? (
-                  <KaderAccountMenu session={session}/>
-                ) : (
-                  <Link to="/masuk" className="topbar-avatar-btn" aria-label="Masuk ke Akun">
-                    <UserRound size={20} color="#475569"/>
-                  </Link>
-                )}
-              </div>
-              <div className="topbar-center-brand">
-                <Link to={brandTo} className="topbar-brand-link" aria-label="Beranda darabaru">
-                  darabaru
-                </Link>
-              </div>
-              <div className="topbar-right" style={{display:'flex', alignItems:'center', gap:'10px'}}>
-                {session ? (
-                  <RoleModeSwitcher
-                    session={session}
-                    currentPortal={portal}
-                    isKader={!!isKader}
-                    isAdmin={!!isAdmin}
-                    iconOnly={true}
-                  />
-                ) : null}
-              </div>
-            </div>
-          ) : (
-            <GlobalAppHeader
-              session={session}
-              tasks={tasks}
-              portal={portal}
-              isKader={!!isKader}
-              isAdmin={!!isAdmin}
-            />
-          )}
+          <GlobalAppHeader
+            session={session}
+            tasks={tasks}
+            portal={portal}
+            isKader={!!isKader}
+            isAdmin={!!isAdmin}
+          />
         </header>
       ) : null}
       <main id="content">{children}</main>
