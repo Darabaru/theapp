@@ -157,111 +157,29 @@
   flex: 1;
 }
 
-/* Executive Hero Banner Card */
-.dx-hero-banner {
-  border-radius: 20px;
-  background: linear-gradient(135deg, #073b8e 0%, #0054d4 65%, #0270f2 100%);
-  color: #ffffff;
-  padding: 16px;
-  box-shadow: 0 8px 24px rgba(7, 59, 142, 0.2);
+/* Executive Hero Banner Card (Generated Full Banner Image Matching Figma Reference) */
+.dx-hero-banner-card {
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(7, 59, 142, 0.18);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  display: block;
+  background: #0057ff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   box-sizing: border-box;
 }
 
-.dx-hero-inner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.dx-hero-banner-card:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 12px 28px rgba(7, 59, 142, 0.26);
 }
 
-.dx-hero-avatar-wrap {
-  width: 82px;
-  height: 96px;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 2.5px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-  flex-shrink: 0;
-  background: #1e3a68;
-}
-
-.dx-hero-avatar-img {
+.dx-hero-banner-full-img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-}
-
-.dx-hero-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.dx-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: #fef08a;
-  color: #854d0e;
-  font-size: 9.5px;
-  font-weight: 800;
-  padding: 2.5px 8px;
-  border-radius: 20px;
-  width: fit-content;
-  margin-bottom: 4px;
-}
-
-.dx-hero-name {
-  font-size: 17px;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 0;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dx-hero-sub {
-  font-size: 10.5px;
-  color: #dbeafe;
-  margin: 2px 0 5px;
-  font-weight: 500;
-}
-
-.dx-hero-quote {
-  font-size: 9.5px;
-  font-style: italic;
-  color: #e0ecff;
-  line-height: 1.35;
-  margin: 0 0 8px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.dx-hero-btn {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 4px 11px;
-  border-radius: 20px;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-  transition: background 0.15s ease;
-}
-
-.dx-hero-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
+  height: auto;
+  display: block;
 }
 
 /* 4 Metric Cards (Clean 4-in-a-Row with Proper Hierarchy!) */
@@ -452,7 +370,61 @@
   display: block;
 }
 
-/* Realisasi Anggaran Card Elements */
+/* Animations for Performa Chart */
+@keyframes dx-pulse-ring {
+  0% {
+    r: 4.5px;
+    opacity: 0.85;
+  }
+  60% {
+    r: 11px;
+    opacity: 0;
+  }
+  100% {
+    r: 11px;
+    opacity: 0;
+  }
+}
+
+@keyframes dx-beacon-blink {
+  0%, 100% {
+    fill: #ffffff;
+    stroke: #0057ff;
+    stroke-width: 2.5px;
+    filter: drop-shadow(0 0 2px rgba(0, 87, 255, 0.4));
+  }
+  50% {
+    fill: #dbeafe;
+    stroke: #0040cc;
+    stroke-width: 3px;
+    filter: drop-shadow(0 0 7px rgba(0, 87, 255, 0.95));
+  }
+}
+
+@keyframes dx-badge-float {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-2px);
+  }
+}
+
+.dx-chart-pulse-ring {
+  fill: #0057ff;
+  animation: dx-pulse-ring 2.2s cubic-bezier(0.2, 0, 0.3, 1) infinite;
+  transform-origin: 252px 32px;
+}
+
+.dx-chart-pulse-dot {
+  animation: dx-beacon-blink 2s ease-in-out infinite;
+}
+
+.dx-chart-badge-group {
+  animation: dx-badge-float 2.5s ease-in-out infinite alternate;
+}
+
+/* Realisasi Anggaran Card Elements & Animations */
 .dx-budget-panel {
   align-items: center;
   text-align: center;
@@ -472,6 +444,32 @@
   width: 100%;
   height: 100%;
   display: block;
+}
+
+@keyframes dx-donut-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 1px rgba(0, 87, 255, 0.25));
+  }
+  50% {
+    filter: drop-shadow(0 0 5px rgba(0, 87, 255, 0.75));
+  }
+}
+
+@keyframes dx-percent-glow {
+  0%, 100% {
+    fill: #0f172a;
+  }
+  50% {
+    fill: #0047cc;
+  }
+}
+
+.dx-donut-arc-animated {
+  animation: dx-donut-pulse 2.2s ease-in-out infinite;
+}
+
+.dx-donut-percent-text {
+  animation: dx-percent-glow 2.2s ease-in-out infinite;
 }
 
 .dx-budget-numbers {
@@ -505,10 +503,21 @@
   overflow: hidden;
 }
 
+@keyframes dx-shimmer-sweep {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
 .dx-progress-pill-fill {
   height: 100%;
-  background: #0057ff;
+  background: linear-gradient(90deg, #0057ff 0%, #38bdf8 50%, #0057ff 100%);
+  background-size: 200% 100%;
   border-radius: 999px;
+  animation: dx-shimmer-sweep 2.5s linear infinite;
 }
 
 /* Program Unggulan Clean Promo Banner (NO complex controls, arrows, or dots) */
@@ -532,13 +541,18 @@
   width: 44%;
   position: relative;
   overflow: hidden;
-  background: #ffffff;
+  background: #dbeafe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .dx-clean-banner-img img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center top;
+  display: block;
 }
 
 .dx-clean-banner-info {
@@ -629,47 +643,32 @@
   line-height: 1.2;
 }
 
-/* Aktivitas Terbaru Filter & Pagination */
-.dx-filter-bar {
+/* Section 3: Aktivitas Terbaru & Aksi Cepat (Equal Height, Figma Aligned) */
+.dx-row-equal-height {
+  align-items: stretch;
+}
+
+.dx-activity-panel,
+.dx-quick-panel {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
-
-.dx-filter-chip {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  color: #475569;
-  font-size: 8.5px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 14px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.dx-filter-chip.active {
-  background: #0057ff;
-  border-color: #0057ff;
-  color: #ffffff;
-  font-weight: 700;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .dx-activity-feed {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: space-between;
+  flex: 1;
+  gap: 7px;
 }
 
 .dx-activity-item {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 3px 0;
+  gap: 8px;
+  padding: 5px 0;
   border-bottom: 1px solid #f1f5f9;
 }
 
@@ -678,8 +677,8 @@
 }
 
 .dx-activity-icon {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: #eff6ff;
   color: #0057ff;
@@ -701,6 +700,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.2;
 }
 
 .dx-activity-info p {
@@ -710,6 +710,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.2;
 }
 
 .dx-activity-time {
@@ -717,45 +718,16 @@
   color: var(--dx-text-subtle);
   font-weight: 500;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.dx-pagination-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid #f1f5f9;
-}
-
-.dx-pag-btn {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  font-size: 8.5px;
-  font-weight: 700;
-  color: #0057ff;
-  padding: 3px 7px;
-  cursor: pointer;
-}
-
-.dx-pag-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-  color: #94a3b8;
-}
-
-.dx-pag-info {
-  font-size: 8.5px;
-  font-weight: 600;
-  color: #64748b;
-}
-
-/* Aksi Cepat 2x2 Grid */
-.dx-quick-grid-2x2 {
+/* Aksi Cepat 2x2 Grid (Equal Sized Squircles) */
+.dx-quick-panel .dx-quick-grid-2x2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  flex: 1;
 }
 
 .dx-action-squircle {
@@ -770,6 +742,8 @@
   gap: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .dx-action-squircle:hover {
@@ -780,6 +754,8 @@
 
 .dx-squircle-icon {
   color: #0057ff;
+  display: grid;
+  place-items: center;
 }
 
 .dx-action-squircle span {

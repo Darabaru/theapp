@@ -113,7 +113,7 @@ const FEATURED_SLIDES = [
     id: 'sembako-2025',
     title: 'Sembako Murah untuk Warga',
     period: '1 – 30 Nov 2025',
-    image: '/assets/program-groceries.png',
+    image: '/assets/sembako-centered.png',
     quota: '12.500 Voucher',
     status: 'Berjalan',
   },
@@ -133,16 +133,6 @@ const FEATURED_SLIDES = [
     quota: '892 Warung',
     status: 'Persiapan',
   },
-];
-
-// Activity Feed Mockup for Real Pagination & Filter
-const ALL_ACTIVITIES = [
-  { id: 1, type: 'voucher', title: 'Program Sembako', desc: '250 voucher ditebus di Cipondoh', time: '2 jam lalu' },
-  { id: 2, type: 'aspirasi', title: 'Aspirasi Warga', desc: 'Pengaduan kuota bantuan RT 03 diterima', time: '3 jam lalu' },
-  { id: 3, type: 'merchant', title: 'Merchant Warung Makmur', desc: 'Klaim pembayaran voucher diproses', time: '5 jam lalu' },
-  { id: 4, type: 'voucher', title: 'Program Sembako', desc: '180 voucher ditebus di Poris Plawad', time: '7 jam lalu' },
-  { id: 5, type: 'aspirasi', title: 'Aspirasi Warga', desc: 'Usulan penambahan pos layanan RW 05', time: '1 hari lalu' },
-  { id: 6, type: 'merchant', title: 'Merchant Toko Berkah', desc: 'Verifikasi outlet mitra disetujui', time: '1 hari lalu' },
 ];
 
 export function DonorExecutiveDashboard({
@@ -173,14 +163,6 @@ export function DonorExecutiveDashboard({
   onOpenStudio: () => void;
 }) {
   const [activeTab, setActiveTab] = useState<'beranda' | 'program' | 'laporan' | 'pengaturan'>('beranda');
-
-  // Interactive Carousel State for Program Unggulan
-  const [currentSlide, setCurrentSlide] = useState(0);
-
-  // Interactive Activity Feed State: Filter & Pagination
-  const [activityFilter, setActivityFilter] = useState<'all' | 'voucher' | 'aspirasi' | 'merchant'>('all');
-  const [activityPage, setActivityPage] = useState(1);
-  const itemsPerPage = 3;
 
   // Geo Data for Map
   const [geo, setGeo] = useState<GeoData | null>(null);
@@ -296,18 +278,6 @@ export function DonorExecutiveDashboard({
   const circumference = 238.76;
   const strokeDashoffset = circumference - (circumference * budgetPercent) / 100;
 
-  // Filtered & Paginated Activities
-  const filteredActivities = useMemo(() => {
-    if (activityFilter === 'all') return ALL_ACTIVITIES;
-    return ALL_ACTIVITIES.filter((a) => a.type === activityFilter);
-  }, [activityFilter]);
-
-  const totalActivityPages = Math.ceil(filteredActivities.length / itemsPerPage);
-  const displayedActivities = filteredActivities.slice(
-    (activityPage - 1) * itemsPerPage,
-    activityPage * itemsPerPage
-  );
-
   return (
     <div className="dx-page-wrapper">
       <div className="dx-canvas">
@@ -339,25 +309,19 @@ export function DonorExecutiveDashboard({
 
         {/* Dashboard Main Content */}
         <main className="dx-body">
-          {/* Executive Hero Banner Card */}
-          <section className="dx-hero-banner">
-            <div className="dx-hero-inner">
-              <div className="dx-hero-avatar-wrap">
-                <img src={avatarSrc} alt={displayName} className="dx-hero-avatar-img" />
-              </div>
-
-              <div className="dx-hero-text">
-                <div className="dx-hero-badge">
-                  <span>★</span> {roleBadge}
-                </div>
-                <h1 className="dx-hero-name">{displayName}</h1>
-                <p className="dx-hero-sub">{dapil}</p>
-                <p className="dx-hero-quote">“{motto}”</p>
-                <button type="button" className="dx-hero-btn" onClick={onOpenStudio}>
-                  Lihat Profil <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
+          {/* Executive Hero Banner Card (Generated Full Banner Image Matching Figma Exactly) */}
+          <section
+            className="dx-hero-banner-card"
+            onClick={onOpenStudio}
+            role="button"
+            tabIndex={0}
+            aria-label="Profil Calon Dewan Andi Pratama S.E."
+          >
+            <img
+              src="/assets/donor-hero-banner.png"
+              alt="Andi Pratama, S.E. - Calon Dewan DPR RI Dapil 1 Kota Melati Jaya"
+              className="dx-hero-banner-full-img"
+            />
           </section>
 
           {/* 4 Stat Cards (Clean 4-in-a-Row with Balanced Layout) */}
@@ -482,14 +446,16 @@ export function DonorExecutiveDashboard({
                     strokeLinecap="round"
                   />
 
-                  {/* Active Month Guideline & Point */}
+                  {/* Active Month Guideline & Animated Pulsing Point */}
                   <line x1="252" y1="20" x2="252" y2="108" stroke="#cbd5e1" strokeDasharray="2 2" strokeWidth="1" />
-                  <circle cx="252" cy="32" r="7" fill="#0057ff" fillOpacity="0.18" />
-                  <circle cx="252" cy="32" r="4.5" fill="#ffffff" stroke="#0057ff" strokeWidth="2.5" />
+                  <circle cx="252" cy="32" r="7" className="dx-chart-pulse-ring" />
+                  <circle cx="252" cy="32" r="4.5" className="dx-chart-pulse-dot" />
 
                   {/* Modern Floating Callout Badge */}
-                  <rect x="228" y="10" width="44" height="17" rx="5" fill="#0057ff" />
-                  <text x="250" y="22" fill="#ffffff" fontSize="8.5" fontWeight="800" textAnchor="middle">28.5K</text>
+                  <g className="dx-chart-badge-group">
+                    <rect x="228" y="10" width="44" height="17" rx="5" fill="#0057ff" />
+                    <text x="250" y="22" fill="#ffffff" fontSize="8.5" fontWeight="800" textAnchor="middle">28.5K</text>
+                  </g>
 
                   {/* X Axis Months */}
                   <g fill="#64748b" fontSize="8" fontWeight="600" textAnchor="middle">
@@ -534,8 +500,9 @@ export function DonorExecutiveDashboard({
                     strokeDasharray={circumference}
                     strokeDashoffset={strokeDashoffset}
                     transform="rotate(-90 50 50)"
+                    className="dx-donut-arc-animated"
                   />
-                  <text x="50" y="51" textAnchor="middle" fill="#0f172a" fontSize="18" fontWeight="800">
+                  <text x="50" y="51" textAnchor="middle" fill="#0f172a" fontSize="18" fontWeight="800" className="dx-donut-percent-text">
                     {budgetPercent}%
                   </text>
                   <text x="50" y="63" textAnchor="middle" fill="#64748b" fontSize="7.5" fontWeight="600">
@@ -574,8 +541,7 @@ export function DonorExecutiveDashboard({
               {/* Clean Promo Banner without complex controls */}
               <div className="dx-clean-banner" onClick={onOpenStudio} role="button" tabIndex={0}>
                 <div className="dx-clean-banner-img">
-                  <img src="/assets/program-groceries.png" alt="Sembako Murah untuk Warga" />
-                  <span className="dx-slide-status-badge">Berjalan</span>
+                  <img src="/assets/sembako-centered.png" alt="Sembako Murah untuk Warga" />
                 </div>
                 <div className="dx-clean-banner-info">
                   <strong className="dx-clean-banner-title">Sembako Murah untuk Warga</strong>
@@ -646,10 +612,10 @@ export function DonorExecutiveDashboard({
             </section>
           </div>
 
-          {/* Section 3: Aktivitas Terbaru & Aksi Cepat */}
-          <div className="dx-grid-2col">
-            {/* Card: Aktivitas (With Real Filter & Real Pagination) */}
-            <section className="dx-panel">
+          {/* Section 3: Aktivitas Terbaru & Aksi Cepat (Equal Height, Clean Layout) */}
+          <div className="dx-grid-2col dx-row-equal-height">
+            {/* Card: Aktivitas (Matches Figma executive clean standard) */}
+            <section className="dx-panel dx-activity-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
@@ -660,106 +626,51 @@ export function DonorExecutiveDashboard({
                 <button
                   type="button"
                   className="dx-panel-action"
-                  onClick={() => setActivityFilter('all')}
+                  onClick={onOpenStudio}
                 >
                   Semua <ChevronRight size={11} />
                 </button>
               </div>
 
-              {/* Filter Tabs */}
-              <div className="dx-filter-bar" role="tablist">
-                <button
-                  type="button"
-                  className={`dx-filter-chip ${activityFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => {
-                    setActivityFilter('all');
-                    setActivityPage(1);
-                  }}
-                >
-                  Semua
-                </button>
-                <button
-                  type="button"
-                  className={`dx-filter-chip ${activityFilter === 'voucher' ? 'active' : ''}`}
-                  onClick={() => {
-                    setActivityFilter('voucher');
-                    setActivityPage(1);
-                  }}
-                >
-                  Voucher
-                </button>
-                <button
-                  type="button"
-                  className={`dx-filter-chip ${activityFilter === 'aspirasi' ? 'active' : ''}`}
-                  onClick={() => {
-                    setActivityFilter('aspirasi');
-                    setActivityPage(1);
-                  }}
-                >
-                  Aspirasi
-                </button>
-                <button
-                  type="button"
-                  className={`dx-filter-chip ${activityFilter === 'merchant' ? 'active' : ''}`}
-                  onClick={() => {
-                    setActivityFilter('merchant');
-                    setActivityPage(1);
-                  }}
-                >
-                  Warung
-                </button>
-              </div>
-
-              {/* Paginated Activity List */}
+              {/* Clean 3-Item Activity List Without Truncation */}
               <div className="dx-activity-feed">
-                {displayedActivities.map((act) => (
-                  <article key={act.id} className="dx-activity-item">
-                    <div className="dx-activity-icon">
-                      {act.type === 'voucher' ? (
-                        <Megaphone size={13} />
-                      ) : act.type === 'aspirasi' ? (
-                        <MessageSquare size={13} />
-                      ) : (
-                        <Store size={13} />
-                      )}
-                    </div>
-                    <div className="dx-activity-info">
-                      <strong>{act.title}</strong>
-                      <p>{act.desc}</p>
-                    </div>
-                    <span className="dx-activity-time">{act.time}</span>
-                  </article>
-                ))}
-              </div>
+                <article className="dx-activity-item">
+                  <div className="dx-activity-icon">
+                    <Megaphone size={13} />
+                  </div>
+                  <div className="dx-activity-info">
+                    <strong>Program Sembako</strong>
+                    <p>250 voucher berhasil ditebus</p>
+                  </div>
+                  <span className="dx-activity-time">2 jam lalu</span>
+                </article>
 
-              {/* Pagination Controls */}
-              {totalActivityPages > 1 && (
-                <div className="dx-pagination-bar">
-                  <button
-                    type="button"
-                    className="dx-pag-btn"
-                    disabled={activityPage === 1}
-                    onClick={() => setActivityPage((p) => Math.max(1, p - 1))}
-                  >
-                    ← Sebelumnya
-                  </button>
-                  <span className="dx-pag-info">
-                    Hal {activityPage} dari {totalActivityPages}
-                  </span>
-                  <button
-                    type="button"
-                    className="dx-pag-btn"
-                    disabled={activityPage === totalActivityPages}
-                    onClick={() => setActivityPage((p) => Math.min(totalActivityPages, p + 1))}
-                  >
-                    Selanjutnya →
-                  </button>
-                </div>
-              )}
+                <article className="dx-activity-item">
+                  <div className="dx-activity-icon">
+                    <MessageSquare size={13} />
+                  </div>
+                  <div className="dx-activity-info">
+                    <strong>Aspirasi Warga</strong>
+                    <p>Pengaduan baru diterima</p>
+                  </div>
+                  <span className="dx-activity-time">3 jam lalu</span>
+                </article>
+
+                <article className="dx-activity-item">
+                  <div className="dx-activity-icon">
+                    <Store size={13} />
+                  </div>
+                  <div className="dx-activity-info">
+                    <strong>Warung Makmur</strong>
+                    <p>Klaim voucher diproses</p>
+                  </div>
+                  <span className="dx-activity-time">5 jam lalu</span>
+                </article>
+              </div>
             </section>
 
             {/* Card: Aksi Cepat (2x2 Flat Icon Squircle Buttons) */}
-            <section className="dx-panel">
+            <section className="dx-panel dx-quick-panel">
               <div className="dx-panel-head">
                 <div className="dx-panel-title">
                   <div className="dx-panel-icon">
