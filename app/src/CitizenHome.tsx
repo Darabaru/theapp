@@ -221,7 +221,7 @@ export function CitizenHome({session,client,programs,registrations,hasNotice,isK
                     <div className="citizen-posyandu-meta">
                       <span><MapPin size={13} color="#64748b"/> {u.address} (RW {u.rw} / {u.subdistrict})</span>
                       <span className={(u.is_open_now ?? true) ? 'open' : 'closed'}>
-                        <Clock size={13}/> {(u.is_open_now ?? true) ? 'Buka Sesuai Jadwal' : 'Tutup Sementara'} • {Array.isArray(u.open_days) ? u.open_days.join(', ') : 'Selasa'} ({u.open_time || '08:00'} - {u.close_time || '11:30'} WIB)
+                        <Clock size={13}/> {[u.is_open_now ? 'Buka' : 'Tutup', Array.isArray(u.open_days) ? u.open_days.join(', ') : u.open_days, u.open_time && u.close_time ? `${u.open_time} – ${u.close_time} WIB` : 'Jam belum diisi'].filter(Boolean).join(' • ')}
                       </span>
                     </div>
                   </div>

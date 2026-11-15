@@ -1,0 +1,121 @@
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500&display=swap');
+
+/* The reference palette is intentionally limited to the local warga preview. */
+.citizen-shell.citizen-local-preview {
+  --primary-blue: #0057ab;
+  --primary-hover: #00498f;
+  --primary-light: #d1e2f7;
+  --primary-border: #dce2e8;
+  --bg-canvas: #f0f1f3;
+  --bg-surface: #f8f9fa;
+  --text-primary: #0a1229;
+  --text-secondary: #778292;
+  --border-light: #dce2e8;
+  --border-medium: #bdc8d5;
+  background: #f0f1f3 !important;
+  color: #0a1229;
+  font-family: 'SF Pro Display', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+
+.citizen-local-preview .pilot-workspace,
+.citizen-local-preview .pilot-workspace main {
+  background: #f0f1f3 !important;
+}
+
+.citizen-local-preview :is(.citizen-home, .citizen-auth, .pilot-page, .family-page),
+.citizen-local-preview :is(h1, h2, h3, h4, strong, button, input, select, textarea) {
+  font-family: 'SF Pro Display', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+
+.citizen-local-preview :is(.citizen-greeting h1, .page-heading h1, .citizen-status-copy strong) {
+  font-family: 'Bodoni Moda', Georgia, serif !important;
+  font-weight: 400 !important;
+  letter-spacing: -.035em !important;
+}
+
+.citizen-local-preview .citizen-greeting h1 {font-size:clamp(25px, 6vw, 29px) !important;line-height:1.15 !important}
+.citizen-local-preview .page-heading h1 {font-size:clamp(25px, 5vw, 29px) !important;line-height:1.18 !important}
+.citizen-local-preview .citizen-status-copy strong {font-size:17px !important;line-height:1.2 !important}
+.citizen-local-preview :is(.citizen-section-heading h2, .citizen-feature h3, .family-banner-text h3) {font-weight:600 !important;letter-spacing:-.015em !important}
+.citizen-local-preview :is(.citizen-action-item span, .citizen-auth-modes button, .citizen-auth-submit, .primary-button, .secondary-button) {font-weight:600 !important}
+
+.citizen-local-preview .pilot-topbar {
+  background: #f8f9fa !important;
+  border-bottom: 1px solid #dce2e8 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.citizen-local-preview .topbar-brand-link {color:#0a1229 !important}
+.citizen-local-preview .top-auth-btn {background:#0057ab !important;box-shadow:none !important}
+.citizen-local-preview .pilot-bottom {
+  background: #f8f9fa !important;
+  border-color: #dce2e8 !important;
+  box-shadow: 0 -2px 8px #0a122912 !important;
+}
+.citizen-local-preview .pilot-bottom a {color:#778292 !important;font-size:11px !important;font-weight:500 !important}
+.citizen-local-preview .pilot-bottom a.active,
+.citizen-local-preview .pilot-bottom a.citizen-nav-qr {color:#0057ab !important}
+.citizen-local-preview .pilot-bottom a.active::after {background:#0057ab !important}
+
+.citizen-local-preview .citizen-hero {background:#0a1229}
+.citizen-local-preview .citizen-hero-shade {
+  background:linear-gradient(90deg, #0a1229ed 0%, #0a1229b8 50%, #0a122948 100%);
+}
+.citizen-local-preview .citizen-greeting p {color:#f0f1f3 !important}
+.citizen-local-preview .citizen-content {color:#0a1229}
+.citizen-local-preview .citizen-onboarding-banner,
+.citizen-local-preview .citizen-posyandu-notifs {background:#d1e2f7;border-color:#b9d0e9;box-shadow:none}
+.citizen-local-preview .citizen-onboarding-btn.primary {background:#0057ab}
+.citizen-local-preview .citizen-onboarding-btn.secondary {background:#f8f9fa;color:#0057ab;border-color:#b9d0e9}
+
+.citizen-local-preview :is(.citizen-action-item, .citizen-posyandu-card, .citizen-status-card, .surface, .warga-record, .family-card) {
+  background:#f8f9fa !important;
+  border-color:#dce2e8 !important;
+  box-shadow:0 2px 8px #0a12290c !important;
+}
+.citizen-local-preview .citizen-action-item {color:#0057ab}
+.citizen-local-preview :is(.citizen-action-icon-wrap, .citizen-status-icon) {background:#d1e2f7;color:#0057ab}
+.citizen-local-preview :is(.citizen-action-item span, .citizen-section-heading h2, .citizen-status-copy strong) {color:#0a1229 !important}
+.citizen-local-preview :is(.citizen-section-heading > a, .citizen-status-arrow, .citizen-posyandu-name svg) {color:#0057ab}
+.citizen-local-preview .citizen-status-copy small,
+.citizen-local-preview .citizen-posyandu-meta {color:#778292}
+.citizen-local-preview .citizen-status-card {color:#0a1229}
+.citizen-local-preview .citizen-posyandu-item {background:#f0f1f3;border-color:#dce2e8}
+.citizen-local-preview .citizen-posyandu-item.active {background:#e8f3ed;border-color:#add6bb}
+.citizen-local-preview .citizen-posyandu-btn {background:#0057ab}
+
+.citizen-local-preview .citizen-family-banner {
+  background:#d1e2f7;
+  border:1px solid #b9d0e9;
+  color:#0a1229;
+  box-shadow:none;
+}
+.citizen-local-preview .family-banner-text h3 {color:#0a1229 !important}
+.citizen-local-preview .family-banner-cta,
+.citizen-local-preview .family-banner-icon {color:#0057ab}
+.citizen-local-preview .family-banner-icon {background:#f8f9fa;border-color:#b9d0e9}
+.citizen-local-preview .citizen-feature {background:#0a1229;box-shadow:none}
+.citizen-local-preview .citizen-feature span {color:#d1e2f7}
+.citizen-local-preview .citizen-status-badge.pending,
+.citizen-local-preview .citizen-status-badge.assigned {background:#d1e2f7;color:#0057ab}
+
+.citizen-local-preview .citizen-auth-hero {background:#0a1229}
+.citizen-local-preview .citizen-auth-shade {background:linear-gradient(90deg, #0a1229f2 0%, #0a1229b8 58%, #0a12295c 100%)}
+.citizen-local-preview .citizen-auth-sheet {background:#f8f9fa;border-color:#dce2e8;box-shadow:0 6px 20px #0a122914}
+.citizen-local-preview .citizen-auth-modes {background:#e5e9ef}
+.citizen-local-preview .citizen-auth-modes-glider {background:#d1e2f7;box-shadow:none}
+.citizen-local-preview .citizen-auth-modes button {color:#778292}
+.citizen-local-preview .citizen-auth-modes button.selected {color:#0057ab}
+.citizen-local-preview .citizen-auth-sheet-heading h2 {color:#0a1229 !important;font-weight:600 !important}
+.citizen-local-preview .citizen-auth-sheet-heading p {color:#778292 !important}
+.citizen-local-preview .citizen-auth-form label {color:#0a1229 !important}
+.citizen-local-preview .citizen-auth-form input,
+.citizen-local-preview .citizen-auth-form select {background:#f8f9fa !important;border-color:#bdc8d5 !important;color:#0a1229 !important}
+.citizen-local-preview .citizen-auth-submit,
+.citizen-local-preview .primary-button {background:#0057ab !important;box-shadow:none !important;color:white !important}
+.citizen-local-preview .secondary-button {background:#d1e2f7 !important;border-color:#b9d0e9 !important;color:#0057ab !important}
+.citizen-local-preview :is(a, button, input, select, textarea):focus-visible {outline:2px solid #0057ab !important;outline-offset:3px}
+
+@media (prefers-reduced-motion:reduce) {
+  .citizen-local-preview * {animation:none !important;transition:none !important}
+}

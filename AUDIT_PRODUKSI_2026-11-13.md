@@ -39,3 +39,39 @@ Audit ini belum menguji eksploitasi terhadap data produksi, tidak memeriksa selu
 ## Langkah berikutnya
 
 Prioritaskan penutupan akses fungsi timbang dan pemeriksaan owner pada save_household_member, lalu uji dua akun sintetis dalam transaksi rollback. Setelah itu hapus ID anak serta nilai pengukuran contoh dari jalur timbang dan validasi klasifikasi pertumbuhan.
+
+## Perbaikan 14 November 2026
+
+- Akses anonim dicabut dari fungsi timbang dan simpan anggota. Timbang memerlukan hak pada Posyandu dan kecocokan anggota. Simpan anggota memerlukan kepala keluarga pemilik rumah.
+- Rujukan memakai anggota terpilih dan server memeriksa cakupan Posyandu.
+- Pengukuran baru berstatus PENDING_REVIEW dengan skor kosong. UI warga menyajikan hasil pengukuran dan kebutuhan konfirmasi petugas kesehatan. Catatan historis tetap memerlukan pemeriksaan untuk menentukan mana yang dibuat oleh rumus pendekatan.
+- Form timbang memilih anggota terdaftar. Isian pengukuran dan catatan dimulai kosong. ID anak tetap, angka lingkar kepala tetap, dan statistik dashboard palsu dihapus.
+- Rekap cetak menampilkan berkas pada daftar yang dimuat. Realisasi biaya, kehadiran dan nama penandatangan contoh dihapus. Jumlah pada rekap belum merupakan agregasi lengkap seluruh histori bila daftar sumber dibatasi.
+- Data profil identitas dipindahkan dari metadata Auth ke private.identity_profiles, terenkripsi AES-256 melalui pgcrypto. Pemilik memakai fungsi baca/simpan sendiri. Pemeriksa menggunakan daftar private.identity_readers, AAL2 dan alasan yang dicatat di log. Daftar pemeriksa khusus masih kosong sampai penunjukan petugas resmi.
+- Kredensial enkripsi disimpan di tabel private yang tidak dapat dibaca anon/authenticated. Ini melindungi batas aplikasi dan sesi, bukan akses administrator database.
+- Metadata identitas lama dipindahkan saat migrasi. Browser lama yang mencoba menulis kembali identitas melalui Auth ditolak. Sesi yang sudah terbit sebelum migrasi dapat memuat salinan metadata lama sampai sesi diperbarui.
+- Sinkronisasi profil sekarang memeriksa error RPC. Pengguna mendapat kegagalan jika tahap sinkronisasi belum selesai.
+
+### Bukti uji
+
+Transaksi sintetis setelah penerapan membuktikan penyimpanan anggota oleh pemilik, penolakan akun lain, timbang oleh kader unit, penolakan akun lain, pencabutan execute anon dan status PENDING_REVIEW. Seluruh data transaksi dibatalkan dengan rollback. Uji keluarga setuju/tolak dari dua arah tetap lulus.
+
+Uji API akun sintetis membuktikan simpan/baca ulang identitas, metadata sesi bebas kolom NIK baru, dan penolakan penulisan NIK lewat Auth. Akun sintetis dihapus sesudah uji. Uji browser akun baru membuktikan sepuluh isian kosong, master dropdown tersedia, dan keluarga kosong.
+
+### Pekerjaan yang masih terbuka
+
+Duplikasi versi migrasi lokal dan perbedaan histori produksi masih perlu rekonsiliasi baseline. Sebagian fungsi produksi dibuat di luar histori migrasi. Jangan menjalankan db push atau reset dari direktori migrasi lama sebelum baseline diuji pada database terisolasi. Build frontend tidak membuktikan replay migrasi bersih.
+
+Penyimpanan NIK pada tabel keluarga yang sudah ada memerlukan proyek migrasi tersendiri jika seluruh salinan identitas juga harus memakai enkripsi tingkat kolom. Perubahan ini melindungi profil identitas Auth; tidak menyatakan seluruh database identitas sudah terenkripsi tingkat kolom.
+
+### Pemulihan
+
+Simpan deployment ID sebelumnya dan verifikasi halaman login, profil dan keluarga pada deployment pengganti sebelum memindahkan domain. Untuk masalah frontend, pilih deployment Cloudflare terakhir yang memakai get_my_identity/save_my_identity; UI lama yang menulis identitas ke Auth akan ditolak.
+
+Untuk database, gunakan forward fix yang mempertahankan pencabutan grant, pembatasan owner/unit dan ciphertext. Pemulihan data memerlukan backup teruji termasuk private.identity_key. Restore backup belum diuji pada audit ini. Jangan menurunkan perubahan backend secara terpisah dari UI atau mengaktifkan kembali fungsi timbang lama tanpa pembatasan.
+
+## Pemeriksaan lanjutan 14 November 2026
+
+Migrasi 20261114000300 dan 20261114000301 sudah diterapkan. NIK anggota, NIK kepala keluarga dan nomor KK disimpan dengan AES-256. Kolom operasional hanya berisi nilai tersamar. Pencarian NIK memakai HMAC. Pengujian sesudah penerapan menemukan nol ketidaksesuaian antara nilai tersamar, ciphertext, dan indeks. Uji akun sintetis membuktikan pemilik bisa membaca nomor asli dan hasil pemindaian kader menampilkan empat digit terakhir.
+
+Semua 39 versi dan isi SQL lokal cocok dengan ledger produksi setelah normalisasi akhir baris. Snapshot `supabase/baseline` diuji di PostgreSQL 17 kosong dengan fungsi identitas Supabase simulasi. Tiga uji SQL lulus untuk persetujuan keluarga, perlindungan akses kader, dan enkripsi. Pekerjaan retensi aktif di produksi. Pemulihan backup berisi data warga dan kunci asli belum diuji. Pada master Posyandu masih terdapat default lokasi, jadwal, sasaran dan rating serta pengecualian berbasis email di fungsi lama. Hasil ini tidak menyatakan aplikasi bebas nilai hardcoded.

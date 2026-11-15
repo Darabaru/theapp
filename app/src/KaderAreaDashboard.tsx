@@ -5,7 +5,7 @@ type Row={level:string;area:string;unit_count:number;active_members:number;uniqu
 export function KaderAreaDashboard({load}:{load:<T>(name:string,params?:Record<string,unknown>)=>Promise<T>}){
   const [rows,setRows]=useState<Row[]>([]);
   const [level,setLevel]=useState('Kelurahan');
-  const [status,setStatus]=useState('Memuat rekap…');
+  const [status,setStatus]=useState('');
   const [revision,setRevision]=useState(0);
   useEffect(()=>{
     let mounted=true;
@@ -26,4 +26,3 @@ export function KaderAreaDashboard({load}:{load:<T>(name:string,params?:Record<s
     <KaderFieldEditor rpc={load} onSaved={()=>setRevision(v=>v+1)}/>
   </section>;
 }
-

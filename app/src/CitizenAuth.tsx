@@ -21,7 +21,7 @@ export function CitizenAuth({portal = 'warga', session, client, signupsEnabled, 
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(searchParams.get('sukses') === 'kata_sandi_diperbarui' ? 'Kata sandi berhasil diperbarui. Silakan masuk kembali dengan kata sandi baru Anda.' : '');
   const [otp, setOtp] = useState('');
   const [otpEmail, setOtpEmail] = useState('');
   const [resendSeconds, setResendSeconds] = useState(0);

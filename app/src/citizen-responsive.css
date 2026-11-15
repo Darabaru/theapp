@@ -4,8 +4,29 @@
 .citizen-shell .pilot-workspace {width:100%;max-width:1140px;min-height:100dvh;background:white;display:flex;flex-direction:column;box-shadow:none}
 .citizen-shell .pilot-workspace main {flex:1;min-width:0;padding-bottom:90px}
 .citizen-shell .pilot-page,.citizen-shell .family-page,.citizen-shell .citizen-home {box-sizing:border-box;width:100%;max-width:1000px;margin:0 auto;padding:20px 16px 24px}
-.citizen-shell .pilot-topbar,.citizen-shell:has(.citizen-home) .pilot-topbar {display:flex!important;height:60px;min-height:60px;padding:0 20px;background:#0752c9;position:sticky;top:0;z-index:75}
-.citizen-shell .pilot-bottom {width:min(100%,1140px);border-radius:0;height:calc(70px + env(safe-area-inset-bottom));box-sizing:border-box;box-shadow:0 -4px 15px #1738530d}
+.citizen-shell .pilot-topbar,.citizen-shell:has(.citizen-home) .pilot-topbar {display:flex!important;height:62px;min-height:62px;padding:0 clamp(16px, 3.5vw, 24px);background:rgba(255,255,255,0.92)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(226,232,240,0.85);box-shadow:0 1px 3px rgba(15,23,42,0.04);position:sticky;top:0;z-index:80}
+.citizen-shell .pilot-bottom {
+  display: flex !important;
+  position: fixed !important;
+  bottom: 0 !important;
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin: 0 auto !important;
+  transform: none !important;
+  -webkit-transform: none !important;
+  width: 100% !important;
+  max-width: 1140px !important;
+  height: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  box-sizing: border-box !important;
+  background: #ffffff !important;
+  border: 1px solid #dce6fa !important;
+  border-bottom: 0 !important;
+  box-shadow: 0 -4px 15px rgba(23, 56, 83, 0.08) !important;
+  z-index: 9999 !important;
+}
 .citizen-shell .pilot-bottom a.citizen-nav-qr {margin-top:0;flex:1;width:auto;height:50px;min-height:50px!important;border:0;border-radius:12px;box-shadow:none;background:transparent!important;color:#0753c9!important}
 .citizen-shell .pilot-bottom a.citizen-nav-qr span {display:block}
 .citizen-shell h1 {font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-.04em}
@@ -80,9 +101,16 @@
 .warga-records > h2 {margin:22px 0 10px;font-size:1.02rem}
 .warga-record {border:1px solid #d7e1ed;border-radius:14px;padding:18px;margin-bottom:12px;background:white}
 .warga-record-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.warga-record-identity {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .warga-record-head h3 {margin:0;font-size:1.12rem}
+.warga-role-pill {font-size:0.72rem;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:999px}
 .warga-record > p {color:#4a607a;font-size:.86rem;margin:6px 0;line-height:1.5}
 .warga-record-location {display:flex;align-items:center;gap:6px;text-transform:capitalize}
+.record-qr-trigger-compact {display:inline-flex;align-items:center;gap:6px;padding:6px 14px;min-height:36px;font-size:0.82rem;font-weight:700;border-radius:8px;border:none;background:#0857c8;color:#fff;cursor:pointer;transition:background 0.15s ease}
+.record-qr-trigger-compact:hover {background:#06449e}
+.warga-claim-empty-compact {margin:1.25rem 0 0.5rem;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;color:#64748b;font-size:0.85rem}
+.warga-claim-empty-compact p {margin:0}
+.warga-claim-empty-compact a {color:#0857c8;font-weight:700;margin-left:4px;text-decoration:underline}
 .record-qr-trigger,.record-qr-body button {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:9px;font:inherit;font-weight:650;cursor:pointer}
 .record-qr-trigger {margin-top:12px;border:0;color:#fff;background:#0857c8}
 .record-qr-body {display:flex;align-items:center;flex-direction:column;text-align:center;gap:10px;overflow:auto;padding:20px}

@@ -10,8 +10,8 @@ export interface MarkerItem {
 }
 
 export interface GoogleMapViewProps {
-  lat?: number;
-  lng?: number;
+  lat: number;
+  lng: number;
   zoom?: number;
   title?: string;
   subtitle?: string;
@@ -28,11 +28,11 @@ export interface GoogleMapViewProps {
 }
 
 export function GoogleMapView({
-  lat = -6.185265,
-  lng = 106.678120,
+  lat,
+  lng,
   zoom = 16,
-  title = 'Posyandu Kasih Ibu RW 07',
-  subtitle = 'Balai Warga RW 07 Cipondoh Indah',
+  title = 'Lokasi Posyandu',
+  subtitle = '',
   height = '100%',
   className = '',
   interactive = true,

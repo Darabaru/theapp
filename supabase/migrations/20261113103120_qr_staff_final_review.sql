@@ -16,4 +16,3 @@ begin
     where id=case_id and status='verified';
   return case_id;
 end $$;
-

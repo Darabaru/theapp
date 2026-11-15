@@ -8,18 +8,18 @@ export interface RoleModeSwitcherProps {
   isKader: boolean;
   isAdmin?: boolean;
   compact?: boolean;
+  iconOnly?: boolean;
 }
 
 export function buildCrossPortalUrl(
   targetMode: 'warga' | 'kader' | 'staff',
-  session: Session | null
+  _session: Session | null
 ): string {
   if (typeof window === 'undefined') return '/';
   const host = window.location.hostname.toLowerCase();
   const isDarabaruOnline = host.endsWith('darabaru.online');
 
-  const targetPath =
-    targetMode === 'warga' ? '/warga' : targetMode === 'staff' ? '/admin' : '/';
+  const targetPath = '/masuk?ganti=1';
 
   if (!isDarabaruOnline) {
     try {
@@ -35,23 +35,17 @@ export function buildCrossPortalUrl(
       ? 'https://kader.darabaru.online'
       : 'https://staff.darabaru.online';
 
-  let hash = '';
-  if (session?.access_token && session?.refresh_token) {
-    hash = `#sb_access_token=${encodeURIComponent(
-      session.access_token
-    )}&sb_refresh_token=${encodeURIComponent(session.refresh_token)}`;
-  }
-
-  return `${targetHost}${targetPath}${hash}`;
+  return `${targetHost}${targetPath}`;
 }
 
 export function RoleModeSwitcher({
   session,
   currentPortal,
   isKader,
-  compact = false
+  compact = false,
+  iconOnly = false
 }: RoleModeSwitcherProps) {
-  if (!session || !isKader || !compact) return null;
+  if (!session || !isKader || (!compact && !iconOnly)) return null;
 
   const activeMode =
     currentPortal === 'kader'
@@ -65,6 +59,28 @@ export function RoleModeSwitcher({
     const url = buildCrossPortalUrl(target, session);
     window.location.href = url;
   };
+
+  if (iconOnly) {
+    const isCurrentlyKader = activeMode === 'kader';
+    const targetMode = isCurrentlyKader ? 'warga' : 'kader';
+    const title = isCurrentlyKader ? 'Beralih ke Portal Warga' : 'Beralih ke Portal Kader';
+
+    return (
+      <button
+        type="button"
+        className="topbar-icon-btn topbar-role-switch-btn"
+        title={title}
+        aria-label={title}
+        onClick={() => handleSwitch(targetMode)}
+      >
+        {isCurrentlyKader ? (
+          <Home size={19} strokeWidth={2.2} />
+        ) : (
+          <Stethoscope size={19} strokeWidth={2.2} />
+        )}
+      </button>
+    );
+  }
 
   if (compact) {
     return (

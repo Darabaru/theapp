@@ -11,7 +11,7 @@ begin
  values('QA','Alamat QA','01','01','QA','QA','08000000000',owner_id,unit_id) returning id into home_id;
  set local role authenticated;
  perform set_config('request.jwt.claim.sub',owner_id::text,true);
- result:=public.save_household_member(p_household_id=>home_id,p_nik=>'0000000000000001',p_full_name=>'QA anak',p_birth_date=>(current_date-interval '2 years')::date);
+ result:=public.save_household_member(p_household_id=>home_id,p_nik=>'0000000000000001',p_full_name=>'QA anak',p_relationship=>'anak',p_gender=>'L',p_birth_date=>(current_date-interval '2 years')::date);
  mem_id:=(result->>'member_id')::uuid;
  result:=public.rpc_posyandu_fast_record_balita(unit_id,null,mem_id,'QA anak',(current_date-interval '2 years')::date,'L','QA','01','01',10,80,'BERDIRI');
  if result->>'growth_status'<>'PENDING_REVIEW' or result->>'haz_score' is not null then raise exception 'Unvalidated classification'; end if;

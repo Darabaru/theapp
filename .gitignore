@@ -16,3 +16,4 @@ supabase/.branches/
 # Local operating system files
 .DS_Store
 Thumbs.db
+/output/family_encryption_audit/

@@ -62,7 +62,7 @@ function ScanCamera() {
 
 export function CitizenQr({children}:{children:ReactNode}){
   const [scan,setScan]=useState(true);
-  return <section className="warga-records citizen-qr-page"><h1 tabIndex={-1}>QR warga</h1>
+  return <section className="warga-records citizen-qr-page">
     <div className="form-library-tabs qr-mode-switch" role="group" aria-label="Mode QR"><button aria-pressed={scan} onClick={()=>setScan(true)}><ScanLine size={17}/>Pindai</button>
     <button aria-pressed={!scan} onClick={()=>setScan(false)}><QrCode size={17}/>QR saya</button></div>
     <div className="qr-workarea">{scan?<ScanCamera/>:children}</div>

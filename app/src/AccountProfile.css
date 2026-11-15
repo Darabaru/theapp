@@ -1,157 +1,239 @@
-/* Apple HIG & Clean WhatsApp-grade Profile Settings */
+/* ==========================================================================
+   DaraBaru Clean Single-Surface Account Hub & Sub-Views
+   - No Container-in-Container Slop
+   - Minimalist, Breathable, Mobile-First
+   ========================================================================== */
 
-.profile-settings-card {
+.account-hub {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* User Profile Header Card in Menu */
+.account-user-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 24px;
-  padding: 2rem 1.75rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+  border-radius: 18px;
+  margin-bottom: 14px;
 }
 
-/* Avatar Section */
-.profile-avatar-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 2rem;
-  text-align: center;
+.account-avatar-wrap {
+  flex-shrink: 0;
 }
 
-.profile-avatar-wrapper {
-  position: relative;
-  width: 104px;
-  height: 104px;
-  cursor: pointer;
-  border-radius: 50%;
-  transition: transform 0.15s ease;
-}
-
-.profile-avatar-wrapper:hover {
-  transform: scale(1.02);
-}
-
-.profile-avatar-img {
-  width: 104px;
-  height: 104px;
+.account-avatar-img {
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #2563eb;
-  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.18);
-  display: block;
+  border: 2px solid #0284c7;
 }
 
-.profile-avatar-placeholder {
-  width: 104px;
-  height: 104px;
+.account-avatar-placeholder {
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.2rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  border: 3px solid #bfdbfe;
-  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.15);
-  letter-spacing: -0.02em;
+  border: 2px solid #bae6fd;
 }
 
-.profile-avatar-camera-btn {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 34px;
-  height: 34px;
-  background: #25d366; /* WhatsApp Green */
-  color: #ffffff;
-  border: 3px solid #ffffff;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease;
+.account-user-info {
+  flex: 1;
+  min-width: 0;
 }
 
-.profile-avatar-camera-btn:hover {
-  transform: scale(1.1);
-  background: #128c7e;
+.account-user-info h2 {
+  margin: 0 0 2px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.profile-avatar-hint {
-  margin-top: 0.85rem;
+.account-user-sub {
+  margin: 0;
   font-size: 0.82rem;
   color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.profile-avatar-actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.profile-avatar-pill-btn {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  font-size: 0.75rem;
+.account-user-phone {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
   font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 20px;
-  cursor: pointer;
-  display: inline-flex;
+  color: #0284c7;
+}
+
+/* Menu Item Navigation List */
+.account-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-nav-item {
+  display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 14px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  box-sizing: border-box;
   transition: all 0.15s ease;
 }
 
-.profile-avatar-pill-btn:hover {
+.account-nav-item:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.account-nav-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.account-nav-icon.blue {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.account-nav-icon.green {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.account-nav-icon.amber {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.account-nav-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-nav-text strong {
+  font-size: 0.95rem;
+  color: #0f172a;
+  font-weight: 650;
+}
+
+.account-nav-text span {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.account-nav-arrow {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+/* Subview Card (Single Surface) */
+.account-subview {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.25rem 1.25rem 1.5rem;
+  animation: fadeInSubView 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fadeInSubView {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.account-subview-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.account-subview-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.account-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.account-back-btn:hover {
   background: #e2e8f0;
   color: #0f172a;
 }
 
-.profile-avatar-pill-btn.danger {
-  color: #dc2626;
-  border-color: #fecaca;
-  background: #fef2f2;
-}
-
-.profile-avatar-pill-btn.danger:hover {
-  background: #fee2e2;
-}
-
-/* Form Layout */
-.profile-form-body {
+/* Form Styling */
+.account-form {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 14px;
 }
 
-.profile-field {
+.account-field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 4px;
 }
 
-.profile-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.88rem;
+.account-field label {
+  font-size: 0.84rem;
   font-weight: 600;
   color: #1e293b;
 }
 
-/* Inputs - NO OVERLAPPING ICONS */
-.profile-input {
+.account-input {
   width: 100% !important;
   box-sizing: border-box !important;
-  padding: 0.8rem 1rem !important;
+  padding: 9px 12px !important;
   border: 1px solid #cbd5e1 !important;
-  border-radius: 12px !important;
-  font-size: 0.95rem !important;
+  border-radius: 10px !important;
+  font-size: 0.92rem !important;
   color: #0f172a !important;
   background: #ffffff !important;
   outline: none !important;
@@ -159,390 +241,329 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
 }
 
-.profile-input:focus {
-  border-color: #2563eb !important;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
+.account-input:focus {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
 }
 
-.profile-input:disabled {
-  background: #f8fafc !important;
-  color: #64748b !important;
-  cursor: not-allowed;
-}
-
-.profile-help-text {
-  font-size: 0.78rem;
-  color: #64748b;
-  margin: 2px 0 0;
-  line-height: 1.4;
-}
-
-/* Phone & WhatsApp Chat Row */
-.profile-phone-row {
+.account-phone-row {
   display: flex;
-  gap: 0.65rem;
+  gap: 8px;
   align-items: center;
 }
 
-.profile-phone-row .profile-input {
+.account-phone-row .account-input {
   flex: 1;
 }
 
-.profile-wa-chat-btn {
+.account-wa-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: #25d366; /* WhatsApp Green */
+  gap: 5px;
+  background: #25d366;
   color: #ffffff;
   border: none;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  padding: 0.8rem 1.15rem;
-  border-radius: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(37, 211, 102, 0.25);
-  transition: all 0.15s ease;
   flex-shrink: 0;
+  transition: background 0.15s ease;
 }
 
-.profile-wa-chat-btn:hover {
+.account-wa-btn:hover {
   background: #1eb857;
-  transform: translateY(-1px);
   color: #ffffff;
 }
 
-/* Preset Chips */
-.profile-chips-wrap {
+.account-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Avatar Edit in Profile Subview */
+.account-avatar-edit-box {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.35rem;
-}
-
-.profile-chip-btn {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #475569;
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 14px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.profile-chip-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-}
-
-.profile-chip-btn.active {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1d4ed8;
-  font-weight: 600;
-}
-
-/* Posyandu Info Banner */
-.profile-posyandu-dock {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 1rem 1.25rem;
-  margin-top: 0.25rem;
-}
-
-.profile-posyandu-dock-top {
-  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.35rem;
-}
-
-.profile-posyandu-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #2563eb;
-  background: #eff6ff;
-  padding: 2px 8px;
-  border-radius: 10px;
-}
-
-.profile-posyandu-dock strong {
-  display: block;
-  font-size: 1rem;
-  color: #0f172a;
-  margin-bottom: 2px;
-}
-
-.profile-posyandu-dock p {
-  font-size: 0.82rem;
-  color: #64748b;
-  margin: 0;
-}
-
-/* Save Submit Button */
-.profile-submit-btn {
-  background: #2563eb !important;
-  color: #ffffff !important;
-  border: none;
-  font-size: 0.92rem;
-  font-weight: 600;
-  padding: 0.85rem 1.5rem;
-  border-radius: 12px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  margin-top: 0.75rem;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
-  transition: all 0.15s ease;
-}
-
-.profile-submit-btn:hover:not(:disabled) {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-}
-
-.profile-submit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.profile-toast-alert {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-  border-radius: 14px;
-  padding: 0.85rem 1rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.88rem;
-  font-weight: 500;
-  margin-bottom: 1.25rem;
-}
-
-@media (max-width: 540px) {
-  .profile-phone-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .profile-wa-chat-btn {
-    justify-content: center;
-  }
-  .profile-grid-two {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ==========================================================================
-   FORM PROFIL IDENTITAS LENGKAP KTP & DUKCAPIL
-   ========================================================================== */
-.ktp-section-divider {
-  margin: 1.75rem 0 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1.5px dashed #e2e8f0;
-}
-
-.ktp-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   margin-bottom: 0.5rem;
 }
 
-.ktp-section-header h3 {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #0f172a;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.account-avatar-large-wrap {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  cursor: pointer;
 }
 
-.badge-ktp {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1d4ed8;
-  font-size: 0.72rem;
+.account-avatar-large-img {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid #0284c7;
+}
+
+.account-avatar-large-placeholder {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
   font-weight: 700;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
+  border: 2.5px solid #bae6fd;
 }
 
-.ktp-security-note {
-  font-size: 0.8rem;
-  color: #64748b;
-  margin: 0 0 1.25rem;
-  line-height: 1.45;
-}
-
-.profile-grid-two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
-}
-
-.kader-verification-banner {
-  background: #f8fafc;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 16px;
-  padding: 1rem 1.2rem;
-  margin: 1.5rem 0 1.25rem;
-}
-
-.kader-verification-banner.status-verified {
-  background: #f0fdf4;
-  border-color: #86efac;
-}
-
-.kader-verification-banner.status-pending {
-  background: #fffbeb;
-  border-color: #fde68a;
-}
-
-.kader-banner-title {
+.account-camera-badge {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 26px;
+  height: 26px;
+  background: #0284c7;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.35rem;
+  justify-content: center;
 }
 
-.kader-banner-title strong {
-  font-size: 0.92rem;
-  font-weight: 800;
-  color: #0f172a;
-}
-
-.kader-verification-banner p {
-  font-size: 0.82rem;
-  color: #64748b;
-  margin: 0;
-  line-height: 1.4;
-}
-
-/* ==========================================================================
-   UPLOAD BERKAS FOTO KTP (KONDISIONAL < 80% & NEXT)
-   ========================================================================== */
-.ktp-upload-card {
-  background: #fffbeb;
-  border: 1.5px dashed #f59e0b;
-  border-radius: 18px;
-  padding: 1.25rem;
-  margin: 1.25rem 0;
-  animation: fadeIn 0.3s ease-in-out;
-}
-
-.ktp-upload-head {
+.account-avatar-btn-row {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #92400e;
-  font-weight: 800;
-  font-size: 0.95rem;
-  margin-bottom: 0.35rem;
+  gap: 6px;
 }
 
-.ktp-upload-card p {
-  font-size: 0.83rem;
-  color: #78350f;
-  margin: 0 0 1rem;
-  line-height: 1.45;
-}
-
-.ktp-upload-btn-row {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.ktp-upload-action-btn {
+.account-mini-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  background: #ffffff;
-  border: 1.5px solid #d97706;
-  color: #92400e;
-  padding: 0.65rem 1rem;
-  border-radius: 12px;
-  font-size: 0.84rem;
-  font-weight: 700;
+  gap: 4px;
+  padding: 5px 10px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  border-radius: 16px;
+  font-size: 0.74rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.15s ease;
 }
 
-.ktp-upload-action-btn:hover {
-  background: #fef3c7;
-  transform: translateY(-1px);
+.account-mini-btn:hover {
+  background: #e2e8f0;
 }
 
-.ktp-preview-box {
-  margin-top: 1rem;
-  border-radius: 12px;
+.account-mini-btn.danger {
+  color: #dc2626;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+/* Upload Berkas (Simple, No Wordy Explanations) */
+.account-upload-box {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.account-upload-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.account-upload-btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.account-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.account-action-pill:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.account-preview-wrap {
+  margin-top: 4px;
+  border-radius: 10px;
   overflow: hidden;
   border: 1px solid #e2e8f0;
-  max-width: 260px;
+  max-width: 200px;
   position: relative;
 }
 
-.ktp-preview-img {
+.account-preview-img {
   width: 100%;
   height: auto;
   display: block;
 }
 
-.ktp-preview-badge {
+.account-preview-tag {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
+  bottom: 6px;
+  left: 6px;
   background: rgba(15, 23, 42, 0.75);
   color: #ffffff;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
 }
 
-/* ==========================================================================
-   CHECKBOX PERSETUJUAN PENYERAHAN DATA DIRI (UU PDP)
-   ========================================================================== */
-.consent-checkbox-card {
-  background: #f8fafc;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 16px;
-  padding: 1.15rem 1.25rem;
-  margin: 1.5rem 0 1.25rem;
+/* Consent Checkbox - Tight spacing */
+.account-consent-row {
+  margin-top: 4px;
 }
 
-.consent-label {
+.account-consent-label {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
+  gap: 8px;
   cursor: pointer;
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.4;
 }
 
-.consent-checkbox {
-  width: 19px;
-  height: 19px;
+.account-checkbox {
   margin-top: 2px;
-  accent-color: #0052cc;
+  width: 16px;
+  height: 16px;
   cursor: pointer;
   flex-shrink: 0;
 }
 
-.consent-text {
+/* Submit & Action Buttons */
+.account-submit-btn {
+  margin-top: 8px;
+  background: #0284c7;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  width: 100%;
+}
+
+.account-submit-btn:hover:not(:disabled) {
+  background: #0369a1;
+}
+
+.account-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Security Slide & OTP Styling */
+.account-step-info {
+  margin: 0 0 6px;
   font-size: 0.84rem;
+  color: #475569;
   line-height: 1.45;
-  color: #334155;
 }
 
-.consent-text strong {
-  color: #0f172a;
+.account-otp-slide-in {
+  animation: slideInOtp 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes slideInOtp {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
 
+.account-otp-input {
+  text-align: center;
+  letter-spacing: 0.35em;
+  font-size: 1.25rem !important;
+  font-weight: 700;
+}
+
+.account-resend-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.account-text-btn {
+  background: none;
+  border: none;
+  color: #0284c7;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.account-text-btn:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* Alerts */
+.account-toast-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.account-error-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 480px) {
+  .account-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .account-phone-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

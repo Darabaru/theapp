@@ -1,4 +1,8 @@
 .staff-desktop.pilot-shell {display:grid;grid-template-columns:clamp(164px,17vw,244px) minmax(0,1fr)}
+.staff-desktop.staff-auth.pilot-shell {grid-template-columns:minmax(0,1fr)}
+.staff-desktop.staff-auth .pilot-workspace {width:100%;min-width:0}
+.staff-desktop.staff-auth .pilot-page {max-width:640px;padding:clamp(28px,5vw,64px) 24px 64px}
+.staff-desktop.staff-auth .live-narrow {width:100%;max-width:none!important}
 .staff-desktop .pilot-sidebar {display:flex;overflow-y:auto}
 .staff-desktop .pilot-bottom,.staff-desktop .pilot-topbar .top-logo {display:none!important}
 .staff-desktop .pilot-topbar .top-title {flex-direction:row;align-items:center}
@@ -22,6 +26,10 @@
 .staff-queue details[open] > summary svg:last-child {transform:rotate(180deg)}
 .staff-queue details > .surface {margin:0;padding:20px;box-shadow:none;border:0;border-radius:0}
 .staff-desktop .live-actions {display:flex;flex-wrap:wrap;gap:8px}
+.staff-device-gate {min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:32px max(24px,8vw);background:#f4f7fa;color:#0f172a;font-family:'Plus Jakarta Sans',sans-serif}
+.staff-device-gate img {width:52px;height:40px;object-fit:contain;filter:brightness(0) saturate(100%) invert(20%) sepia(85%) saturate(1782%) hue-rotate(211deg)}
+.staff-device-gate h1 {max-width:24rem;margin:4px 0 0;font-size:clamp(1.7rem,6vw,2.2rem);line-height:1.16}
+.staff-device-gate p {max-width:27rem;margin:0;color:#475569;font-size:1rem;line-height:1.55}
 @media(max-width:980px){
   .staff-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
   .staff-queue summary {grid-template-columns:1fr auto}

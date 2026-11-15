@@ -10,29 +10,29 @@
   --primary-hover: #0043a8;
   --primary-light: #eff6ff;
   --primary-border: #bfdbfe;
-  
+
   --brand-gradient: linear-gradient(135deg, #072a72 0%, #0052cc 55%, #1e88e5 100%);
   --brand-gradient-soft: linear-gradient(180deg, #f0f7ff 0%, #ffffff 100%);
-  
+
   --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
   --bg-surface-subtle: #f8fafc;
-  
+
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
   --text-caption: #94a3b8;
-  
+
   --border-light: #e2e8f0;
   --border-medium: #cbd5e1;
   --border-focus: #0052cc;
-  
+
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-pill: 9999px;
-  
+
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
   --shadow-elevated: 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
@@ -43,9 +43,10 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
   min-height: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  touch-action: pan-y;
 }
 
 body {
@@ -56,10 +57,22 @@ body {
   -moz-osx-font-smoothing: grayscale !important;
   letter-spacing: -0.012em;
   line-height: 1.5;
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch; /* Momentum inertial scrolling for iPadOS & iOS */
   min-height: 100%;
+  margin: 0 !important;
+  overflow-x: hidden;
+  overflow-x: clip;
+  touch-action: pan-y;
+}
+
+#root,
+.pilot-shell,
+.live-shell,
+.citizen-shell,
+.kader-pwa-shell,
+.pilot-workspace,
+main#content {
+  overflow: visible !important;
+  touch-action: pan-y;
 }
 
 /* Prevent double-tap to zoom on interactive elements */
@@ -156,20 +169,177 @@ p {
   margin-bottom: 0.35rem !important;
 }
 
-/* Apple-style Topbar */
+/* Clean Topbar Header - No blue background, auto-hide scroll parallax */
 .pilot-topbar {
-  background: var(--brand-gradient) !important;
-  color: #ffffff !important;
-  height: 70px !important;
-  padding: 0 clamp(16px, 4vw, 36px) !important;
-  border-bottom: none !important;
-  box-shadow: 0 4px 20px rgba(7, 42, 114, 0.18) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #0f172a !important;
+  height: 62px !important;
+  min-height: 62px !important;
+  padding: 0 clamp(16px, 3.5vw, 28px) !important;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   position: sticky !important;
   top: 0 !important;
-  z-index: 50 !important;
+  z-index: 80 !important;
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease !important;
+  will-change: transform, opacity;
+}
+
+.pilot-topbar.topbar-hidden {
+  transform: translateY(-100%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Center Brand Typography - Exactly centered on screen, independent of buttons */
+.topbar-center-brand {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: auto !important;
+  z-index: 10 !important;
+}
+
+.topbar-brand-link {
+  font-family: 'Gotham Regular', 'Gotham', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-size: 1.25rem !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.025em !important;
+  color: #072a70 !important;
+  text-decoration: none !important;
+  line-height: 1 !important;
+  user-select: none !important;
+  transition: opacity 0.15s ease !important;
+}
+
+.topbar-brand-link:hover {
+  opacity: 0.82 !important;
+}
+
+/* Header Avatar Circle */
+.topbar-avatar-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  border: 1.5px solid #cbd5e1 !important;
+  background: #f1f5f9 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+  flex-shrink: 0 !important;
+}
+
+.topbar-avatar-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15) !important;
+  border-color: #94a3b8 !important;
+}
+
+.topbar-avatar-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block !important;
+}
+
+.topbar-avatar-placeholder {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: linear-gradient(135deg, #0284c7, #0369a1) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-size: 0.95rem !important;
+}
+
+/* Header Action Buttons on Right: Bell & Role Switch */
+.topbar-icon-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  cursor: pointer !important;
+  position: relative !important;
+  transition: all 0.18s ease !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+.topbar-icon-btn:hover {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  transform: translateY(-1px);
+}
+
+.topbar-role-switch-btn {
+  background: #f8fafc !important;
+  color: #0284c7 !important;
+}
+
+.topbar-role-switch-btn:hover {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+  border-color: #bae6fd !important;
+}
+
+.topbar-badge {
+  position: absolute !important;
+  top: -2px !important;
+  right: -2px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 4px !important;
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 18px !important;
+  text-align: center !important;
+  border-radius: 999px !important;
+  border: 2px solid #ffffff !important;
+  box-sizing: content-box !important;
+}
+
+.top-auth-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  transition: all 0.15s ease !important;
+}
+
+.top-auth-btn:hover {
+  background: #0369a1 !important;
 }
 
 .top-logo img {
@@ -604,11 +774,14 @@ a.secondary-button {
 .kader-pwa-shell .pilot-topbar {
   position: sticky !important;
   top: 0 !important;
-  z-index: 40 !important;
-  height: 60px !important;
+  z-index: 80 !important;
+  height: 62px !important;
   padding: 0 clamp(16px, 3.5vw, 24px) !important;
-  background: #0052cc !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -676,8 +849,11 @@ a.secondary-button {
     padding: 24px 24px 130px !important;
   }
   .kader-pwa-shell .pilot-bottom {
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    transform: none !important;
     max-width: 760px !important;
     border-left: 1px solid #e2e8f0 !important;
     border-right: 1px solid #e2e8f0 !important;
@@ -701,8 +877,11 @@ a.secondary-button {
     padding: 28px 32px 130px !important;
   }
   .kader-pwa-shell .pilot-bottom {
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    transform: none !important;
     max-width: 980px !important;
     border-left: 1px solid #e2e8f0 !important;
     border-right: 1px solid #e2e8f0 !important;
@@ -726,8 +905,11 @@ a.secondary-button {
     padding: 32px 40px 130px !important;
   }
   .kader-pwa-shell .pilot-bottom {
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    transform: none !important;
     max-width: 1140px !important;
     border-left: 1px solid #e2e8f0 !important;
     border-right: 1px solid #e2e8f0 !important;
@@ -805,5 +987,65 @@ a.secondary-button {
   }
 }
 
+/* ==========================================================================
+   SOLID TOPBAR & BOTTOM NAVBAR ANCHORING (KADER & WARGA)
+   Mencegah navbar loncat ke atas saat scroll mentok bawah, ganti halaman, atau keyboard HP aktif
+   ========================================================================== */
 
+/* Sembunyikan footer teks bawaan pada tampilan PWA mobile agar tidak mengganjal/mendorong area bawah */
+.citizen-shell .pilot-footer,
+.kader-pwa-shell .pilot-footer,
+.live-shell .pilot-footer {
+  display: none !important;
+}
+
+/* 1. TOPBAR STABIL */
+.pilot-topbar {
+  position: sticky !important;
+  top: 0 !important;
+  transform: none !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  z-index: 100 !important;
+  touch-action: manipulation !important;
+}
+
+/* 2. BOTTOM NAVBAR FIXATION - Terkunci 100% di dasar layar tanpa Matrix Transform & tanpa Containment Bug */
+.pilot-shell .pilot-bottom,
+.citizen-shell .pilot-bottom,
+.kader-pwa-shell .pilot-bottom {
+  display: flex !important;
+  position: fixed !important;
+  bottom: 0 !important;
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin: 0 auto !important;
+  transform: none !important;
+  -webkit-transform: none !important;
+  z-index: 9999 !important;
+  box-sizing: border-box !important;
+  touch-action: none !important;
+}
+
+/* 3. PADDING PADA KONTEN SUPAYA TIDAK TERTUTUP NAVBAR BAWAH */
+.citizen-shell .pilot-workspace main,
+.kader-pwa-shell .pilot-workspace main,
+.pilot-shell .pilot-workspace main {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* 4. KEYBOARD HP ANTI-JUMP: Sembunyikan navbar bawah saat keyboard virtual terbuka */
+@media (max-width: 1024px) {
+  body.keyboard-open .pilot-bottom,
+  body:has(input:focus:not([type="checkbox"]):not([type="radio"])) .pilot-bottom,
+  body:has(textarea:focus) .pilot-bottom,
+  body:has(select:focus) .pilot-bottom {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(150%) !important;
+  }
+}
 

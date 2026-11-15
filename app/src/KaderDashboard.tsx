@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import {
@@ -6,9 +6,7 @@ import {
   Star, LayoutGrid, Megaphone, Heart, Home, BarChart3, MessageSquare,
   ChevronRight, ArrowRight, MapPin, Check, Sparkles, Navigation
 } from 'lucide-react';
-import { GoogleMapView } from './components/GoogleMapView';
 import { RoleModeSwitcher } from './components/RoleModeSwitcher';
-import { client } from './live';
 import './KaderDashboard.css';
 
 interface Task {
@@ -45,37 +43,11 @@ export function KaderDashboard({
   onOpenScanner,
   isAdmin = false
 }: KaderDashboardProps) {
-  const [profile, setProfile] = useState<any>(null);
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [posyanduPhoto, setPosyanduPhoto] = useState<string>('/assets/community-clean.png');
-
-  useEffect(() => {
-    const loadPhoto = async () => {
-      try {
-        if (client) {
-          const { data } = await client
-            .from('posyandu_units')
-            .select('photo_base64, photo_url')
-            .limit(1)
-            .maybeSingle();
-          if (data) {
-            if (data.photo_base64) {
-              setPosyanduPhoto(`data:image/jpeg;base64,${data.photo_base64}`);
-            } else if (data.photo_url) {
-              setPosyanduPhoto(data.photo_url);
-            }
-          }
-        }
-      } catch (_) {}
-    };
-    void loadPhoto();
-  }, []);
-
   // Dynamic Cadre Name & Wilayah
   const displayName = session?.user?.user_metadata?.display_name || 'Kader';
   const avatarUrl = session?.user?.user_metadata?.avatar_url ||
-    (typeof window !== 'undefined' && session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null) ||
-    '/assets/kader-portrait.png';
+    (typeof window !== 'undefined' && session ? localStorage.getItem('darabaru_avatar_' + session.user.id) : null);
+  const [failedAvatar,setFailedAvatar]=useState<string | null>(null);
 
   // Date formatted
   const today = new Date();
@@ -101,15 +73,7 @@ export function KaderDashboard({
 
         <div className="kader-hero-content">
           <div className="kader-hero-avatar-wrap">
-            <img
-              src={avatarUrl}
-              alt={displayName}
-              className="kader-hero-portrait-img"
-              onError={(e) => {
-                // Fallback to local portrait if external fails
-                e.currentTarget.src = '/assets/kader-portrait.png';
-              }}
-            />
+             {avatarUrl && failedAvatar !== avatarUrl ? <img src={avatarUrl} alt={displayName} className="kader-hero-portrait-img" onError={()=>setFailedAvatar(avatarUrl)}/> : <Users size={32} aria-label="Profil tanpa foto"/>}
           </div>
 
           <div className="kader-hero-meta">

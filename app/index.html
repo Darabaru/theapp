@@ -2,7 +2,7 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0052cc" />
     <meta name="description" content="Layanan pendaftaran dan verifikasi warga DaraBaru." />
     <script>
@@ -14,7 +14,7 @@
             if (registration) await registration.unregister();
             if ('caches' in window) {
               const keys = await caches.keys();
-              await Promise.all(keys.filter(key => key.startsWith('darabaru-shell-')).map(key => caches.delete(key)));
+              await Promise.all(keys.filter(key => key.startsWith('darabaru-')).map(key => caches.delete(key)));
             }
           }).catch(() => {});
         }
@@ -43,8 +43,60 @@
     <script type="module" src="/src/live.tsx"></script>
     <script>
       if (!staffDesktop && 'serviceWorker' in navigator) {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!refreshing) {
+            refreshing = true;
+            window.location.reload();
+          }
+        });
+
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(() => {});
+          navigator.serviceWorker.register('/sw.js').then(reg => {
+            // Check for updates on load immediately
+            reg.update().catch(() => {});
+
+            // If a new worker is already waiting, activate it immediately
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (newWorker) {
+                newWorker.addEventListener('statechange', () => {
+                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    newWorker.postMessage({ type: 'SKIP_WAITING' });
+                  }
+                });
+              }
+            });
+
+            // Auto-update checker: checks SW and version.json
+            const checkUpdate = () => {
+              reg.update().catch(() => {});
+              fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null)
+                .then(info => {
+                  if (info && window.__DARABARU_BUILD__ && info.version && info.version !== window.__DARABARU_BUILD__.id) {
+                    if (!refreshing) {
+                      refreshing = true;
+                      window.location.reload();
+                    }
+                  }
+                })
+                .catch(() => {});
+            };
+
+            // Check when user unlocks phone or returns to app/tab
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible') checkUpdate();
+            });
+            window.addEventListener('focus', checkUpdate);
+
+            // Periodic background check every 45 seconds
+            setInterval(checkUpdate, 45000);
+          }).catch(() => {});
         });
       }
     </script>

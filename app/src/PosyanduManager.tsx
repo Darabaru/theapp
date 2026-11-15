@@ -108,6 +108,7 @@ export function PosyanduManager({
   const [posyandu, setPosyandu] = useState<PosyanduUnit | null>(null);
   const [kaders, setKaders] = useState<KaderMember[]>([]);
   const [events, setEvents] = useState<PosyanduEvent[]>([]);
+  const [canManage,setCanManage]=useState(false);
   const [stats, setStats] = useState<any>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -143,24 +144,26 @@ export function PosyanduManager({
   const [timbangResult, setTimbangResult] = useState<any | null>(null);
 
   // Rujukan Rumah Sakit States
-  const [referralHospital, setReferralHospital] = useState('RSUD Kota Tangerang');
-  const [referralDiagnosis, setReferralDiagnosis] = useState('Poli Tumbuh Kembang & Gizi Anak');
-  const [referralUrgency, setReferralUrgency] = useState('SEDANG');
-  const [referralNotes, setReferralNotes] = useState('Pemeriksaan berkala pertumbuhan balita.');
+  const [referralHospital, setReferralHospital] = useState('');
+  const [hospitals,setHospitals]=useState<string[]>([]);
+  useEffect(()=>{ let active=true; if(client) void client.from('verified_partner_hospitals').select('name').eq('is_active',true).order('name').then(({data,error})=>{if(active){setHospitals((data??[]).map(h=>h.name));if(error)setMessage({type:'error',text:'Daftar rumah sakit gagal dimuat.'});}}); return ()=>{active=false}; },[]);
+  const [referralDiagnosis, setReferralDiagnosis] = useState('');
+  const [referralUrgency, setReferralUrgency] = useState('');
+  const [referralNotes, setReferralNotes] = useState('');
   const [referralsList, setReferralsList] = useState<any[]>([]);
   const [referralSubmitting, setReferralSubmitting] = useState(false);
 
   // Schedule & Open/Close state
-  const [formOpenDays, setFormOpenDays] = useState<string>('Selasa, Jumat');
-  const [formOpenTime, setFormOpenTime] = useState<string>('08:00');
-  const [formCloseTime, setFormCloseTime] = useState<string>('12:00');
+  const [formOpenDays, setFormOpenDays] = useState<string>('');
+  const [formOpenTime, setFormOpenTime] = useState<string>('');
+  const [formCloseTime, setFormCloseTime] = useState<string>('');
   const [formIsOpenNow, setFormIsOpenNow] = useState<boolean>(true);
   const [syncingGmaps, setSyncingGmaps] = useState<boolean>(false);
 
   // Weekly Google Maps Rating & Reviews Update
   const [showRatingModal, setShowRatingModal] = useState<boolean>(false);
-  const [editRatingVal, setEditRatingVal] = useState<number>(5.0);
-  const [editReviewsVal, setEditReviewsVal] = useState<number>(28);
+  const [editRatingVal, setEditRatingVal] = useState<number>(0);
+  const [editReviewsVal, setEditReviewsVal] = useState<number>(0);
   const [updatingRating, setUpdatingRating] = useState<boolean>(false);
 
   // Create Posyandu Event modal state (Locked >= today)
@@ -170,10 +173,10 @@ export function PosyanduManager({
   const [evTitle, setEvTitle] = useState('');
   const [evDesc, setEvDesc] = useState('');
   const [evDate, setEvDate] = useState(tomorrowIso);
-  const [evStartTime, setEvStartTime] = useState('08:00');
-  const [evEndTime, setEvEndTime] = useState('12:00');
+  const [evStartTime, setEvStartTime] = useState('');
+  const [evEndTime, setEvEndTime] = useState('');
   const [evLocation, setEvLocation] = useState('');
-  const [evType, setEvType] = useState('ilp_bulanan');
+  const [evType, setEvType] = useState('pelayanan_rutin');
   const [evTargetGroup, setEvTargetGroup] = useState('semua');
   const [savingEvent, setSavingEvent] = useState(false);
 
@@ -194,7 +197,7 @@ export function PosyanduManager({
           const img = new Image();
           img.onload = () => {
             const canvas = document.createElement('canvas');
-            const MAX_WIDTH = 1200;
+            const MAX_WIDTH = 960;
             const scale = img.width > MAX_WIDTH ? MAX_WIDTH / img.width : 1;
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
@@ -208,12 +211,12 @@ export function PosyanduManager({
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-            let quality = 0.88;
+            let quality = 0.82;
             let dataUrl = canvas.toDataURL('image/jpeg', quality);
             let bytes = Math.round((dataUrl.length * 3) / 4);
 
-            while (bytes > 480 * 1024 && quality > 0.4) {
-              quality -= 0.05;
+            while (bytes > 290 * 1024 && quality > 0.35) {
+              quality -= 0.06;
               dataUrl = canvas.toDataURL('image/jpeg', quality);
               bytes = Math.round((dataUrl.length * 3) / 4);
             }
@@ -263,9 +266,9 @@ export function PosyanduManager({
   const [formLeaderName, setFormLeaderName] = useState('');
   const [formLeaderPhone, setFormLeaderPhone] = useState('');
   const [formLeaderEmail, setFormLeaderEmail] = useState('');
-  const [formBalita, setFormBalita] = useState(0);
-  const [formBumil, setFormBumil] = useState(0);
-  const [formLansia, setFormLansia] = useState(0);
+  const [formBalita, setFormBalita] = useState('');
+  const [formBumil, setFormBumil] = useState('');
+  const [formLansia, setFormLansia] = useState('');
 
   // Submissions & Form Templates
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -324,10 +327,12 @@ export function PosyanduManager({
     try {
       const { data, error } = await client.rpc('get_my_posyandu_unit');
       if (error) throw error;
-      if (data && data.has_posyandu && data.unit) {
+      if (!data?.unit) { setPosyandu(null); setKaders([]); setEvents([]); setSubmissions([]); return; }
+      if (data.has_posyandu) {
         setPosyandu(data.unit);
+        setCanManage(data.is_leader === true);
         setKaders(data.kaders || []);
-        setEvents(data.events || []);
+        setEvents((data.events || []).filter((event: PosyanduEvent)=>event.status !== 'cancelled'));
         setStats(data.stats || {});
 
         setFormName(data.unit.name || '');
@@ -335,11 +340,11 @@ export function PosyanduManager({
         setFormRt(data.unit.rt || '');
         setFormAddress(data.unit.address || '');
         setFormSchedule(data.unit.operational_schedule || '');
-        setFormOpenDays(Array.isArray(data.unit.open_days) ? data.unit.open_days.join(', ') : 'Selasa, Jumat');
-        setFormOpenTime(data.unit.open_time || '08:00');
-        setFormCloseTime(data.unit.close_time || '12:00');
-        setFormIsOpenNow(data.unit.is_open_now ?? true);
-        setFormBankName(data.unit.bank_name || 'Belum diisi');
+        setFormOpenDays(Array.isArray(data.unit.open_days) ? data.unit.open_days.join(', ') : data.unit.open_days || '');
+        setFormOpenTime(data.unit.open_time || '');
+        setFormCloseTime(data.unit.close_time || '');
+        setFormIsOpenNow(data.unit.is_open_now ?? false);
+        setFormBankName(data.unit.bank_name || '');
         setFormBankAccount(data.unit.bank_account_number || '');
         setFormAccountHolder(data.unit.bank_account_holder || '');
         setFormLeaderName(data.unit.leader_name || '');
@@ -351,17 +356,16 @@ export function PosyanduManager({
         if (data.unit.gmaps_reviews_count !== undefined && data.unit.gmaps_reviews_count !== null) {
           setEditReviewsVal(Number(data.unit.gmaps_reviews_count));
         }
-        if (data.unit.target_sasaran) {
-          setFormBalita(data.unit.target_sasaran.balita ?? 54);
-          setFormBumil(data.unit.target_sasaran.bumil ?? 12);
-          setFormLansia(data.unit.target_sasaran.lansia ?? 40);
-        }
+
+          setFormBalita(String(data.unit.target_sasaran?.balita ?? ''));
+          setFormBumil(String(data.unit.target_sasaran?.bumil ?? ''));
+          setFormLansia(String(data.unit.target_sasaran?.lansia ?? ''));
       }
 
       // Fetch filled form submissions for SPJ activity archive
       const { data: subData } = await client
         .from('kader_form_submissions')
-        .select('*')
+        .select('*').eq('unit_id',data?.unit?.id)
         .order('submitted_at', { ascending: false });
       if (subData) setSubmissions(subData);
 
@@ -427,7 +431,7 @@ export function PosyanduManager({
     setReferralSubmitting(true);
     try {
       const { data, error } = await client.rpc('rpc_create_medical_referral', {
-        p_member_id: '5d7078c1-da0e-4761-82ad-e697534b673d',
+        p_member_id: weighingMemberId || null,
         p_origin_posyandu_id: posyandu.id,
         p_destination_hospital_name: referralHospital,
         p_diagnosis_category: referralDiagnosis,
@@ -477,11 +481,7 @@ export function PosyanduManager({
         p_leader_name: formLeaderName,
         p_leader_phone: formLeaderPhone,
         p_leader_email: formLeaderEmail,
-        p_target_sasaran: {
-          balita: Number(formBalita),
-          bumil: Number(formBumil),
-          lansia: Number(formLansia)
-        }
+        p_target_sasaran: Object.fromEntries(Object.entries({balita:formBalita,bumil:formBumil,lansia:formLansia}).filter(([,v])=>v.trim()!=='').map(([k,v])=>[k,Number(v)]))
       });
       if (error) throw error;
 
@@ -492,12 +492,11 @@ export function PosyanduManager({
 
       const { error: schedErr } = await client.rpc('update_posyandu_schedule_and_status', {
         p_posyandu_id: posyandu.id,
-        p_open_days: parsedDays.length > 0 ? parsedDays : ['Selasa'],
-        p_open_time: formOpenTime || '08:00',
-        p_close_time: formCloseTime || '12:00',
+        p_open_days: parsedDays.join(', '),
+        p_open_time: formOpenTime,
+        p_close_time: formCloseTime,
         p_is_open_now: formIsOpenNow,
-        p_operational_schedule: formSchedule,
-        p_confirm_gmaps_weekly_sync: false
+        p_confirm_weekly_gmaps: false
       });
       if (schedErr) throw schedErr;
 
@@ -519,12 +518,11 @@ export function PosyanduManager({
       const parsedDays = formOpenDays.split(',').map(d => d.trim()).filter(Boolean);
       const { error } = await client.rpc('update_posyandu_schedule_and_status', {
         p_posyandu_id: posyandu.id,
-        p_open_days: parsedDays.length > 0 ? parsedDays : ['Selasa'],
-        p_open_time: formOpenTime || '08:00',
-        p_close_time: formCloseTime || '12:00',
+        p_open_days: parsedDays.join(', '),
+        p_open_time: formOpenTime,
+        p_close_time: formCloseTime,
         p_is_open_now: formIsOpenNow,
-        p_operational_schedule: formSchedule,
-        p_confirm_gmaps_weekly_sync: true
+        p_confirm_weekly_gmaps: true
       });
       if (error) throw error;
       setMessage({
@@ -577,13 +575,13 @@ export function PosyanduManager({
       const { error } = await client.rpc('create_posyandu_event', {
         p_posyandu_id: posyandu.id,
         p_title: evTitle.trim(),
-        p_description: evDesc.trim() || 'Harap membawa Buku KIA/KMS dan KTP/QR Warga DaraBaru.',
+        p_description: [evDesc.trim(), evTargetGroup !== 'semua' ? 'Sasaran: '+evTargetGroup : ''].filter(Boolean).join(' · '),
         p_event_date: evDate,
-        p_start_time: evStartTime || '08:00',
-        p_end_time: evEndTime || '12:00',
+        p_start_time: evStartTime,
+        p_end_time: evEndTime,
         p_location_note: evLocation.trim() || posyandu.address,
         p_event_type: evType,
-        p_target_group: evTargetGroup
+        p_linked_template_id: null
       });
       if (error) throw error;
       setShowEventModal(false);
@@ -676,8 +674,8 @@ export function PosyanduManager({
     setDriveSending(true);
     setDriveResult(null);
     try {
-      const webhookUrl =
-        'https://script.google.com/macros/s/AKfycbxjwKGKJYvN4e_PVrCS5bmhaYH7QEGGF-U2Ey3dJnUrtXfznV0aHEwX2z7M4GWDEjbpWg/exec';
+      const webhookUrl = import.meta.env.VITE_GOOGLE_APPS_SCRIPT_DRIVE_WEBHOOK;
+      if (!webhookUrl) throw new Error('Arsip Google Drive belum dikonfigurasi.');
 
       const now = new Date();
       const monthNames = [
@@ -689,10 +687,10 @@ export function PosyanduManager({
 
       const spjTextContent =
         `SURAT PERTANGGUNGJAWABAN (SPJ) OPERASIONAL POSYANDU\n` +
-        `KOTA TANGERANG - KECAMATAN CIPONDOH - KELURAHAN CIPONDOH INDAH\n` +
+        `${[posyandu?.city,posyandu?.district,posyandu?.subdistrict].filter(Boolean).join(' · ')}\n` +
         `POSYANDU: ${posyandu?.name || 'Belum diisi'}\n` +
         `RW/RT: ${posyandu?.rw || 'Belum diisi'} / ${posyandu?.rt || 'Belum diisi'}\n` +
-        `REKENING BJB: ${posyandu?.bank_account_number || 'Belum diisi'} a.n ${posyandu?.bank_account_holder || 'Belum diisi'}\n` +
+        `REKENING OPERASIONAL: ${posyandu?.bank_account_number || 'Belum diisi'} a.n ${posyandu?.bank_account_holder || 'Belum diisi'}\n` +
         `KETUA POSYANDU: ${posyandu?.leader_name || 'Belum diisi'}\n` +
         `============================================================\n` +
         `Jumlah berkas pada daftar saat ini: ${submissions.length}
@@ -736,6 +734,9 @@ export function PosyanduManager({
     return `https://wa.me/${clean}?text=${encodeURIComponent(`Halo ${name}, koordinasi layanan Posyandu ${posyandu?.name || ''}...`)}`;
   };
 
+  if (!posyandu) return <section className="place-profile-wrap"><h1>Posyandu saya</h1><p>{loading ? 'Memuat penugasan…' : message?.text || 'Belum ada penugasan Posyandu.'}</p></section>;
+  const targets = posyandu.target_sasaran || {};
+  const targetLabels = [[targets.balita,'Balita'],[targets.bumil,'Ibu Hamil'],[targets.lansia,'Lansia']].filter(([n])=>typeof n==='number').map(([n,label])=>n+' '+label);
   const leaderPhoneClean = (posyandu?.leader_phone || 'Belum diisi').replace(/[^0-9]/g, '');
 
   return (
@@ -814,9 +815,9 @@ export function PosyanduManager({
 
         {/* Right: Peta Lokasi Google Maps Interaktif */}
         <div className="place-map-card" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}>
-          <GoogleMapView
-            lat={posyandu?.latitude ? Number(posyandu.latitude) : -6.185265}
-            lng={posyandu?.longitude ? Number(posyandu.longitude) : 106.678120}
+          {posyandu?.latitude != null && posyandu?.longitude != null ? (<GoogleMapView
+            lat={Number(posyandu.latitude)}
+            lng={Number(posyandu.longitude)}
             zoom={16}
             title={posyandu?.name || 'Belum diisi'}
             subtitle={posyandu?.address || 'Belum diisi'}
@@ -826,7 +827,7 @@ export function PosyanduManager({
             canChangePhoto={true}
             onPhotoChangeRequest={() => photoInputRef.current?.click()}
             height="100%"
-          />
+          />): <p>Lokasi peta belum diisi.</p>}
         </div>
       </div>
 
@@ -834,16 +835,16 @@ export function PosyanduManager({
       <div className="place-identity-block">
         <div className="place-name-row">
           <h1 className="place-title">{posyandu?.name || 'Belum diisi'}</h1>
-          <span className="place-verified-check" title="Terverifikasi Resmi">
+          {posyandu.status === 'verified' && <span className="place-verified-check" title="Terverifikasi Resmi">
             <CheckCircle2 size={20} fill="#16a34a" color="#ffffff" />
-          </span>
+          </span>}
         </div>
 
         {/* You manage this profile banner */}
-        <div className="place-manage-notice">
+        {canManage && <div className="place-manage-notice">
           <CheckCircle2 size={15} className="place-manage-check" fill="#0b4ec8" color="#ffffff" />
           <span>Anda mengelola Profil Posyandu ini (Ketua &amp; Pengurus)</span>
-        </div>
+        </div>}
       </div>
 
       {/* 4. HORIZONTAL PILL TABS */}
@@ -986,16 +987,16 @@ export function PosyanduManager({
           <ShieldCheck size={20} />
         </div>
         <div className="place-verified-text">
-          <h4>Terverifikasi Resmi DaraBaru &amp; Pemkot Tangerang</h4>
+          <h4>{posyandu?.status === 'verified' ? 'Terverifikasi DaraBaru' : 'Profil Posyandu'}</h4>
           <p>
-            Profil Posyandu ini terverifikasi resmi dan dikelola langsung oleh Ketua Posyandu &amp; Pengurus RW 07 untuk pencairan operasional dan SPJ bulanan.
+            {posyandu?.name}
           </p>
           <button
             type="button"
             className="place-verified-link-btn"
             onClick={() => switchTab('settings')}
           >
-            Kelola Data &amp; Rekening BJB →
+            Kelola profil dan rekening →
           </button>
         </div>
       </div>
@@ -1016,28 +1017,28 @@ export function PosyanduManager({
                 {posyandu?.address || 'Belum diisi'}
               </p>
               <div className="place-detail-sub">
-                RW {posyandu?.rw || 'Belum diisi'} / RT {posyandu?.rt || 'Belum diisi'} • Kel. {posyandu?.subdistrict || 'Belum diisi'}, Kec. {posyandu?.district || 'Belum diisi'}, 
+                RW {posyandu?.rw || 'Belum diisi'} / RT {posyandu?.rt || 'Belum diisi'} • Kel. {posyandu?.subdistrict || 'Belum diisi'}, Kec. {posyandu?.district || 'Belum diisi'},
               </div>
             </div>
             {/* Small Interactive Google Map Thumbnail */}
             <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${posyandu?.latitude || -6.185265},${posyandu?.longitude || 106.678120}`}
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(posyandu?.address ?? '')}`}
               target="_blank"
               rel="noopener noreferrer"
               className="place-detail-map-thumb"
               title="Buka Rute Google Maps"
               style={{ overflow: 'hidden', padding: 0, position: 'relative', display: 'block', textDecoration: 'none' }}
             >
-              <GoogleMapView
-                lat={posyandu?.latitude || -6.185265}
-                lng={posyandu?.longitude || 106.678120}
+              {posyandu?.latitude != null && posyandu?.longitude != null ? (<GoogleMapView
+                lat={Number(posyandu.latitude)}
+                lng={Number(posyandu.longitude)}
                 zoom={15}
                 title={posyandu?.name || 'Belum diisi'}
                 interactive={false}
                 showDirectionsBtn={false}
                 mini={true}
                 height="100%"
-              />
+              />): <p>Lokasi peta belum diisi.</p>}
             </a>
           </div>
 
@@ -1062,7 +1063,7 @@ export function PosyanduManager({
               </div>
               <p className="place-detail-value" style={{ color: '#16a34a', fontWeight: 600 }}>
                 {Array.isArray(posyandu?.open_days) && posyandu.open_days.length > 0 ? `Hari: ${posyandu.open_days.join(', ')} • ` : ''}
-                Jam {posyandu?.open_time || '08:00'} - {posyandu?.close_time || '12:00'} WIB
+                {posyandu?.open_time && posyandu.close_time ? `${posyandu.open_time} – ${posyandu.close_time} WIB` : 'Jam belum diisi'}
               </p>
               <div className="place-detail-sub">
                 {posyandu?.operational_schedule || 'Belum diisi'} • {stats?.citizen_members_count ?? 0} Warga Mengikuti Notifikasi Posyandu
@@ -1121,7 +1122,7 @@ export function PosyanduManager({
             </div>
             <div className="place-detail-content">
               <div className="place-detail-title">Rekening Operasional</div>
-              <BankLogo name={posyandu?.bank_name || "Bank BJB"}/>
+              {posyandu?.bank_name && <BankLogo name={posyandu.bank_name}/>}
               <p className="place-detail-value" style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#0052cc', marginTop: '2px' }}>
                 {posyandu?.bank_account_number || 'Belum diisi'}
               </p>
@@ -1142,7 +1143,7 @@ export function PosyanduManager({
                 {posyandu?.leader_phone || 'Belum diisi'}
               </p>
               <div className="place-detail-sub">
-                {posyandu?.leader_name || 'Astrie Susanti'} • {posyandu?.leader_email || 'astree.kasihibu@gmail.com'}
+                {[posyandu?.leader_name,posyandu?.leader_email].filter(Boolean).join(' • ') || 'Belum diisi'}
               </div>
             </div>
           </div>
@@ -1155,10 +1156,10 @@ export function PosyanduManager({
             <div className="place-detail-content">
               <div className="place-detail-title">Target Sasaran Warga Siklus Hidup (ILP)</div>
               <p className="place-detail-value">
-                {formBalita} Balita • {formBumil} Ibu Hamil • {formLansia} Lansia
+                {targetLabels.join(' • ') || 'Sasaran belum diisi'}
               </p>
               <div className="place-detail-sub">
-                Total Binaan: {formBalita + formBumil + formLansia} Jiwa di Lingkungan RW {posyandu?.rw || 'Belum diisi'}
+                {targetLabels.length===3 && `Total sasaran: ${Number(targets.balita)+Number(targets.bumil)+Number(targets.lansia)} jiwa`}
               </div>
             </div>
           </div>
@@ -1361,17 +1362,15 @@ export function PosyanduManager({
               <div className="fast-timbang-grid">
                 <div className="fast-timbang-input">
                   <label>Rumah Sakit Tujuan</label>
-                  <select value={referralHospital} onChange={(e) => setReferralHospital(e.target.value)}>
-                    <option value="RSUD Kota Tangerang">RSUD Kota Tangerang (Modernland)</option>
-                    <option value="RSUD Kabupaten Tangerang">RSUD Kabupaten Tangerang (Ahmad Yani)</option>
-                    <option value="RSUD Tangerang Selatan">RSUD Tangerang Selatan (Pamulang)</option>
-                    <option value="RSUP Dr. Sitanala Tangerang">RSUP Dr. Sitanala (Neglasari)</option>
+                  <select required value={referralHospital} onChange={(e) => setReferralHospital(e.target.value)}>
+                    <option value="">{hospitals.length ? "Pilih rumah sakit" : "Belum ada rumah sakit tersedia"}</option>
+                    {hospitals.map(name=><option key={name} value={name}>{name}</option>)}
                   </select>
                 </div>
                 <div className="fast-timbang-input">
                   <label>Tingkat Urgensi</label>
-                  <select value={referralUrgency} onChange={(e) => setReferralUrgency(e.target.value)}>
-                    <option value="SEDANG">Sedang (Jadwal Poli Rutin)</option>
+                  <select required value={referralUrgency} onChange={(e) => setReferralUrgency(e.target.value)}>
+                    <option value="">Pilih tingkat urgensi</option><option value="SEDANG">Sedang (Jadwal Poli Rutin)</option>
                     <option value="TINGGI">Tinggi (Perlu Penanganan &lt; 3 Hari)</option>
                     <option value="MENDESAK_DARURAT">Mendesak / Darurat (IGD 24 Jam)</option>
                   </select>
@@ -1382,7 +1381,7 @@ export function PosyanduManager({
                 <label>Poli / Diagnosa Rujukan</label>
                 <input
                   type="text"
-                  value={referralDiagnosis}
+                  required value={referralDiagnosis}
                   onChange={(e) => setReferralDiagnosis(e.target.value)}
                   placeholder="e.g. Poli Tumbuh Kembang / Stunting"
                 />
@@ -2048,7 +2047,7 @@ export function PosyanduManager({
               </div>
             </div>
 
-            {/* Rekening BJB */}
+            <label>Nama bank<input value={formBankName} onChange={e=>setFormBankName(e.target.value)}/></label>
             <div className="place-info-card">
               <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 800 }}>Rekening operasional</h4>
               <div className="place-kader-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -2068,7 +2067,7 @@ export function PosyanduManager({
                     type="text"
                     value={formAccountHolder}
                     onChange={(e) => setFormAccountHolder(e.target.value)}
-                    placeholder="POSYANDU KASIH IBU RW 07"
+                    placeholder="Nama pemilik rekening"
                     style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '10px', border: '1.5px solid #cbd5e1' }}
                   />
                 </div>
@@ -2083,8 +2082,8 @@ export function PosyanduManager({
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>BALITA</label>
                   <input
                     type="number"
-                    value={formBalita}
-                    onChange={(e) => setFormBalita(Number(e.target.value))}
+                    min="0" step="1" value={formBalita}
+                    onChange={(e) => setFormBalita(e.target.value)}
                     style={{ width: '100%', padding: '0.75rem 0.6rem', borderRadius: '10px', border: '1.5px solid #cbd5e1', textAlign: 'center' }}
                   />
                 </div>
@@ -2092,8 +2091,8 @@ export function PosyanduManager({
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>BUMIL</label>
                   <input
                     type="number"
-                    value={formBumil}
-                    onChange={(e) => setFormBumil(Number(e.target.value))}
+                    min="0" step="1" value={formBumil}
+                    onChange={(e) => setFormBumil(e.target.value)}
                     style={{ width: '100%', padding: '0.75rem 0.6rem', borderRadius: '10px', border: '1.5px solid #cbd5e1', textAlign: 'center' }}
                   />
                 </div>
@@ -2101,8 +2100,8 @@ export function PosyanduManager({
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>LANSIA</label>
                   <input
                     type="number"
-                    value={formLansia}
-                    onChange={(e) => setFormLansia(Number(e.target.value))}
+                    min="0" step="1" value={formLansia}
+                    onChange={(e) => setFormLansia(e.target.value)}
                     style={{ width: '100%', padding: '0.75rem 0.6rem', borderRadius: '10px', border: '1.5px solid #cbd5e1', textAlign: 'center' }}
                   />
                 </div>
@@ -2173,7 +2172,7 @@ export function PosyanduManager({
             {posyandu?.name?.toUpperCase() || 'Belum diisi'}
           </h2>
           <p>
-            Sekretariat: {posyandu?.address || 'Belum diisi'} • 
+            Sekretariat: {posyandu?.address || 'Belum diisi'} •
           </p>
         </div>
 
@@ -2206,7 +2205,7 @@ export function PosyanduManager({
           </div>
 
           <div className="spj-sign-box-print">
-            <div>Tangerang, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+            <div>{posyandu?.city ? posyandu.city + ", " : ""} {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
             <div style={{ fontWeight: 'bold' }}>Ketua Posyandu {posyandu?.name || 'Belum diisi'}</div>
             <div className="spj-sign-space-print"></div>
             <div style={{ fontWeight: 'bold', textDecoration: 'underline' }}>
@@ -2261,7 +2260,7 @@ export function PosyanduManager({
                       setKaderEmail(e.target.value);
                       setIdentityCheckResult(null);
                     }}
-                    placeholder="contoh: kader@gmail.com"
+                    placeholder="Email calon kader"
                     required
                     style={{ flex: 1, padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
                   />
@@ -2486,11 +2485,11 @@ export function PosyanduManager({
                     onChange={(e) => setEvType(e.target.value)}
                     style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
                   >
-                    <option value="ilp_bulanan">Pelayanan ILP Bulanan</option>
-                    <option value="imunisasi">Imunisasi & Vitamin A</option>
-                    <option value="pmt">Pembagian PMT Gizi</option>
-                    <option value="penyuluhan">Penyuluhan Kesehatan</option>
-                    <option value="lainnya">Kegiatan Lainnya</option>
+                    <option value="pelayanan_rutin">Pelayanan rutin</option>
+                    <option value="imunisasi_pmt">Imunisasi / PMT</option>
+                    <option value="kelas_ibu_hamil">Kelas ibu hamil</option>
+                    <option value="lansia_ptm">Lansia / PTM</option>
+                    <option value="kunjungan_khusus">Kunjungan khusus</option>
                   </select>
                 </div>
                 <div>

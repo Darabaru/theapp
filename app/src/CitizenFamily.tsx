@@ -325,7 +325,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
       <div className="family-page">
         <div className="family-loading">
           <div className="family-spinner" />
-          <p>Memuat profil keluarga dan QR Warga…</p>
+
         </div>
       </div>
     );
@@ -354,10 +354,6 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
         </div>
       ) : null}
 
-      {household?.is_owner && <form className="family-card family-consent" onSubmit={invite}>
-        <label>Undang anggota melalui email<input required type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} /></label>
-        <button className="family-btn-primary" disabled={busy}>Kirim undangan</button>
-      </form>}
       {!!requests.length && <section className="family-card family-consent"><h2>Undangan dan permintaan</h2>
         {requests.map(r=><div className="family-request" key={r.id}>
           <strong>{r.kind==='invite'?'Undangan keluarga':'Permintaan bergabung'} · {r.head_name}</strong>
@@ -612,7 +608,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                   required
                   value={addressStreet}
                   onChange={(e) => setAddressStreet(e.target.value)}
-                  placeholder="Jl. Durian Raya Blok C No. 12"
+                  placeholder="Nama jalan dan nomor rumah"
                 />
               </label>
               <div className="form-four-col">
@@ -650,7 +646,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                   required
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  placeholder="081298765432"
+                  placeholder="Nomor WhatsApp"
                 />
               </label>
               <div className="modal-actions">
@@ -828,46 +824,12 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
             {growthLoading ? (
               <div className="family-loading" style={{ padding: '2rem' }}>
                 <div className="family-spinner" />
-                <p>Memuat rekam pertumbuhan balita…</p>
+
               </div>
             ) : growthSummary && growthSummary.has_records && growthSummary.latest_summary ? (
               <div className="growth-summary-content">
                 {/* 1. Status Banner Kesimpulan */}
-                <div className={`growth-status-banner ${
-                  growthSummary.latest_summary.growth_status === 'NORMAL'
-                    ? 'status-green'
-                    : growthSummary.latest_summary.growth_status === 'UNDERWEIGHT'
-                    ? 'status-yellow'
-                    : 'status-red'
-                }`}>
-                  <div className="banner-top-row">
-                    {growthSummary.latest_summary.growth_status === 'NORMAL' ? (
-                      <>
-                        <CheckCircle2 size={22} />
-                        <span>Status Gizi Normal &amp; Sehat</span>
-                      </>
-                    ) : growthSummary.latest_summary.growth_status === 'RISK_STUNTING' ? (
-                      <>
-                        <AlertTriangle size={22} />
-                        <span>Risiko Stunting (Tinggi di Bawah Kurva)</span>
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle size={22} />
-                        <span>Perhatian Khusus Posyandu ({growthSummary.latest_summary.growth_status})</span>
-                      </>
-                    )}
-                  </div>
-                  <p className="banner-desc">
-                    {growthSummary.latest_summary.growth_status === 'NORMAL'
-                      ? 'Pertumbuhan berat dan tinggi badan berada di garis hijau standar WHO. Pertahankan pola makan bergizi seimbang.'
-                      : 'Hasil pengukuran berada di bawah rata-rata kurva acuan. Disarankan konsultasi dengan bidan desa/Puskesmas dan konsumsi makanan kaya protein hewani.'}
-                  </p>
-                  <div className="banner-date">
-                    <Calendar size={13} />
-                    <span>Ditimbang pada: {growthSummary.latest_summary.date} (Usia {growthSummary.latest_summary.age_months} Bulan)</span>
-                  </div>
-                </div>
+                <div className="growth-status-banner"><strong>Hasil pengukuran tersimpan</strong><p>Penilaian pertumbuhan perlu dikonfirmasi oleh petugas kesehatan.</p></div>
 
                 {/* 2. Grid Timbangan Terakhir */}
                 <div className="growth-metrics-grid">
@@ -887,7 +849,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                     <span className="metric-title">Lingkar Lengan</span>
                     <span className="metric-val">{growthSummary.latest_summary.arm_circ_cm || '-'}</span>
                     <span className="metric-unit">cm</span>
-                    <div className="metric-sub">LiLA Normal &gt; 11.5 cm</div>
+                    <div className="metric-sub">Lingkar lengan terukur</div>
                   </div>
                 </div>
 
@@ -927,7 +889,7 @@ export function CitizenFamily({session, client, friendlyError}: Props) {
                             BB: <strong>{hist.weight_kg} kg</strong> · TB: <strong>{hist.height_cm} cm</strong>
                           </span>
                           <span className={`history-badge ${hist.growth_status === 'NORMAL' ? 'normal' : 'risk'}`}>
-                            {hist.growth_status}
+                            Menunggu penilaian
                           </span>
                         </div>
                       ))}

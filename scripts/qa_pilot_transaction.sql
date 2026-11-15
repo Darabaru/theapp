@@ -46,7 +46,7 @@ begin
  perform set_config('request.jwt.claims',json_build_object('sub',w,'aal','aal1')::text,true);
  if not exists(select from public.list_registrations() where id=c and status='verified') then raise exception 'Status warga gagal'; end if;
  h:=public.save_household('0000000000000001','Kepala QA','0000000000000002','Jalan QA','01','02','Cipondoh Indah','Cipondoh',null,'080000000000',unit);
- member_result:=public.save_household_member(p_household_id=>(h->>'household_id')::uuid,p_nik=>'0000000000000003',p_full_name=>'Anggota QA',p_relationship=>'anak');
+ member_result:=public.save_household_member(p_household_id=>(h->>'household_id')::uuid,p_nik=>'0000000000000003',p_full_name=>'Anggota QA',p_relationship=>'anak',p_gender=>'L',p_birth_date=>date '2024-01-01');
  if not coalesce((member_result->>'success')::boolean,false) then raise exception 'Anggota gagal'; end if;
  perform set_config('request.jwt.claim.sub',k::text,true);
  perform set_config('request.jwt.claims',json_build_object('sub',k,'aal','aal2')::text,true);

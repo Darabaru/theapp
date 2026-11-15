@@ -27,9 +27,11 @@ import {AccountProfile} from './AccountProfile';
 import {PosyanduManager} from './PosyanduManager';
 import {KaderDashboard} from './KaderDashboard';
 import {VerificationQueue} from './VerificationQueue';
+import {DonationManagement, KaderDonationTasks} from './DonationManagement';
 import {RoleModeSwitcher, buildCrossPortalUrl} from './components/RoleModeSwitcher';
 import {GoogleMapView} from './components/GoogleMapView';
 import './citizen-responsive.css';
+import './citizen-local-preview.css';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -48,9 +50,11 @@ type QrCase = {task_id:string;registration_id:string;full_name:string;person_typ
 type KaderProfile = {user_id:string;email:string;referral_code:string;total_assigned_tasks:number;total_completed_tasks:number;total_referred_warga:number};
 type Role = 'citizen'|'kader'|'admin';
 export type PortalMode = 'warga' | 'kader' | 'staff' | 'hub';
+const localCitizenPreview = import.meta.env.DEV && typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) && window.location.port === '6100';
 
 export function getPortalMode(): PortalMode {
   if (typeof window === 'undefined') return 'warga';
+  if (localCitizenPreview) return 'warga';
   const host = window.location.hostname.toLowerCase();
   if (host.startsWith('kader.') || host.includes('kader-')) return 'kader';
   if (host.startsWith('staff.') || host.startsWith('admin.') || host.includes('staff-')) return 'staff';
@@ -180,17 +184,26 @@ function friendly(error:unknown):string {
 }
 
 function useData(session:Session|null) {
-  const [data,setData] = useState<Data>(empty);
+  const owner = session?.user.id ?? null;
+  const ownerRef = useRef(owner);
+  ownerRef.current = owner;
+  const requestRef = useRef(0);
+  const [result,setResult] = useState<{owner:string|null;value:Data}>({owner:null,value:empty});
+  const data = result.owner === owner ? result.value : empty;
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const initialLoadedRef = useRef(false);
 
   const refresh = useCallback(async (background = false) => {
+    const request = ++requestRef.current;
+    const expectedOwner = session?.user.id ?? null;
+    const current = () => requestRef.current === request && ownerRef.current === expectedOwner;
+    const publish = (value:Data) => {if(current())setResult({owner:expectedOwner,value})};
     if (!background && !initialLoadedRef.current) setLoading(true);
-    setError('');
+    if(current())setError('');
     try {
       if (!session && window.location.pathname==='/masuk') {
-        setData(empty);
+        publish(empty);
         return;
       }
       const [areas, notices, programsRes, templatesRes, subsRes] = await Promise.all([
@@ -198,15 +211,15 @@ function useData(session:Session|null) {
         rpc<Notice[]>('active_privacy_notice'),
         client ? client.from('programs').select('*').order('created_at', {ascending: false}) : Promise.resolve({data: []}),
         client ? client.from('kader_form_templates').select('*').order('title') : Promise.resolve({data: []}),
-        client ? client.from('kader_form_submissions').select('*').order('submitted_at', {ascending: false}).limit(40) : Promise.resolve({data: []})
+        session && client ? client.from('kader_form_submissions').select('*').order('submitted_at', {ascending: false}).limit(40) : Promise.resolve({data: []})
       ]);
       const programs = (programsRes.data || []) as Program[];
       const templates = (templatesRes.data || []) as KaderFormTemplate[];
       const submissions = (subsRes.data || []) as KaderFormSubmission[];
 
       if (!session) {
-        setData({...empty, areas, notice: notices[0] ?? null, programs, templates, submissions});
-        initialLoadedRef.current = true;
+        publish({...empty, areas, notice: notices[0] ?? null, programs, templates, submissions});
+        if(current())initialLoadedRef.current = true;
         return;
       }
 
@@ -226,7 +239,10 @@ function useData(session:Session|null) {
         ? await Promise.all([rpc<Kader[]>('list_kader_directory'), rpc<Candidate[]>('list_account_candidates')])
         : [[], []];
 
-      setData({
+      const {data:activeSession} = await client!.auth.getSession();
+      if(activeSession.session?.user.id !== expectedOwner) return;
+
+      publish({
         areas,
         notice: notices[0] ?? null,
         roles,
@@ -240,25 +256,69 @@ function useData(session:Session|null) {
         submissions,
         staffVerified
       });
-      initialLoadedRef.current = true;
+      if(current())initialLoadedRef.current = true;
     } catch (cause) {
-      setError(friendly(cause));
+      if(current())setError(friendly(cause));
     } finally {
-      setLoading(false);
+      if(current())setLoading(false);
     }
   },[session]);
 
   useEffect(()=>{void refresh()},[refresh]);
-  return {data,loading,error,refresh};
+  return {data,loading:loading || result.owner !== owner,error:result.owner === owner ? error : '',refresh};
+}
+
+function useScrollParallax() {
+  // Topbar fixed & sticky secara stabil, tidak meloncat / auto-hide saat scrolling
+  return false;
 }
 
 function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task[];children:ReactNode;session:Session|null;roles:Role[];portal:PortalMode;isKader?:boolean;isAdmin?:boolean}) {
   const location=useLocation();
   useEffect(()=>{window.scrollTo(0,0);document.querySelector<HTMLElement>('h1')?.focus({preventScroll:true})},[location.pathname]);
 
+  // Deteksi pembaruan versi build otomatis setiap berpindah halaman
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    if (typeof window === 'undefined') return;
+    const currentBuild = (window as any).__DARABARU_BUILD__?.id;
+    if (!currentBuild) return;
+    fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(info => {
+        if (info?.version && info.version !== currentBuild) {
+          window.location.reload();
+        }
+      })
+      .catch(() => {});
+  }, [location.pathname]);
+
+  // Listener keyboard HP agar bottom nav tidak loncat ke atas saat mengetik input
+  useEffect(() => {
+    const handleFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        const inputType = (target as HTMLInputElement).type;
+        if (inputType !== 'checkbox' && inputType !== 'radio') {
+          document.body.classList.add('keyboard-open');
+        }
+      }
+    };
+    const handleFocusOut = () => {
+      document.body.classList.remove('keyboard-open');
+    };
+    window.addEventListener('focusin', handleFocusIn);
+    window.addEventListener('focusout', handleFocusOut);
+    return () => {
+      window.removeEventListener('focusin', handleFocusIn);
+      window.removeEventListener('focusout', handleFocusOut);
+    };
+  }, []);
+
   const brandTo = portal === 'kader' ? '/' : portal === 'staff' ? '/admin' : '/warga';
   const topCaption = portal === 'kader' ? 'Portal Kader Lapangan' : portal === 'staff' ? 'Portal Tim & Admin' : 'Layanan Warga';
   const isAuthPage = location.pathname === '/masuk';
+  const isHeaderHidden = useScrollParallax();
 
   const links = (() => {
     if (portal === 'kader') {
@@ -302,7 +362,7 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
     ];
   })();
 
-  return <div className={`pilot-shell live-shell${portal==='staff'?' staff-desktop':''}${portal==='warga'?' citizen-shell':''}${portal==='kader'?' kader-shell kader-pwa-shell':''}`}><a className="skip" href="#content">Lewati ke konten</a>
+  return <div className={`pilot-shell live-shell${portal==='staff'?' staff-desktop':''}${portal==='staff'&&isAuthPage?' staff-auth':''}${portal==='warga'?' citizen-shell':''}${portal==='kader'?' kader-shell kader-pwa-shell':''}${localCitizenPreview&&portal==='warga'?' citizen-local-preview':''}`}><a className="skip" href="#content">Lewati ke konten</a>
     {portal !== 'kader' && !isAuthPage ? (
       <aside className="pilot-sidebar"><Link to={brandTo} className="pilot-logo"><img src="/assets/logo.png" alt="DaraBaru"/></Link>
         <span className="side-caption">{topCaption}</span>
@@ -322,55 +382,41 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
     ) : null}
     <div className="pilot-workspace">
       {!isAuthPage ? (
-        <header className="pilot-topbar">
-          <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
-            <Link to={brandTo} className="top-logo" aria-label="DaraBaru, beranda" style={{display:'flex', alignItems:'center'}}>
-              <img src="/assets/symbol.png" alt="DaraBaru" style={{height:'32px', width:'auto'}}/>
-            </Link>
-            {portal === 'kader' || portal === 'warga' ? (
-              <div style={{display:'flex', flexDirection:'column', lineHeight:1.2}}>
-                <strong style={{fontSize:'1.05rem', fontWeight:700, color:'#ffffff', letterSpacing:'-0.02em'}}>DaraBaru</strong>
-                <span style={{fontSize:'0.72rem', color:'#bfdbfe', fontWeight:400}}>{portal==='warga'?'Layanan Warga':'Portal Kader Lapangan'}</span>
-              </div>
+        <header className={`pilot-topbar${isHeaderHidden ? ' topbar-hidden' : ''}`}>
+          <div className="topbar-left" style={{display:'flex', alignItems:'center'}}>
+            {session ? (
+              <KaderAccountMenu session={session}/>
             ) : (
-              <div className="top-title" style={{display:'flex',alignItems:'center',gap:'9px'}}>
-                {session?.user.user_metadata?.avatar_url ? (
-                  <img
-                    src={session.user.user_metadata.avatar_url}
-                    alt="Avatar"
-                    style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover',border:'2px solid rgba(255,255,255,0.85)',boxShadow:'0 1px 4px rgba(0,0,0,0.15)'}}
-                  />
-                ) : null}
-                <div style={{display:'flex', flexDirection:'column', alignItems:'flex-start', justifyContent:'center'}}>
-                  <span style={{fontSize:'0.75rem', color:'rgba(255,255,255,0.78)', fontWeight:500, lineHeight:1.2}}>{topCaption}</span>
-                  <strong style={{fontSize:'0.92rem', color:'#ffffff', fontWeight:700, lineHeight:1.2}}>{session?.user.user_metadata?.display_name || session?.user.email || 'DaraBaru'}</strong>
-                </div>
-              </div>
+              <Link to="/masuk" className="topbar-avatar-btn" aria-label="Masuk ke Akun">
+                <UserRound size={20} color="#475569"/>
+              </Link>
             )}
           </div>
 
-          <div style={{display:'flex', alignItems:'center', gap:'10px', marginLeft:'auto'}}>
-            {session && isKader && location.pathname!=='/formulir' ? (
+          <div className="topbar-center-brand">
+            <Link to={brandTo} className="topbar-brand-link" aria-label="Beranda darabaru">
+              darabaru
+            </Link>
+          </div>
+
+          <div className="topbar-right" style={{display:'flex', alignItems:'center', gap:'10px', marginLeft:'auto'}}>
+            {session ? (
+              <TopbarNotifications tasks={tasks} session={session} portal={portal}/>
+            ) : null}
+
+            {session && isKader ? (
               <RoleModeSwitcher
                 session={session}
                 currentPortal={portal === 'kader' ? 'kader' : portal === 'staff' ? 'staff' : 'warga'}
                 isKader={!!isKader}
                 isAdmin={!!isAdmin}
-                compact={true}
+                iconOnly={true}
               />
             ) : null}
-            {portal === 'kader' && session ? <KaderNotifications tasks={tasks}/> : null}
 
-            {session ? (
-              (portal === 'kader' || portal === 'warga') ? (
-                <KaderAccountMenu session={session}/>
-
-              ) : (
-                <button type="button" className="top-auth" onClick={()=>void client?.auth.signOut()}><LogOut size={16}/> Keluar</button>
-              )
-            ) : (
-              <Link className="top-auth" to="/masuk"><LogIn size={16}/> Masuk</Link>
-            )}
+            {!session ? (
+              <Link className="top-auth-btn" to="/masuk"><LogIn size={16}/> Masuk</Link>
+            ) : null}
           </div>
         </header>
       ) : null}
@@ -395,20 +441,40 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
   </div>;
 }
 
-function KaderNotifications({tasks}:{tasks:Task[]}) {
+function TopbarNotifications({tasks, session, portal}:{tasks:Task[]; session:Session; portal:string}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const pending=tasks.filter(task=>task.status==='assigned');
+  const count = portal === 'kader' ? pending.length : 0;
+
   return <>
-    <button type="button" className="kader-notification-trigger" aria-label={'Notifikasi, '+pending.length+' tugas aktif'} aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>
-      <Bell size={20}/>{pending.length>0 && <span>{pending.length}</span>}
+    <button
+      type="button"
+      className="topbar-icon-btn topbar-notification-btn"
+      aria-label={'Notifikasi' + (count > 0 ? `, ${count} tugas aktif` : '')}
+      aria-haspopup="dialog"
+      onClick={()=>dialog.current?.showModal()}
+    >
+      <Bell size={19} strokeWidth={2.2}/>
+      {count > 0 && <span className="topbar-badge">{count}</span>}
     </button>
     <dialog ref={dialog} className="header-dialog" aria-labelledby="notifications-title">
-      <header><h2 id="notifications-title">Notifikasi tugas</h2><button type="button" aria-label="Tutup notifikasi" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>
+      <header><h2 id="notifications-title">Notifikasi</h2><button type="button" aria-label="Tutup notifikasi" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>
       <div className="header-dialog-body">
-        {pending.length===0?<p>Belum ada tugas aktif untuk Anda.</p>:pending.map(task=>
-          <Link key={task.id} to="/verifikasi" onClick={()=>dialog.current?.close()}>
-            <ClipboardCheck size={20}/><span><strong>{task.full_name || 'Kunjungan warga'}</strong><small>{task.due_on ? new Date(task.due_on).toLocaleDateString('id-ID') : 'Jadwal belum ditentukan'} · Buka tugas</small></span><ArrowRight size={16}/>
-          </Link>)}
+        {portal === 'kader' ? (
+          pending.length===0?<p>Belum ada tugas aktif untuk Anda.</p>:pending.map(task=>
+            <Link key={task.id} to="/verifikasi" onClick={()=>dialog.current?.close()}>
+              <ClipboardCheck size={20}/><span><strong>{task.full_name || 'Kunjungan warga'}</strong><small>{task.due_on ? new Date(task.due_on).toLocaleDateString('id-ID') : 'Jadwal belum ditentukan'} · Buka tugas</small></span><ArrowRight size={16}/>
+            </Link>)
+        ) : (
+          <div style={{padding:'8px 4px'}}>
+            <p style={{fontSize:'0.88rem', color:'#475569', margin:'0 0 10px'}}>
+              Pemberitahuan dan jadwal kegiatan warga aktif.
+            </p>
+            <Link to="/warga/status" onClick={()=>dialog.current?.close()} style={{display:'flex', alignItems:'center', gap:'8px', padding:'10px 12px', background:'#f8fafc', borderRadius:'10px', textDecoration:'none', color:'#0284c7', fontWeight:600, fontSize:'0.85rem'}}>
+              <ShieldCheck size={18}/><span>Pantau status pendaftaran &amp; bantuan</span><ArrowRight size={15} style={{marginLeft:'auto'}}/>
+            </Link>
+          </div>
+        )}
       </div>
     </dialog>
   </>;
@@ -418,7 +484,7 @@ function KaderAccountMenu({session}:{session:Session}) {
   const menu=useRef<HTMLDialogElement>(null);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
-  const name=session.user.user_metadata?.display_name || session.user.email || 'Akun kader';
+  const name=session.user.user_metadata?.display_name || session.user.email || 'Akun saya';
   const photo=session.user.user_metadata?.avatar_url || localStorage.getItem('darabaru_avatar_'+session.user.id);
   async function logout(){
     if(!client || busy)return;
@@ -430,16 +496,36 @@ function KaderAccountMenu({session}:{session:Session}) {
     }catch{setMessage('Gagal keluar. Coba lagi.');setBusy(false)}
   }
   return <>
-    <button type="button" className="kader-account-trigger" aria-haspopup="dialog" onClick={()=>menu.current?.showModal()} aria-label="Menu akun">
-      {photo?<img src={photo} alt=""/>:<UserRound size={22}/>}<ChevronDown size={15}/>
+    <button type="button" className="topbar-avatar-btn" aria-haspopup="dialog" onClick={()=>menu.current?.showModal()} aria-label={'Menu akun ' + name}>
+      {photo ? (
+        <img src={photo} alt={name} className="topbar-avatar-img"/>
+      ) : (
+        <div className="topbar-avatar-placeholder">
+          {(name[0] || 'U').toUpperCase()}
+        </div>
+      )}
     </button>
     <dialog ref={menu} id="kader-account-menu" className="header-dialog" aria-labelledby="account-dialog-title">
-      <header><h2 id="account-dialog-title">Akun saya</h2><button type="button" aria-label="Tutup akun" onClick={()=>menu.current?.close()}><X size={20}/></button></header>
+      <header><h2 id="account-dialog-title">Akun Saya</h2><button type="button" aria-label="Tutup akun" onClick={()=>menu.current?.close()}><X size={20}/></button></header>
       <div className="header-dialog-body">
-      <strong>{name}</strong>
-      <Link to="/akun" onClick={()=>menu.current?.close()}><UserRound size={17}/>Profil dan pengaturan</Link>
-      <button type="button" disabled={busy} onClick={()=>void logout()}><LogOut size={17}/>{busy?'Sedang keluar…':'Keluar'}</button>
-      {message && <p role="alert">{message}</p>}
+        <div style={{display:'flex', alignItems:'center', gap:'12px', padding:'6px 0 14px', borderBottom:'1px solid #e2e8f0', marginBottom:'10px'}}>
+          <div className="topbar-avatar-btn" style={{width:'46px', height:'46px'}}>
+            {photo ? <img src={photo} alt={name} className="topbar-avatar-img"/> : <div className="topbar-avatar-placeholder" style={{fontSize:'1.1rem'}}>{(name[0] || 'U').toUpperCase()}</div>}
+          </div>
+          <div style={{minWidth:0, flex:1}}>
+            <strong style={{display:'block', fontSize:'0.95rem', color:'#0f172a', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{name}</strong>
+            <small style={{display:'block', color:'#64748b', fontSize:'0.78rem', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{session.user.email}</small>
+          </div>
+        </div>
+        <Link to="/akun" onClick={()=>menu.current?.close()} style={{display:'flex', alignItems:'center', gap:'10px', padding:'10px 12px', borderRadius:'10px', textDecoration:'none', color:'#1e293b', fontWeight:600, fontSize:'0.88rem'}}>
+          <UserRound size={18} color="#0284c7"/>
+          <span>Profil &amp; Pengaturan Foto</span>
+        </Link>
+        <button type="button" disabled={busy} onClick={()=>void logout()} style={{display:'flex', alignItems:'center', gap:'10px', padding:'10px 12px', borderRadius:'10px', border:'none', background:'transparent', color:'#ef4444', fontWeight:600, fontSize:'0.88rem', cursor:'pointer', width:'100%', textAlign:'left'}}>
+          <LogOut size={18}/>
+          <span>{busy ? 'Sedang keluar…' : 'Keluar dari Akun'}</span>
+        </button>
+        {message && <p role="alert" style={{color:'#ef4444', fontSize:'0.8rem', margin:'8px 0 0'}}>{message}</p>}
       </div>
     </dialog>
   </>;
@@ -458,7 +544,7 @@ function PortalHub() {
           <div>
             <div className="live-row">
               <div>
-                <span className="eyebrow">Warga Cipondoh Indah</span>
+                <span className="eyebrow">Layanan Warga</span>
                 <h2>Portal Warga</h2>
               </div>
               <span className="badge blue">Warga</span>
@@ -671,16 +757,7 @@ function AuthPage({session,portal}:{session:Session|null;portal:PortalMode}) {
 }
 
 function AccountPage({session,refresh,isKader,isAdmin,portal}:{session:Session|null;refresh:()=>Promise<void>;isKader?:boolean;isAdmin?:boolean;portal?:PortalMode}) {
-  const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
-  const [factorId,setFactorId]=useState('');const [qr,setQr]=useState('');const [code,setCode]=useState('');
-  const [verifiedFactor,setVerifiedFactor]=useState('');const [aal,setAal]=useState('');
-  useEffect(()=>{if(!client)return;void Promise.all([client.auth.mfa.listFactors(),client.auth.mfa.getAuthenticatorAssuranceLevel()]).then(([factors,level])=>{
-    setVerifiedFactor(factors.data?.totp?.[0]?.id??'');setAal(level.data?.currentLevel??'');
-  })},[]);
-  async function changePassword(event:FormEvent){event.preventDefault();if(!client)return;setBusy(true);setMessage('');try{const {error}=await client.auth.updateUser({password});if(error)throw error;setPassword('');setMessage('Kata sandi berhasil diganti.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
-  async function enroll(){if(!client)return;setBusy(true);setMessage('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'DaraBaru'});if(error)throw error;setFactorId(data.id);setQr(data.totp.qr_code)}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
-  async function verify(){if(!client)return;setBusy(true);setMessage('');try{const id=factorId||verifiedFactor;if(!id)throw Error('No factor');const {error}=await client.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error;setVerifiedFactor(id);setFactorId('');setQr('');setCode('');setAal('aal2');await refresh();setMessage('Verifikasi dua langkah aktif untuk sesi ini.')}catch(cause){setMessage(friendly(cause))}finally{setBusy(false)}}
-  return <Page eyebrow="Profil Akun" title="Akun saya">
+  return <Page eyebrow="Pengaturan" title="Pengaturan Akun">
     {isKader ? (
       <RoleModeSwitcher
         session={session}
@@ -691,51 +768,15 @@ function AccountPage({session,refresh,isKader,isAdmin,portal}:{session:Session|n
     ) : null}
     <AccountProfile key={session?.user.id} session={session} client={client} refresh={refresh} friendlyError={friendly}/>
 
-    <div className="surface form-panel" style={{borderRadius: '24px', padding: '1.75rem', marginTop: '1.5rem'}}>
-      <div style={{display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1.25rem'}}>
-        <div style={{width: '36px', height: '36px', borderRadius: '10px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-          <ShieldCheck size={20} />
-        </div>
-        <div>
-          <h3 style={{margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a'}}>Keamanan &amp; Akses Akun</h3>
-          <p style={{margin: 0, fontSize: '0.82rem', color: '#64748b'}}>Kelola kata sandi dan proteksi autentikator dua langkah.</p>
-        </div>
-      </div>
-
-      <div style={{display: 'flex', flexDirection: 'column', gap: '0.75rem'}}>
-        <SettingsSection title="Kata sandi" description="Perbarui kata sandi akun">
-          <div className="surface form-panel" style={{border: 'none', background: 'transparent', padding: '0.5rem 0 0'}}>
-            <form onSubmit={changePassword}>
-              <label>Kata sandi baru<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 12 karakter"/></label>
-              <button className="primary-button" disabled={busy} type="submit" style={{marginTop: '0.5rem'}}>Simpan kata sandi baru</button>
-            </form>
-          </div>
-        </SettingsSection>
-
-        <SettingsSection title="Verifikasi dua langkah (2FA)" description={aal==='aal2'?'Aktif untuk sesi ini':'Lindungi akses dengan autentikator'}>
-          <div className="surface form-panel" style={{border: 'none', background: 'transparent', padding: '0.5rem 0 0'}}>
-            <p style={{fontSize: '0.85rem', color: '#475569', marginBottom: '0.75rem'}}>
-              Status sesi saat ini: <strong style={{color: aal==='aal2' ? '#16a34a' : '#d97706'}}>{aal==='aal2'?'Terverifikasi dua langkah':'Belum diverifikasi dua langkah'}</strong>
-            </p>
-            {!verifiedFactor&&!factorId?<button className="secondary-button" disabled={busy} onClick={()=>void enroll()}>Pasang aplikasi autentikator</button>:null}
-            {qr?<><p style={{fontSize: '0.82rem', color: '#64748b'}}>Pindai kode berikut dengan aplikasi autentikator di ponsel Anda (Google Authenticator / Authy).</p><img className="live-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Kode QR untuk autentikator DaraBaru"/></>:null}
-            {(factorId||verifiedFactor)&&aal!=='aal2'?<div style={{marginTop: '0.75rem'}}><label>Kode enam digit<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value)} placeholder="123456"/></label><button className="primary-button" disabled={busy||code.length!==6} onClick={()=>void verify()} style={{marginTop: '0.5rem'}}>Verifikasi kode</button></div>:null}
-          </div>
-        </SettingsSection>
-      </div>
-    </div>
-
-    <div style={{marginTop: '1.5rem', textAlign: 'center'}}>
+    <div style={{marginTop: '2rem', textAlign: 'center'}}>
       <Link to="/privasi" style={{fontSize: '0.82rem', color: '#64748b', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600}}>
         <Info size={15}/> Pemberitahuan & Kebijakan Privasi Data
       </Link>
     </div>
-
-    {message?<Alert>{message}</Alert>:null}
   </Page>;
 }
 
-function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {return <Page eyebrow="Layanan Warga" title="Bersama untuk warga"><div className="surface live-hero"><h2>Pendaftaran dan verifikasi warga Cipondoh Indah</h2><p>Daftar dengan akun pribadi, pantau status, dan tindak lanjuti pemeriksaan dari tim DaraBaru.</p>
+function HomePage({session,notice}:{session:Session|null;notice:Notice|null}) {return <Page eyebrow="Layanan Warga" title="Bersama untuk warga"><div className="surface live-hero"><h2>Pendaftaran dan verifikasi warga</h2><p>Daftar dengan akun pribadi, pantau status, dan tindak lanjuti pemeriksaan dari tim DaraBaru.</p>
     <div className="live-actions"><Link className="primary-button" to={session?'/warga/daftar':'/masuk'}>{session?'Mulai pendaftaran':'Masuk ke layanan'} <ArrowRight size={18}/></Link><Link className="secondary-button" to="/warga/program">Lihat program bantuan <ArrowRight size={18}/></Link></div></div>
     <div className="live-grid"><div className="surface information-card"><ShieldCheck size={25}/><h2>Status pribadi</h2><p>Setiap warga hanya melihat pendaftaran yang dibuat melalui akunnya.</p></div><div className="surface information-card"><Gift size={25}/><h2>Bantuan Model 2</h2><p>Klaim bantuan sembako dan pilihan penyerahan langsung ke rumah.</p></div><div className="surface information-card"><UsersRound size={25}/><h2>Pemeriksaan manusia</h2><p>Kader mencatat kunjungan; keputusan akhir ditetapkan tim DaraBaru.</p></div></div>
     {!notice?<Alert>Pendaftaran belum dibuka karena pemberitahuan privasi belum diterbitkan.</Alert>:null}</Page>}
@@ -800,9 +841,9 @@ function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,ref
     finally {setClaiming('');}
   }
 
-  const wargaPrograms = programs.filter(p => (p.target_audience ?? 'warga') === 'warga');
+  const wargaPrograms = programs.filter(p => p.status === 'published' && (p.target_audience ?? 'warga') === 'warga');
 
-  return <Page eyebrow="Program Bantuan Warga" title="Katalog program aktif">
+  return <Page eyebrow="Layanan Warga" title="Program Bantuan">
     {session && !isVerifiedCitizen ? (
       <div style={{
         background: '#fffbeb',
@@ -840,12 +881,6 @@ function ProgramPage({programs,claims,registrations=[],session,isAdmin=false,ref
           <span className="badge green">Program Warga</span>
         </div>
         <p>{p.benefit_description}</p>
-        <div className="live-note" style={{padding: '0.6rem 0.8rem', background: '#f8fafc', borderRadius: '10px', margin: '0.6rem 0'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#475569'}}>
-            <CheckCircle2 size={14} color="#0052cc"/>
-            <span><strong>Sasaran:</strong> {p.eligibility_text}</span>
-          </div>
-        </div>
         <p className="live-muted">Sisa kuota: <strong>{sisa} dari {p.total_quota} {p.benefit_unit_label}</strong></p>
         {myClaim?<div className="live-notice-preview"><strong>Klaim Diajukan (1 Email = 1 Kuota)</strong><p>Status: {myClaim.status}</p><Link to="/warga/status">Lihat status klaim</Link></div>:
           <button className="primary-button" type="button" disabled={sisa<=0||claiming===p.id||(Boolean(session)&&!isVerifiedCitizen)} onClick={()=>void apply(p.id)}>
@@ -860,17 +895,36 @@ function MyStatus({items,claims,programs,refresh}:{items:Registration[];claims:C
   return <section className="warga-records"><h1 tabIndex={-1}>Status saya</h1><h2>Pendaftaran warga</h2>
     {items.length===0?<p>Belum ada pendaftaran. <Link to="/warga/daftar">Mulai mendaftar</Link></p>:items.map(item=>
       <article className="warga-record" key={item.id}>
-        <div className="warga-record-head"><h3>{item.full_name}</h3><Status value={item.status}/></div>
-        <p className="warga-record-location"><MapPin size={16}/>{item.area_code.replace(/-/g,' ')}</p>
-        <p>{item.person_type==='child'?'Wali: '+item.guardian_name:'Pendaftaran diri sendiri'} · {new Date(item.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</p>
+        <div className="warga-record-head">
+          <div className="warga-record-identity">
+            <h3>{item.full_name}</h3>
+            {item.person_type === 'child' ? <span className="warga-role-pill">Balita/Anak</span> : null}
+          </div>
+          <div>
+            {item.status === 'assigned' && !item.identity_confirmed_at ? (
+              <CaseQr item={item} refresh={refresh} compact />
+            ) : (
+              <Status value={item.status}/>
+            )}
+          </div>
+        </div>
+        <p className="warga-record-location"><MapPin size={14}/>{item.area_code.replace(/-/g,' ')}</p>
         <CitizenVerificationPanel status={item.status==='assigned' && item.identity_confirmed_at?'verified':item.status} areaCode={item.area_code} caseId={item.id}/>
-        <CaseQr item={item} refresh={refresh}/>
+        {item.status !== 'assigned' || item.identity_confirmed_at ? <CaseQr item={item} refresh={refresh}/> : null}
       </article>)}
-    <h2>Klaim bantuan</h2>
-    {claims.length===0?<div className="surface information-card"><p>Belum ada klaim bantuan aktif. <Link to="/warga/program">Lihat program</Link></p></div>:<div className="case-list">{claims.map(claim=>{
-      const prog=programs.find(p=>p.id===claim.program_id);
-      return <div className="surface status-card" key={claim.id}><div><span className="eyebrow">KLAIM BANTUAN</span><h2>{prog?.title??'Program'}</h2><p>Diajukan pada {new Date(claim.created_at).toLocaleDateString('id-ID')}</p></div><span className="badge blue">{claim.status}</span>{claim.eligibility_reason?<div className="status-note"><Info size={16}/>{claim.eligibility_reason}</div>:null}</div>;
-    })}</div>}
+    {claims.length > 0 ? (
+      <>
+        <h2 style={{marginTop:'1.75rem'}}>Klaim bantuan</h2>
+        <div className="case-list">{claims.map(claim=>{
+          const prog=programs.find(p=>p.id===claim.program_id);
+          return <div className="surface status-card" key={claim.id}><div><span className="eyebrow">KLAIM BANTUAN</span><h2>{prog?.title??'Program'}</h2><p>Diajukan pada {new Date(claim.created_at).toLocaleDateString('id-ID')}</p></div><span className="badge blue">{claim.status}</span>{claim.eligibility_reason?<div className="status-note"><Info size={16}/>{claim.eligibility_reason}</div>:null}</div>;
+        })}</div>
+      </>
+    ) : (
+      <div className="warga-claim-empty-compact">
+        <p>Belum ada klaim bantuan aktif. <Link to="/warga/program">Lihat program</Link></p>
+      </div>
+    )}
   </section>;
 }
 
@@ -882,7 +936,7 @@ function CitizenVerificationCodes({items,refresh}:{items:Registration[];refresh:
   </article>)}</>;
 }
 
-function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=>Promise<void>}) {
+function CaseQr({item,refresh,compact}:{item:Registration;refresh:(background?:boolean)=>Promise<void>;compact?:boolean}) {
   const [image,setImage]=useState('');
   const [expires,setExpires]=useState('');
   const [error,setError]=useState('');
@@ -965,7 +1019,7 @@ function CaseQr({item,refresh}:{item:Registration;refresh:(background?:boolean)=
   if(item.status!=='assigned')return <p>QR tersedia setelah kader ditugaskan.</p>;
 
   return <>
-    <button className="record-qr-trigger" type="button" aria-haspopup="dialog" onClick={()=>{dialog.current?.showModal();if(!loading)void issue()}}><QrCode size={18}/>Tampilkan QR</button>
+    <button className={compact ? "record-qr-trigger-compact" : "record-qr-trigger"} type="button" aria-haspopup="dialog" onClick={()=>{dialog.current?.showModal();if(!loading)void issue()}}><QrCode size={compact ? 14 : 18}/>Tampilkan QR</button>
     <dialog ref={dialog} className="header-dialog record-qr-dialog" aria-label={'QR pendaftaran '+item.full_name}>
       <header><h2>QR pendaftaran</h2><button type="button" aria-label="Tutup QR" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>
       <div className="record-qr-body">
@@ -984,8 +1038,11 @@ async function compressPhoto(file:File):Promise<string> {
   const bitmap=await createImageBitmap(file);const scale=Math.min(1,720/Math.max(bitmap.width,bitmap.height));
   const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
   canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  for(const quality of [.72,.55,.4]){const image=canvas.toDataURL('image/webp',quality).split(',')[1];if(image.length<330000)return image}
-  throw new Error('Photo too large');
+  for(const quality of [.80,.68,.55,.42,.32]){
+    const image=canvas.toDataURL('image/webp',quality).split(',')[1];
+    if(Math.round((image.length*3)/4) <= 290*1024) return image;
+  }
+  return canvas.toDataURL('image/webp',0.30).split(',')[1];
 }
 
 function IdentityScanner({refresh, onDone}:{refresh:(background?:boolean)=>Promise<void>; onDone?:()=>void}) {
@@ -1714,6 +1771,7 @@ function KaderPage({session,tasks,programs=[],claims=[],refresh,isKader,isAdmin}
             isKader={isKader}
             isAdmin={isAdmin}
           />
+          {session && client ? <KaderDonationTasks client={client} session={session}/> : null}
           {kaderOnlyPrograms.length > 0 ? (
             <div style={{ maxWidth: '560px', margin: '0.75rem auto 6.5rem', padding: '0 1rem' }}>
               <div style={{
@@ -2161,7 +2219,7 @@ async function compressEvidencePhoto(file: File): Promise<{base64: string; mime:
       const img = new Image();
       img.onerror = () => reject(new Error('Format foto tidak didukung'));
       img.onload = () => {
-        const maxDim = 1024;
+        const maxDim = 960;
         let {width, height} = img;
         if (width > maxDim || height > maxDim) {
           if (width > height) {
@@ -2180,11 +2238,21 @@ async function compressEvidencePhoto(file: File): Promise<{base64: string; mime:
           reject(new Error('Gagal menyiapkan kanvas gambar'));
           return;
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-        const [header, base64] = dataUrl.split(',');
+        let quality = 0.82;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+        let [header, base64] = dataUrl.split(',');
+        let bytes = Math.round((base64.length * 3) / 4);
+        while (bytes > 290 * 1024 && quality > 0.35) {
+          quality -= 0.06;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+          [header, base64] = dataUrl.split(',');
+          bytes = Math.round((base64.length * 3) / 4);
+        }
         const mime = header.match(/:(.*?);/)?.[1] || 'image/jpeg';
-        const sizeKb = Math.round((base64.length * 3) / 4 / 1024);
+        const sizeKb = Math.round(bytes / 1024);
         resolve({base64, mime, sizeKb});
       };
       img.src = e.target?.result as string;
@@ -2193,7 +2261,7 @@ async function compressEvidencePhoto(file: File): Promise<{base64: string; mime:
   });
 }
 
-function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:string;templates:KaderFormTemplate[];tasks:Task[];session:Session|null;refresh:()=>Promise<void>}) {
+function KaderFormFillPage({unitName,unitId,templates,tasks,session,refresh}:{unitName:string;unitId:string;templates:KaderFormTemplate[];tasks:Task[];session:Session|null;refresh:()=>Promise<void>}) {
   const {id}=useParams();
   const [params]=useSearchParams();
   const template=templates.find(t=>t.id===id);
@@ -2258,22 +2326,21 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
     setDriveSending(true);
     setDriveResult('');
     try {
-      const webhookUrl = import.meta.env.VITE_GOOGLE_APPS_SCRIPT_DRIVE_WEBHOOK ||
-        'https://script.google.com/macros/s/AKfycbxjwKGKJYvN4e_PVrCS5bmhaYH7QEGGF-U2Ey3dJnUrtXfznV0aHEwX2z7M4GWDEjbpWg/exec';
+      const webhookUrl = import.meta.env.VITE_GOOGLE_APPS_SCRIPT_DRIVE_WEBHOOK;
+      if (!webhookUrl) throw new Error('Arsip Google Drive belum dikonfigurasi.');
       
       const citizenLabel = selectedTask?.full_name || manualCitizenName || 'Warga_Posyandu';
       const cleanName = citizenLabel.replace(/[^a-zA-Z0-9]/g, '_');
       const filename = `SPJ_${template?.id || 'Form'}_${cleanName}_${new Date().toISOString().slice(0,10)}.pdf`;
 
-      const summaryPayload = `LAPORAN RESMI POSYANDU KASIH IBU RW 07\n` +
-        `KELURAHAN CIPONDOH INDAH - KECAMATAN CIPONDOH - KOTA TANGERANG\n` +
+      const summaryPayload = `LAPORAN POSYANDU: ${unitName}
+` +
         `===============================================================\n` +
         `Formulir: ${template?.title}\n` +
         `Instansi: ${template?.agency}\n` +
         `Warga: ${citizenLabel}\n` +
         `Tanggal Pelaksanaan: ${new Date().toLocaleDateString('id-ID')}\n` +
         `Petugas Kader: ${session?.user.email || 'Kader Lapangan'}\n` +
-        `Rekening BJB Posyandu: 0113705468101 (a.n POSYANDU KASIH IBU)\n` +
         `---------------------------------------------------------------\n` +
         `HASIL PENCATATAN FORMULIR:\n` +
         Object.entries(answers).map(([k, v]) => `• ${k}: ${v}`).join('\n') +
@@ -2302,7 +2369,7 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
         throw new Error(resJson.message || 'Gagal mengirim ke Google Drive');
       }
     } catch (err) {
-      setDriveResult('Dokumen telah diantrekan ke Google Drive Posko.');
+      setDriveResult(err instanceof Error ? err.message : 'Dokumen gagal dikirim.');
     } finally {
       setDriveSending(false);
     }
@@ -2593,7 +2660,7 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
               <CheckCircle2 size={16}/> Kehadiran Meja 1 Tercatat Otomatis: {scannedCitizen.member.full_name}
             </div>
             <p style={{margin:0,fontSize:'0.78rem',color:'#15803d'}}>
-              Kelompok: {scannedCitizen.member.target_group} ({scannedCitizen.member.age_months} Bln) · Ortu: {scannedCitizen.household.head_name} · RT {scannedCitizen.household.rt}/RW {scannedCitizen.household.rw} Cipondoh Indah
+              Kelompok: {scannedCitizen.member.target_group} ({scannedCitizen.member.age_months} Bln) · Ortu: {scannedCitizen.household.head_name} · RT {scannedCitizen.household.rt}/RW {scannedCitizen.household.rw} {scannedCitizen.household.subdistrict}
             </p>
           </div>
         ) : null}
@@ -2763,6 +2830,7 @@ function KaderFormFillPage({unitId,templates,tasks,session,refresh}:{unitId:stri
 }
 
 type PosyanduUnit = {
+  city: string;
   id: string;
   name: string;
   code: string;
@@ -2823,13 +2891,14 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
   const [rw, setRw] = useState('');
   const [rt, setRt] = useState('');
   const [address, setAddress] = useState('');
+  const [city,setCity]=useState(''), [district,setDistrict]=useState(''), [village,setVillage]=useState('');
   const [bjb, setBjb] = useState('');
   const [leaderName, setLeaderName] = useState('');
   const [leaderPhone, setLeaderPhone] = useState('');
   const [leaderEmail, setLeaderEmail] = useState('');
   const [googleMapsUrl, setGoogleMapsUrl] = useState('');
-  const [latitude, setLatitude] = useState<string>('-6.185265');
-  const [longitude, setLongitude] = useState<string>('106.678120');
+  const [latitude, setLatitude] = useState<string>('');
+  const [longitude, setLongitude] = useState<string>('');
   const [leaderCheckBusy, setLeaderCheckBusy] = useState(false);
   const [leaderCheckInfo, setLeaderCheckInfo] = useState<{
     exists: boolean;
@@ -2888,13 +2957,13 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
     setRw('');
     setRt('');
     setAddress('');
-    setBjb('');
+    setBjb(''); setCity(''); setDistrict(''); setVillage('');
     setLeaderName('');
     setLeaderPhone('');
     setLeaderEmail('');
-    setGoogleMapsUrl('https://www.google.com/maps?q=-6.185265,106.678120');
-    setLatitude('-6.185265');
-    setLongitude('106.678120');
+    setGoogleMapsUrl('');
+    setLatitude('');
+    setLongitude('');
     setLeaderCheckInfo(null);
     setShowAddModal(true);
   };
@@ -2905,15 +2974,13 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
     setRw(u.rw || '');
     setRt(u.rt || '');
     setAddress(u.address || '');
-    setBjb(u.bank_account_number || '');
+    setBjb(u.bank_account_number || ''); setCity(u.city || ''); setDistrict(u.district || ''); setVillage(u.subdistrict || '');
     setLeaderName(u.leader_name || '');
     setLeaderPhone(u.leader_phone || '');
     setLeaderEmail(u.leader_email || '');
-    const lat = u.latitude ?? -6.185265;
-    const lng = u.longitude ?? 106.678120;
-    setLatitude(String(lat));
-    setLongitude(String(lng));
-    setGoogleMapsUrl(u.google_maps_url || `https://www.google.com/maps?q=${lat},${lng}`);
+    setLatitude(u.latitude?.toString() ?? '');
+    setLongitude(u.longitude?.toString() ?? '');
+    setGoogleMapsUrl(u.google_maps_url || '');
     setLeaderCheckInfo(null);
     setShowAddModal(true);
   };
@@ -2945,9 +3012,11 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
     setBusy(true);
     setMessage('');
     try {
-      const latNum = parseFloat(latitude) || -6.185265;
-      const lngNum = parseFloat(longitude) || 106.678120;
-      const {error} = await client.rpc('save_posyandu_unit_admin', {
+      const latNum = Number(latitude);
+      const lngNum = Number(longitude);
+      if (!latitude.trim() || !longitude.trim() || !Number.isFinite(latNum) || !Number.isFinite(lngNum) || Math.abs(latNum)>90 || Math.abs(lngNum)>180) throw new Error('Periksa koordinat Posyandu.');
+      const {error} = await client.rpc('save_posyandu_location', {
+        p_city:city.trim(),p_district:district.trim(),p_village:village.trim(),
         p_unit_id: editUnitId,
         p_name: name.trim(),
         p_rw: rw.trim(),
@@ -3092,13 +3161,13 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
                 {u.leader_email ? <span style={{display: 'block', color: '#0052cc', fontSize: '0.75rem'}}>{u.leader_email}</span> : null}
               </div>
               <div>
-                <span style={{color: '#94a3b8', display: 'block'}}>Rekening Bank BJB</span>
+                <span style={{color: '#94a3b8', display: 'block'}}>{u.bank_name || 'Rekening operasional'}</span>
                 <strong>{u.bank_account_number || '–'}</strong>
-                <span style={{display: 'block', color: '#475569'}}>{u.bank_account_holder || u.name}</span>
+                <span style={{display: 'block', color: '#475569'}}>{u.bank_account_holder || 'Belum diisi'}</span>
               </div>
               <div>
                 <span style={{color: '#94a3b8', display: 'block'}}>Jadwal &amp; Strata</span>
-                <strong>Strata {u.strata.toUpperCase()}</strong>
+                <strong>{u.strata ? 'Strata '+u.strata.toUpperCase() : 'Strata belum diisi'}</strong>
                 <span style={{display: 'block', color: '#475569'}}>{u.operational_schedule}</span>
               </div>
               <div>
@@ -3123,7 +3192,7 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
             </div>
             <form onSubmit={handleCreate} className="family-form">
               <label>
-                Nama Posyandu (Contoh: Posyandu Kasih Ibu RW 07)
+                Nama Posyandu
                 <input type="text" required value={name} onChange={e=>setName(e.target.value)}/>
               </label>
 
@@ -3134,24 +3203,24 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
                     type="text"
                     value={googleMapsUrl}
                     onChange={e=>handleMapsUrlChange(e.target.value)}
-                    placeholder="Tempel link Google Maps (contoh: https://www.google.com/maps/@-6.185265,106.678120,17z)"
+                    placeholder="Tempel tautan lokasi"
                   />
                 </label>
                 <div className="form-two-col" style={{marginBottom: '0.6rem'}}>
-                  <label>Latitude (Garis Lintang)<input type="text" required value={latitude} onChange={e=>setLatitude(e.target.value)} placeholder="-6.185265"/></label>
-                  <label>Longitude (Garis Bujur)<input type="text" required value={longitude} onChange={e=>setLongitude(e.target.value)} placeholder="106.678120"/></label>
+                  <label>Latitude (Garis Lintang)<input type="text" required value={latitude} onChange={e=>setLatitude(e.target.value)} placeholder="Lintang"/></label>
+                  <label>Longitude (Garis Bujur)<input type="text" required value={longitude} onChange={e=>setLongitude(e.target.value)} placeholder="Bujur"/></label>
                 </div>
                 <div style={{height: '165px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1'}}>
-                  <GoogleMapView
-                    lat={parseFloat(latitude) || -6.185265}
-                    lng={parseFloat(longitude) || 106.678120}
+                  {latitude.trim() && longitude.trim() && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) ? <GoogleMapView
+                    lat={Number(latitude)}
+                    lng={Number(longitude)}
                     zoom={16}
                     title={name || 'Lokasi Posyandu'}
                     subtitle={address || 'Titik Koordinat Google Maps'}
                     interactive={false}
                     showDirectionsBtn={false}
                     height="165px"
-                  />
+                  /> : <p>Masukkan koordinat untuk melihat peta.</p>}
                 </div>
               </div>
 
@@ -3159,8 +3228,9 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
                 <label>RW<input type="text" required maxLength={3} value={rw} onChange={e=>setRw(e.target.value)} placeholder="07"/></label>
                 <label>RT<input type="text" maxLength={3} value={rt} onChange={e=>setRt(e.target.value)} placeholder="08"/></label>
               </div>
-              <label>Alamat Lengkap Balai Posyandu<input type="text" required value={address} onChange={e=>setAddress(e.target.value)} placeholder="Jl. Durian Raya Poris Indah"/></label>
-              <label>Nomor Rekening Bank BJB (Untuk SPJ)<input type="text" value={bjb} onChange={e=>setBjb(e.target.value)} placeholder="0113705468101"/></label>
+              <label>Kota / kabupaten<input required value={city} onChange={e=>setCity(e.target.value)}/></label><label>Kecamatan<input required value={district} onChange={e=>setDistrict(e.target.value)}/></label><label>Kelurahan / desa<input required value={village} onChange={e=>setVillage(e.target.value)}/></label>
+              <label>Alamat Lengkap Balai Posyandu<input type="text" required value={address} onChange={e=>setAddress(e.target.value)} placeholder="Alamat tempat pelayanan"/></label>
+              <label>Nomor rekening (opsional)<input type="text" value={bjb} onChange={e=>setBjb(e.target.value)} placeholder="Nomor rekening"/></label>
 
               <div style={{background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '0.85rem', marginBottom: '0.5rem'}}>
                 <label style={{marginBottom: '0.4rem'}}>
@@ -3170,7 +3240,7 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
                       type="email"
                       value={leaderEmail}
                       onChange={e=>{setLeaderEmail(e.target.value); setLeaderCheckInfo(null);}}
-                      placeholder="contoh: astriessusanti@gmail.com"
+                      placeholder="Email ketua"
                       style={{flex: 1, marginBottom: 0}}
                     />
                     <button
@@ -3203,7 +3273,7 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
                 ) : null}
                 <div className="form-two-col">
                   <label>Nama Ketua Posyandu<input type="text" required value={leaderName} onChange={e=>setLeaderName(e.target.value)} placeholder="Astree Susanti"/></label>
-                  <label>Nomor WhatsApp Ketua<input type="tel" required value={leaderPhone} onChange={e=>setLeaderPhone(e.target.value)} placeholder="082137060105"/></label>
+                  <label>Nomor WhatsApp Ketua<input type="tel" required value={leaderPhone} onChange={e=>setLeaderPhone(e.target.value)} placeholder="Nomor WhatsApp"/></label>
                 </div>
               </div>
 
@@ -3220,13 +3290,13 @@ function PosyanduAdminManager({refresh}:{refresh:()=>Promise<void>}) {
 }
 
 const adminSections = [
-  ['pendaftaran', 'Pendaftaran'], ['posyandu', 'Posyandu'], ['kader', 'Akses kader'],
+  ['donasi', 'Donation Management'], ['pendaftaran', 'Pendaftaran'], ['posyandu', 'Posyandu'], ['kader', 'Akses kader'],
   ['formulir', 'Izin formulir'], ['wilayah', 'Dashboard wilayah']
 ] as const;
 
-function AdminPage({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {
+function AdminPage({data,refresh,session}:{data:Data;refresh:()=>Promise<void>;session:Session}) {
   const [params] = useSearchParams();
-  const section = adminSections.find(([id]) => id === params.get('bagian'))?.[0] ?? 'pendaftaran';
+  const section = adminSections.find(([id]) => id === params.get('bagian'))?.[0] ?? 'donasi';
   const metrics = [
     ['Pendaftaran', data.registrations.length],
     ['Dalam verifikasi', data.registrations.filter(item => item.status === 'assigned').length],
@@ -3240,6 +3310,7 @@ function AdminPage({data,refresh}:{data:Data;refresh:()=>Promise<void>}) {
       {adminSections.map(([id,label]) => <Link key={id} to={{search:'?bagian='+id}}
         aria-current={section === id ? 'page' : undefined}>{label}</Link>)}
     </nav>
+    {section === 'donasi' && client && <DonationManagement client={client} session={session} areas={data.areas} kaders={data.kaders}/>}
     {section === 'pendaftaran' && <section className="staff-queue">
       <h2>Antrean pemeriksaan</h2>
       {data.registrations.map(item => <details key={item.id}>
@@ -3437,28 +3508,31 @@ function App(){
   useEffect(()=>{
     if(!client){setAuthReady(true);return;}
 
-    // Cross-subdomain session handoff (2-Switch Warga ⇄ Kader ⇄ Staff)
     const initAuth = async () => {
       try {
-        if (typeof window !== 'undefined' && window.location.hash.includes('sb_access_token=')) {
-          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-          const accessToken = hashParams.get('sb_access_token');
-          const refreshToken = hashParams.get('sb_refresh_token');
-          if (accessToken && refreshToken) {
-            await client.auth.setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken
-            });
-            window.history.replaceState(null, '', window.location.pathname + window.location.search);
-          }
+        if (window.location.hash.includes('sb_access_token=')) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
+        const currentUrl = new URL(window.location.href);
+        if (currentUrl.searchParams.get('ganti') === '1') {
+          await client.auth.signOut({scope:'local'});
+          currentUrl.searchParams.delete('ganti');
+          window.history.replaceState(null, '', currentUrl.pathname + currentUrl.search);
+        }
+        const {data} = await client.auth.getSession();
+        if (data.session) {
+          const {data:verified,error} = await client.auth.getUser();
+          if (error || verified.user?.id !== data.session.user.id) {
+            await client.auth.signOut({scope:'local'});
+            setSession(null);
+          } else setSession(data.session);
+        } else setSession(null);
       } catch (err) {
-        console.warn('Cross-portal session handoff warning:', err);
+        await client.auth.signOut({scope:'local'}).catch(()=>{});
+        setSession(null);
+      } finally {
+        setAuthReady(true);
       }
-
-      const {data} = await client.auth.getSession();
-      setSession(data.session);
-      setAuthReady(true);
     };
 
     void initAuth();
@@ -3483,28 +3557,19 @@ function App(){
     }
   }, []);
 
-  // Kunci kestabilan layar mobile: Cegah gesture zoom & pinch-to-zoom di HP (iOS & Android)
+  // Kunci kestabilan layar mobile: Cegah gesture zoom iOS Safari tanpa memblokir touch normal
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Cegah multi-touch pinch zoom
-    const preventPinchZoom = (e: TouchEvent) => {
-      if (e.touches && e.touches.length > 1) {
-        e.preventDefault();
-      }
-    };
-
-    // Cegah gesturestart/change bawaan Safari iOS
+    // Cegah gesture pinch zoom bawaan Safari iOS
     const preventGesture = (e: Event) => {
       e.preventDefault();
     };
 
-    document.addEventListener('touchstart', preventPinchZoom, { passive: false });
     document.addEventListener('gesturestart', preventGesture as any, { passive: false });
     document.addEventListener('gesturechange', preventGesture as any, { passive: false });
 
     return () => {
-      document.removeEventListener('touchstart', preventPinchZoom);
       document.removeEventListener('gesturestart', preventGesture as any);
       document.removeEventListener('gesturechange', preventGesture as any);
     };
@@ -3529,15 +3594,10 @@ function App(){
 
   const {data,loading,error,refresh}=useData(session);
 
-  if(!authReady) return <div className="live-loading">Memuat layanan…</div>;
+  if(!authReady) return <div className="live-loading"><div className="family-spinner"/></div>;
 
-  const isKader = data.roles.includes('kader') ||
-    data.roles.includes('admin') ||
-    session?.user?.email === 'russtan996@gmail.com';
-
-  const isAdmin = data.roles.includes('admin') ||
-    session?.user?.email === 'russtan996@gmail.com' ||
-    session?.user?.user_metadata?.registration_intent === 'admin';
+  const isAdmin = data.roles.includes('admin');
+  const isKader = data.roles.includes('kader') || isAdmin;
 
   // Default redirect root based on subdomain
   const defaultRoot = portal === 'kader'
@@ -3548,10 +3608,10 @@ function App(){
 
   return (
     <BrowserRouter>
-      <Shell tasks={data.tasks.filter(task=>task.kader_user_id===session?.user.id)} session={session} roles={data.roles} portal={portal} isKader={isKader} isAdmin={isAdmin}>
+      <Shell key={session?.user.id ?? 'guest'} tasks={data.tasks.filter(task=>task.kader_user_id===session?.user.id)} session={session} roles={data.roles} portal={portal} isKader={isKader} isAdmin={isAdmin}>
         {!client?<Alert>Konfigurasi Supabase publik belum tersedia.</Alert>:null}
         {error?<Alert>{error}</Alert>:null}
-        {loading && data.areas.length === 0 ? <p className="live-loading">Memuat data…</p> : (
+        {loading && data.areas.length === 0 ? null : (
           <Routes>
             {/* Root route: on kader portal, '/' renders KaderPage directly */}
             <Route path="/" element={
@@ -3579,14 +3639,14 @@ function App(){
             <Route path="/formulir" element={
               session ? (
                 isKader ? (
-                  <UnitForms catalogLayout templates={data.templates} rpc={rpc}>{(forms,unit,controls)=><KaderFormulirPage controls={controls} unitName={unit?.name??"Posyandu Kasih Ibu RW 07"} templates={forms} submissions={data.submissions.filter(row=>!row.unit_id || row.unit_id===unit?.id)}/>}</UnitForms>
+                  <UnitForms catalogLayout templates={data.templates} rpc={rpc}>{(forms,unit,controls)=><KaderFormulirPage controls={controls} unitName={unit?.name??"Posyandu"} templates={forms} submissions={data.submissions.filter(row=>!row.unit_id || row.unit_id===unit?.id)}/>}</UnitForms>
                 ) : <NotKaderNotice session={session}/>
               ) : <FormLoginRedirect/>
             }/>
             <Route path="/formulir/:id" element={
               session ? (
                 isKader ? (
-                  <UnitForms hideControls templates={data.templates} rpc={rpc}>{(forms,unit)=><KaderFormFillPage unitId={unit?.id??""} templates={forms} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>}</UnitForms>
+                  <UnitForms hideControls templates={data.templates} rpc={rpc}>{(forms,unit)=><KaderFormFillPage unitName={unit?.name??""} unitId={unit?.id??""} templates={forms} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} session={session} refresh={refresh}/>}</UnitForms>
                 ) : <NotKaderNotice session={session}/>
               ) : <FormLoginRedirect/>
             }/>
@@ -3609,7 +3669,7 @@ function App(){
             }/>
 
             {/* Warga routes */}
-            <Route path="/warga" element={session ? <CitizenHome session={session} client={client} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/> : <Navigate to="/masuk" replace/>}/>
+            <Route path="/warga" element={session || localCitizenPreview ? <CitizenHome session={session} client={client} programs={data.programs} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} hasNotice={!!data.notice} isKader={isKader} isAdmin={isAdmin}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/keluarga" element={session ? <CitizenFamily session={session} client={client} friendlyError={friendly}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/program" element={session ? <ProgramPage programs={data.programs} claims={data.claims} registrations={data.registrations.filter(x=>x.owner_user_id===session?.user.id)} session={session} isAdmin={isAdmin} refresh={refresh}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/warga/daftar" element={session?<RegistrationForm data={data} refresh={refresh}/>:<Navigate to="/masuk" replace/>}/>
@@ -3622,7 +3682,7 @@ function App(){
             <Route path="/admin" element={
               session ? (
                 isAdmin ? (
-                  <AdminPage data={data} refresh={refresh}/>
+                  <AdminPage data={data} refresh={refresh} session={session}/>
                  ) : <Page eyebrow="Kelurahan" title="Pengaturan formulir"><KaderAreaDashboard load={rpc}/><UnitForms templates={data.templates} rpc={rpc}/></Page>
               ) : <Navigate to="/masuk" replace/>
             }/>
@@ -3652,7 +3712,23 @@ function KaderFormRedirect() {
   return <Navigate to={`/formulir/${id || ''}${search}`} replace />;
 }
 
-createRoot(document.getElementById('root')!).render(<App/>);
+function StaffDeviceGate({children}:{children:ReactNode}) {
+  const [smallDevice,setSmallDevice]=useState(() => window.matchMedia('(max-width: 900px), (hover: none) and (pointer: coarse)').matches);
+  useEffect(() => {
+    const media=window.matchMedia('(max-width: 900px), (hover: none) and (pointer: coarse)');
+    const update=()=>setSmallDevice(media.matches);
+    media.addEventListener('change',update);
+    return()=>media.removeEventListener('change',update);
+  },[]);
+  if(getPortalMode()!=='staff' || !smallDevice) return <>{children}</>;
+  return <main className="staff-device-gate">
+    <img src="/assets/symbol.png" alt="DaraBaru" width="52" height="40"/>
+    <h1>Portal staff tersedia di komputer</h1>
+    <p>Buka staff.darabaru.online melalui desktop atau laptop untuk melanjutkan pekerjaan tim.</p>
+  </main>;
+}
+
+createRoot(document.getElementById('root')!).render(<StaffDeviceGate><App/></StaffDeviceGate>);
 
 
 
