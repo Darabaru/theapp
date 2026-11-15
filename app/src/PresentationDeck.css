@@ -448,7 +448,7 @@
    ========================================================================= */
 .db-demo-canvas {
   flex: 1;
-  padding: 28px 42px 32px 42px;
+  padding: 18px 36px 20px 36px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -457,20 +457,21 @@
 
 .db-demo-header {
   text-align: center;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .db-demo-title {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   color: #0f172a;
   margin: 0;
 }
 
 .db-demo-subtitle {
-  font-size: 13px;
+  font-size: 12px;
   color: #64748b;
-  margin: 4px 0 0 0;
+  margin: 2px 0 0 0;
 }
 
 .db-triad-grid {
@@ -478,42 +479,88 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 3.5vw, 48px);
+  gap: clamp(16px, 4.2vw, 56px);
   overflow: hidden;
   width: 100%;
 }
 
-/* Phone Mockup Frame (Locked internal ratio — UI inside never reflows) */
-.db-phone-frame {
-  background: #ffffff;
-  border: 7px solid #0f172a;
-  border-radius: 30px;
-  box-shadow: 0 15px 30px -8px rgba(15, 23, 42, 0.25);
+.db-phone-unit {
   display: flex;
   flex-direction: column;
-  width: 280px;
-  height: 540px;
-  aspect-ratio: 14 / 27;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.db-phone-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.db-phone-role-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Phone Mockup Frame (Locked internal ratio — UI inside never reflows) */
+.db-phone-frame {
+  position: relative;
+  background: #0f172a;
+  border: 7px solid #0f172a;
+  border-radius: 32px;
+  box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  width: 287px;
+  height: 560px;
+  aspect-ratio: 287 / 560;
   flex-shrink: 0;
   overflow: hidden;
   box-sizing: border-box;
 }
 
 .db-phone-notch {
-  width: 90px;
-  height: 12px;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 84px;
+  height: 10px;
   background: #0f172a;
-  align-self: center;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 8px 8px;
+  z-index: 5;
+  pointer-events: none;
 }
 
 .db-phone-screen {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  background: #f1f5f9;
+  position: relative;
+  width: 273px;
+  height: 546px;
+  background: #ffffff;
+  border-radius: 24px;
   overflow: hidden;
-  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.db-phone-iframe {
+  width: 390px;
+  height: 780px;
+  border: none;
+  transform: scale(0.7);
+  transform-origin: 0 0;
+  background: #ffffff;
+  display: block;
 }
 
 .db-phone-header {

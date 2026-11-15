@@ -1194,255 +1194,58 @@ export function PresentationDeck() {
 
                     <div className="db-triad-grid">
                       {/* DEVICE 1: SMARTPHONE WARGA */}
-                      <div className="db-phone-frame">
-                        <div className="db-phone-notch" />
-                        <div className="db-phone-screen">
-                          <div className="db-phone-header">
-                            <div>
-                              <strong style={{ fontSize: '11px', display: 'block' }}>
-                                warga.darabaru.online
-                              </strong>
-                              <span style={{ fontSize: '9.5px', color: '#64748b' }}>
-                                Kel. Cipondoh Indah
-                              </span>
-                            </div>
-                            <span className="db-badge-green">KTP Terverifikasi</span>
-                          </div>
-                          <div className="db-phone-body">
-                            <div
-                              className="db-mini-card"
-                              style={{ alignItems: 'center', textAlign: 'center', padding: '12px' }}
-                            >
-                              <div
-                                style={{
-                                  background: '#f8fafc',
-                                  padding: '6px',
-                                  border: '1px solid #cbd5e1',
-                                  borderRadius: '6px',
-                                }}
-                              >
-                                <QrCode size={52} color="#0f172a" />
-                              </div>
-                              <strong style={{ fontSize: '11px', marginTop: '6px' }}>
-                                Master QR Warga
-                              </strong>
-                              <span style={{ fontSize: '9.5px', color: '#64748b' }}>
-                                NIK 367104******0002
-                              </span>
-                            </div>
-
-                            <div className="db-mini-card">
-                              <div className="db-mini-row">
-                                <strong style={{ fontSize: '10.5px' }}>
-                                  Jadwal Posyandu Balita
-                                </strong>
-                                <span className="db-badge-blue">18 Nov 2026</span>
-                              </div>
-                              <span style={{ fontSize: '9.5px', color: '#475569' }}>
-                                Posyandu Melati RW 04 · Balita Arya
-                              </span>
-                            </div>
-
-                            <div className="db-mini-card">
-                              <strong style={{ fontSize: '10.5px' }}>
-                                Titip Belanja Pasar Cipondoh
-                              </strong>
-                              <span style={{ fontSize: '9.5px', color: '#475569' }}>
-                                Sayur mayur & lauk segar (Komisi 5%)
-                              </span>
-                            </div>
+                      <div className="db-phone-unit">
+                        <div className="db-phone-role-pill">
+                          <span className="db-phone-role-dot" style={{ background: '#16a34a' }} />
+                          <span>1. HP Warga · warga.darabaru.online</span>
+                        </div>
+                        <div className="db-phone-frame">
+                          <div className="db-phone-notch" />
+                          <div className="db-phone-screen">
+                            <iframe
+                              name="portal_warga"
+                              src="/warga?demo_portal=warga"
+                              title="Simulasi HP Warga"
+                              className="db-phone-iframe"
+                            />
                           </div>
                         </div>
                       </div>
 
                       {/* DEVICE 2: SMARTPHONE KADER POSYANDU */}
-                      <div className="db-phone-frame" style={{ borderColor: '#0284c7' }}>
-                        <div className="db-phone-notch" style={{ background: '#0284c7' }} />
-                        <div className="db-phone-screen">
-                          <div className="db-phone-header" style={{ background: '#f0f9ff' }}>
-                            <div>
-                              <strong
-                                style={{ fontSize: '11px', display: 'block', color: '#0369a1' }}
-                              >
-                                kader.darabaru.online
-                              </strong>
-                              <span style={{ fontSize: '9.5px', color: '#64748b' }}>
-                                Kader: Siti Rahma (RW 04)
-                              </span>
-                            </div>
-                            <span className="db-badge-blue">Tugas Aktif</span>
-                          </div>
-                          <div className="db-phone-body">
-                            <div
-                              className="db-mini-card"
-                              style={{ borderLeft: '3px solid #0284c7' }}
-                            >
-                              <strong style={{ fontSize: '11px', color: '#0f172a' }}>
-                                Pencatatan Gizi & Balita
-                              </strong>
-                              <div className="db-mini-row" style={{ marginTop: '4px' }}>
-                                <span>BB: 11.8 kg</span>
-                                <span>TB: 87.5 cm</span>
-                                <span className="db-badge-green">KMS Normal</span>
-                              </div>
-                            </div>
-
-                            <div className="db-mini-card">
-                              <strong style={{ fontSize: '10.5px' }}>
-                                Detail Asupan Makanan
-                              </strong>
-                              <ul
-                                style={{
-                                  margin: '4px 0 0 0',
-                                  paddingLeft: '14px',
-                                  fontSize: '9.5px',
-                                  color: '#334155',
-                                }}
-                              >
-                                <li>Menu: Nasi Tim Hati Ayam Sayur</li>
-                                <li>Dimasak di: Dapur Rumah Tangga</li>
-                                <li>Juru Masak: Ibu Kandung</li>
-                                <li>Proses: Rebus & Haluskan</li>
-                              </ul>
-                            </div>
-
-                            <div
-                              className="db-mini-card"
-                              style={{ background: '#ecfdf5', borderColor: '#a7f3d0' }}
-                            >
-                              <div className="db-mini-row">
-                                <span style={{ fontWeight: 700, color: '#065f46' }}>
-                                  Insentif Kunjungan
-                                </span>
-                                <strong style={{ color: '#047857' }}>+Rp 15.000</strong>
-                              </div>
-                              <span style={{ fontSize: '9px', color: '#047857' }}>
-                                Verifikasi foto & geotag tersimpan
-                              </span>
-                            </div>
+                      <div className="db-phone-unit">
+                        <div className="db-phone-role-pill" style={{ borderColor: '#bae6fd', background: '#f0f9ff', color: '#0369a1' }}>
+                          <span className="db-phone-role-dot" style={{ background: '#0284c7' }} />
+                          <span>2. HP Kader · kader.darabaru.online</span>
+                        </div>
+                        <div className="db-phone-frame" style={{ borderColor: '#0284c7' }}>
+                          <div className="db-phone-notch" style={{ background: '#0284c7' }} />
+                          <div className="db-phone-screen">
+                            <iframe
+                              name="portal_kader"
+                              src="/?demo_portal=kader"
+                              title="Simulasi HP Kader Posyandu"
+                              className="db-phone-iframe"
+                            />
                           </div>
                         </div>
                       </div>
 
-                      {/* DEVICE 3: SMARTPHONE DEWAN & LPM */}
-                      <div className="db-phone-frame" style={{ borderColor: '#1e293b' }}>
-                        <div className="db-phone-notch" style={{ background: '#1e293b' }} />
-                        <div className="db-phone-screen">
-                          <div
-                            className="db-phone-header"
-                            style={{ background: '#0f172a', borderBottomColor: '#1e293b' }}
-                          >
-                            <div>
-                              <strong
-                                style={{ fontSize: '11px', display: 'block', color: '#ffffff' }}
-                              >
-                                dewan.darabaru.online
-                              </strong>
-                              <span style={{ fontSize: '9.5px', color: '#94a3b8' }}>
-                                Kendali Dewan & LPM
-                              </span>
-                            </div>
-                            <span
-                              className="db-badge-blue"
-                              style={{ background: '#1e293b', color: '#38bdf8' }}
-                            >
-                              Live Pantau
-                            </span>
-                          </div>
-                          <div className="db-phone-body">
-                            <div
-                              style={{
-                                display: 'grid',
-                                gridTemplateColumns: '1fr 1fr 1fr',
-                                gap: '6px',
-                              }}
-                            >
-                              <div
-                                className="db-metric-box"
-                                style={{ padding: '7px 4px', textAlign: 'center' }}
-                              >
-                                <span className="db-metric-value" style={{ fontSize: '14px' }}>
-                                  512
-                                </span>
-                                <span className="db-metric-label" style={{ fontSize: '8px' }}>
-                                  UMKM Aktif
-                                </span>
-                              </div>
-                              <div
-                                className="db-metric-box"
-                                style={{ padding: '7px 4px', textAlign: 'center' }}
-                              >
-                                <span className="db-metric-value" style={{ fontSize: '14px' }}>
-                                  99.2%
-                                </span>
-                                <span className="db-metric-label" style={{ fontSize: '8px' }}>
-                                  Tepat NIK
-                                </span>
-                              </div>
-                              <div
-                                className="db-metric-box"
-                                style={{ padding: '7px 4px', textAlign: 'center' }}
-                              >
-                                <span
-                                  className="db-metric-value"
-                                  style={{ fontSize: '14px', color: '#16a34a' }}
-                                >
-                                  1.8%
-                                </span>
-                                <span className="db-metric-label" style={{ fontSize: '8px' }}>
-                                  Stunting
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="db-mini-card">
-                              <strong style={{ fontSize: '10.5px' }}>
-                                Penyaluran Program Pangan
-                              </strong>
-                              <div className="db-mini-row" style={{ fontSize: '9.5px' }}>
-                                <span>Kupon Beras RW 01–06</span>
-                                <span className="db-badge-green">100% Tuntas</span>
-                              </div>
-                              <div
-                                style={{
-                                  background: '#e2e8f0',
-                                  height: '6px',
-                                  borderRadius: '4px',
-                                  overflow: 'hidden',
-                                  marginTop: '2px',
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    background: '#0284c7',
-                                    width: '100%',
-                                    height: '100%',
-                                  }}
-                                />
-                              </div>
-                              <span style={{ fontSize: '9px', color: '#64748b' }}>
-                                0% Kebocoran · Cair ke Warung Mitra RW
-                              </span>
-                            </div>
-
-                            <div className="db-mini-card">
-                              <div className="db-mini-row">
-                                <strong style={{ fontSize: '10.5px' }}>
-                                  Suara & Kritik Warga
-                                </strong>
-                                <span className="db-badge-blue">Terbuka</span>
-                              </div>
-                              <p
-                                style={{
-                                  fontSize: '9.5px',
-                                  color: '#475569',
-                                  margin: 0,
-                                  lineHeight: 1.4,
-                                }}
-                              >
-                                "Jadwal posyandu dan gizi anak kini transparan lewat HP tanpa kartu manual."
-                              </p>
-                            </div>
+                      {/* DEVICE 3: SMARTPHONE DEWAN & DONATUR */}
+                      <div className="db-phone-unit">
+                        <div className="db-phone-role-pill" style={{ borderColor: '#cbd5e1', background: '#0f172a', color: '#f8fafc' }}>
+                          <span className="db-phone-role-dot" style={{ background: '#38bdf8' }} />
+                          <span>3. HP Dewan · donatur.darabaru.online</span>
+                        </div>
+                        <div className="db-phone-frame" style={{ borderColor: '#1e293b' }}>
+                          <div className="db-phone-notch" style={{ background: '#1e293b' }} />
+                          <div className="db-phone-screen">
+                            <iframe
+                              name="portal_donatur"
+                              src="/?demo_portal=donatur"
+                              title="Simulasi HP Dewan & Donatur"
+                              className="db-phone-iframe"
+                            />
                           </div>
                         </div>
                       </div>

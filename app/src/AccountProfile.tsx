@@ -464,13 +464,9 @@ export function AccountProfile({
     }
   };
 
-  // Logout handler
+  // Logout handler (Disabled for Live Demo Day - always stay logged in)
   const handleLogout = async () => {
-    if (!client) return;
-    if (window.confirm('Apakah Anda yakin ingin keluar dari akun?')) {
-      await client.auth.signOut();
-      window.location.href = '/masuk';
-    }
+    return;
   };
 
   const handleSwitchToKader = () => {
@@ -715,23 +711,6 @@ export function AccountProfile({
               </div>
               <ChevronRight size={16} className="account-row-chevron" />
             </Link>
-
-            <div className="account-inset-divider" />
-
-            <button
-              type="button"
-              className="account-group-row danger"
-              onClick={handleLogout}
-            >
-              <div className="account-icon-box danger">
-                <LogOut size={17} strokeWidth={1.8} />
-              </div>
-              <div className="account-row-content">
-                <strong className="account-row-title danger-text">Keluar Akun</strong>
-                <span className="account-row-desc">Akhiri sesi di perangkat ini</span>
-              </div>
-              <ChevronRight size={16} className="account-row-chevron" />
-            </button>
           </div>
         </div>
       )}

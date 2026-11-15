@@ -42,7 +42,7 @@
     <div id="root"></div>
     <script type="module" src="/src/live.tsx"></script>
     <script>
-      if (!staffDesktop && 'serviceWorker' in navigator) {
+      if (!staffDesktop && window.self === window.top && 'serviceWorker' in navigator) {
         let refreshing = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           if (!refreshing) {

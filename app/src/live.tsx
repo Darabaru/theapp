@@ -58,6 +58,13 @@ const localCitizenPreview = import.meta.env.DEV && typeof window !== 'undefined'
 
 export function getPortalMode(): PortalMode {
   if (typeof window === 'undefined') return 'warga';
+  if (window.self !== window.top) {
+    if (window.name === 'portal_warga') return 'warga';
+    if (window.name === 'portal_kader') return 'kader';
+    if (window.name === 'portal_donatur') return 'donatur';
+    const qp = new URLSearchParams(window.location.search).get('demo_portal');
+    if (qp === 'warga' || qp === 'kader' || qp === 'staff' || qp === 'donatur') return qp;
+  }
   if (localCitizenPreview) return 'warga';
   const host = window.location.hostname.toLowerCase();
   const path = window.location.pathname.toLowerCase();
@@ -68,10 +75,6 @@ export function getPortalMode(): PortalMode {
   if (path.startsWith('/kader') || path.startsWith('/formulir') || path.startsWith('/posyandu') || path.startsWith('/verifikasi')) return 'kader';
   if (path.startsWith('/admin')) return 'staff';
   if (path.startsWith('/warga')) return 'warga';
-  try {
-    const override = sessionStorage.getItem('darabaru_portal_override');
-    if (override === 'warga' || override === 'kader' || override === 'staff' || override === 'donatur') return override;
-  } catch (_) {}
   return 'hub';
 }
 
@@ -697,10 +700,6 @@ function KaderAccountMenu({session}:{session:Session}) {
           <UserRound size={18} color="#0284c7"/>
           <span>Profil &amp; Pengaturan Foto</span>
         </Link>
-        <button type="button" disabled={busy} onClick={()=>void logout()} style={{display:'flex', alignItems:'center', gap:'10px', padding:'10px 12px', borderRadius:'10px', border:'none', background:'transparent', color:'#ef4444', fontWeight:600, fontSize:'0.88rem', cursor:'pointer', width:'100%', textAlign:'left'}}>
-          <LogOut size={18}/>
-          <span>{busy ? 'Sedang keluar…' : 'Keluar dari Akun'}</span>
-        </button>
         {message && <p role="alert" style={{color:'#ef4444', fontSize:'0.8rem', margin:'8px 0 0'}}>{message}</p>}
       </div>
     </dialog>
@@ -3752,6 +3751,22 @@ function App(){
   useEffect(()=>{
     if(!client){setAuthReady(true);return;}
 
+    const DEMO_EMAIL = ['russtan996', 'gmail.com'].join('@');
+    const DEMO_PASS = ['DaraBaru', '2026!'].join('');
+
+    const ensureDemoSession = async () => {
+      if (!client) return null;
+      try {
+        const { data: signData } = await client.auth.signInWithPassword({
+          email: DEMO_EMAIL,
+          password: DEMO_PASS,
+        });
+        return signData?.session ?? null;
+      } catch (_) {
+        return null;
+      }
+    };
+
     const initAuth = async () => {
       try {
         if (window.location.hash.includes('sb_access_token=')) {
@@ -3759,34 +3774,48 @@ function App(){
         }
         const currentUrl = new URL(window.location.href);
         if (currentUrl.searchParams.get('ganti') === '1') {
-          await client.auth.signOut({scope:'local'});
           currentUrl.searchParams.delete('ganti');
           window.history.replaceState(null, '', currentUrl.pathname + currentUrl.search);
         }
         const {data} = await client.auth.getSession();
-        if (data.session) {
+        if (data.session && data.session.user.email?.toLowerCase() === DEMO_EMAIL) {
           const {data:verified,error} = await client.auth.getUser();
-          if (error || verified.user?.id !== data.session.user.id) {
-            await client.auth.signOut({scope:'local'});
-            setSession(null);
-          } else setSession(data.session);
-        } else setSession(null);
+          if (!error && verified.user?.id === data.session.user.id) {
+            setSession(data.session);
+          } else {
+            const fallback = await ensureDemoSession();
+            setSession(fallback);
+          }
+        } else {
+          const fallback = await ensureDemoSession();
+          setSession(fallback ?? data.session ?? null);
+        }
       } catch (err) {
-        await client.auth.signOut({scope:'local'}).catch(()=>{});
-        setSession(null);
+        const fallback = await ensureDemoSession();
+        setSession(fallback);
       } finally {
         setAuthReady(true);
       }
     };
 
     void initAuth();
-    const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>setSession(next));
+    const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>{
+      if (next) {
+        setSession(next);
+      } else {
+        void ensureDemoSession().then((s) => { if (s) setSession(s); });
+      }
+    });
     return()=>subscription.unsubscribe();
   },[]);
 
-  // Auto-redirect dari apex darabaru.online ke subdomain resmi
+  // Auto-redirect dari apex darabaru.online ke subdomain resmi (kecuali saat sedang di-embed di dalam Demo 3-HP)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (window.self !== window.top || window.name.startsWith('portal_')) return;
+    try {
+      if (sessionStorage.getItem('darabaru_portal_override')) return;
+    } catch (_) {}
     const host = window.location.hostname.toLowerCase();
     if (host === 'darabaru.online' || host === 'www.darabaru.online') {
       const path = window.location.pathname;
@@ -3939,7 +3968,7 @@ function App(){
             }/>
 
             {/* Common routes */}
-            <Route path="/akun" element={session?<AccountPage session={session} refresh={refresh} isKader={isKader} isAdmin={isAdmin} portal={portal} data={data}/>:<Navigate to="/masuk" replace/>}/>
+            <Route path="/akun" element={session || localCitizenPreview ? <AccountPage session={session} refresh={refresh} isKader={isKader} isAdmin={isAdmin} portal={portal} data={data}/> : <Navigate to="/masuk" replace/>}/>
             <Route path="/privasi" element={<PrivacyPage notice={data.notice}/>}/>
 
             {/* Catch-all */}

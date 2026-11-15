@@ -21,7 +21,7 @@ export function buildCrossPortalUrl(
   const host = window.location.hostname.toLowerCase();
   const isDarabaruOnline = host.endsWith('darabaru.online');
 
-  const targetPath = '/masuk?ganti=1';
+  const targetPath = '/';
 
   if (!isDarabaruOnline) {
     try {
