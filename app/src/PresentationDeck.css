@@ -1,11 +1,11 @@
-/* PresentationDeck.css - Clean, high-impact presentation deck & 3-in-1 demo */
+/* PresentationDeck.css - Clean, adaptive presentation deck, boarding, live sync & comments */
 
 .db-deck-wrapper {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background-color: #0f172a;
+  background-color: #090d16;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15,38 +15,100 @@
   user-select: none;
 }
 
+/* Adaptive 16:9 canvas that fits any laptop or landscape screen cleanly */
 .db-deck-canvas {
   position: relative;
-  width: min(94vw, 1500px);
+  width: min(96vw, calc(92vh * 16 / 9), 1600px);
   aspect-ratio: 16 / 9;
-  max-height: 90vh;
+  max-height: 92vh;
   background-color: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.2s ease;
 }
 
-/* Fullscreen mode expands canvas cleanly */
+/* Fullscreen mode expands cleanly while maintaining 16:9 proportion */
 .db-deck-wrapper:fullscreen .db-deck-canvas,
 .db-deck-wrapper:-webkit-full-screen .db-deck-canvas {
-  width: 100vw;
-  height: 100vh;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
   max-height: 100vh;
-  aspect-ratio: auto;
+  aspect-ratio: 16 / 9;
   border-radius: 0;
   box-shadow: none;
 }
 
-/* Side navigation buttons (< and >) */
+/* On mobile landscape (small height), fill viewport cleanly and allow smooth inner scroll if needed */
+@media (max-height: 500px) and (orientation: landscape) {
+  .db-deck-canvas {
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+}
+
+/* Top Status Indicator Bar (Live status for Guest / Admin) */
+.db-top-status {
+  position: absolute;
+  top: clamp(10px, 1.5vh, 18px);
+  right: clamp(16px, 2.5vw, 28px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 35;
+}
+
+.db-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.db-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+}
+
+.db-role-switch-btn {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  color: #64748b;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.db-role-switch-btn:hover {
+  color: #0f172a;
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+/* Side navigation buttons (< and >) - Admin Only */
 .db-nav-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 48px;
-  height: 80px;
+  width: clamp(36px, 3.5vw, 48px);
+  height: clamp(60px, 8vh, 84px);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -61,7 +123,7 @@
 
 .db-nav-arrow:hover:not(:disabled) {
   color: #0f172a;
-  background: rgba(15, 23, 42, 0.04);
+  background: rgba(15, 23, 42, 0.05);
 }
 
 .db-nav-arrow:active:not(:disabled) {
@@ -69,66 +131,67 @@
 }
 
 .db-nav-arrow:disabled {
-  opacity: 0.15;
+  opacity: 0.12;
   cursor: not-allowed;
 }
 
 .db-nav-left {
-  left: 8px;
+  left: 6px;
 }
 
 .db-nav-right {
-  right: 8px;
+  right: 6px;
 }
 
 /* Slide container */
 .db-slide-content {
   flex: 1;
-  padding: 44px 72px 84px 72px;
+  padding: clamp(20px, 3.2vw, 40px) clamp(32px, 5.5vw, 72px) clamp(58px, 6.5vw, 82px) clamp(32px, 5.5vw, 72px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   box-sizing: border-box;
-  overflow: hidden;
+  overflow-y: auto;
   background: #ffffff;
 }
 
 /* Slide Header */
 .db-slide-header {
-  margin-bottom: 24px;
+  margin-bottom: clamp(10px, 1.5vw, 18px);
+  padding-right: 160px;
 }
 
 .db-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: clamp(9.5px, 0.85vw, 11px);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #0284c7;
-  margin-bottom: 8px;
+  margin-bottom: clamp(4px, 0.6vw, 8px);
 }
 
 .db-eyebrow-tag {
   background: #e0f2fe;
   color: #0369a1;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: clamp(8.5px, 0.75vw, 10px);
 }
 
 .db-slide-title {
-  font-size: 28px;
+  font-size: clamp(18px, 2.1vw, 28px);
   font-weight: 800;
   line-height: 1.25;
   color: #0f172a;
-  margin: 0 0 8px 0;
+  margin: 0 0 6px 0;
   letter-spacing: -0.02em;
 }
 
 .db-slide-subtitle {
-  font-size: 14px;
+  font-size: clamp(11px, 1vw, 14px);
   color: #475569;
   line-height: 1.5;
   margin: 0;
@@ -141,19 +204,20 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 16px;
+  gap: clamp(8px, 1.2vw, 16px);
+  min-height: 0;
 }
 
 .db-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: clamp(10px, 1.5vw, 20px);
 }
 
 .db-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  gap: clamp(10px, 1.2vw, 16px);
 }
 
 /* Card components */
@@ -161,10 +225,11 @@
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  padding: 20px;
+  padding: clamp(10px, 1.3vw, 18px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: clamp(6px, 0.9vw, 12px);
+  min-height: 0;
 }
 
 .db-card.accent {
@@ -180,13 +245,13 @@
 .db-card-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .db-card-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: clamp(24px, 2.2vw, 32px);
+  height: clamp(24px, 2.2vw, 32px);
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -206,30 +271,31 @@
 }
 
 .db-card-title {
-  font-size: 15px;
+  font-size: clamp(12.5px, 1.1vw, 15px);
   font-weight: 700;
   color: #0f172a;
   margin: 0;
 }
 
 .db-card-body {
-  font-size: 13px;
+  font-size: clamp(10.5px, 0.95vw, 13px);
   color: #334155;
-  line-height: 1.6;
+  line-height: 1.5;
+  margin: 0;
 }
 
 .db-card-list {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: clamp(3px, 0.5vw, 7px);
 }
 
 .db-card-list li {
-  font-size: 12.5px;
+  font-size: clamp(10.5px, 0.9vw, 12.5px);
   color: #334155;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .db-card-list li strong {
@@ -243,40 +309,40 @@
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  padding: 14px;
+  padding: clamp(7px, 0.9vw, 12px);
 }
 
 .db-metric-value {
-  font-size: 26px;
+  font-size: clamp(16px, 1.8vw, 24px);
   font-weight: 800;
   color: #0284c7;
   line-height: 1.1;
 }
 
 .db-metric-label {
-  font-size: 11px;
+  font-size: clamp(8.5px, 0.75vw, 10.5px);
   font-weight: 700;
   text-transform: uppercase;
   color: #64748b;
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 .db-metric-desc {
-  font-size: 12px;
+  font-size: clamp(9.5px, 0.85vw, 11.5px);
   color: #475569;
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 /* Punchline Callout Footer */
 .db-punchline-bar {
-  margin-top: 14px;
+  margin-top: clamp(6px, 0.8vw, 12px);
   background: #f1f5f9;
   border-left: 4px solid #0284c7;
-  padding: 12px 18px;
+  padding: clamp(7px, 0.9vw, 12px) clamp(10px, 1.3vw, 16px);
   border-radius: 0 8px 8px 0;
-  font-size: 13px;
+  font-size: clamp(10.5px, 0.92vw, 12.8px);
   color: #1e293b;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .db-punchline-bar strong {
@@ -286,9 +352,9 @@
 /* Counter in bottom right */
 .db-slide-counter {
   position: absolute;
-  bottom: 24px;
-  right: 32px;
-  font-size: 14px;
+  bottom: clamp(12px, 2vh, 22px);
+  right: clamp(18px, 2.5vw, 32px);
+  font-size: clamp(11.5px, 1vw, 14px);
   font-weight: 700;
   color: #94a3b8;
   letter-spacing: 0.05em;
@@ -299,16 +365,16 @@
 /* Floating pill dock at bottom center */
 .db-floating-dock {
   position: absolute;
-  bottom: 18px;
+  bottom: clamp(10px, 1.8vh, 18px);
   left: 50%;
   transform: translateX(-50%);
   background: #18181b;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 9999px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.2);
   z-index: 40;
 }
@@ -316,13 +382,13 @@
 .db-dock-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   background: transparent;
   border: none;
-  padding: 8px 14px;
+  padding: clamp(5px, 0.7vh, 8px) clamp(10px, 1vw, 14px);
   border-radius: 9999px;
   color: #a1a1aa;
-  font-size: 12px;
+  font-size: clamp(10.5px, 0.85vw, 12px);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -340,9 +406,19 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
+.db-dock-badge {
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  line-height: 1.3;
+}
+
 .db-dock-divider {
   width: 1px;
-  height: 20px;
+  height: 18px;
   background: #3f3f46;
   margin: 0 2px;
 }
@@ -352,27 +428,27 @@
    ========================================================================= */
 .db-demo-canvas {
   flex: 1;
-  padding: 28px 40px 76px 40px;
+  padding: clamp(16px, 2.2vh, 26px) clamp(24px, 3.5vw, 40px) clamp(56px, 6.5vh, 76px) clamp(24px, 3.5vw, 40px);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
   background: #f8fafc;
 }
 
 .db-demo-header {
   text-align: center;
-  margin-bottom: 14px;
+  margin-bottom: clamp(6px, 1.2vh, 14px);
 }
 
 .db-demo-title {
-  font-size: 20px;
+  font-size: clamp(15px, 1.6vw, 20px);
   font-weight: 800;
   color: #0f172a;
   margin: 0;
 }
 
 .db-demo-subtitle {
-  font-size: 12px;
+  font-size: clamp(10px, 0.9vw, 12px);
   color: #64748b;
   margin: 2px 0 0 0;
 }
@@ -380,33 +456,34 @@
 .db-triad-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 280px 300px 1fr;
-  gap: 20px;
+  grid-template-columns: minmax(200px, 270px) minmax(210px, 290px) 1fr;
+  gap: clamp(10px, 1.5vw, 20px);
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  min-height: 0;
 }
 
 /* Phone Mockup Frame */
 .db-phone-frame {
   background: #ffffff;
-  border: 8px solid #0f172a;
-  border-radius: 32px;
+  border: 6px solid #0f172a;
+  border-radius: 26px;
   box-shadow: 0 15px 30px -8px rgba(15, 23, 42, 0.25);
   display: flex;
   flex-direction: column;
   height: 98%;
-  max-height: 520px;
+  max-height: clamp(280px, 55vh, 490px);
   overflow: hidden;
   box-sizing: border-box;
 }
 
 .db-phone-notch {
-  width: 100px;
-  height: 14px;
+  width: 80px;
+  height: 11px;
   background: #0f172a;
   align-self: center;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 8px 8px;
 }
 
 .db-phone-screen {
@@ -415,11 +492,11 @@
   flex-direction: column;
   background: #f1f5f9;
   overflow-y: auto;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .db-phone-header {
-  padding: 10px 12px;
+  padding: 7px 10px;
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
@@ -428,21 +505,21 @@
 }
 
 .db-phone-body {
-  padding: 10px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* Mockup item styles */
 .db-mini-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: 7px;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .db-mini-row {
@@ -457,7 +534,7 @@
   padding: 2px 6px;
   border-radius: 4px;
   font-weight: 700;
-  font-size: 9.5px;
+  font-size: 8.5px;
 }
 
 .db-badge-blue {
@@ -466,51 +543,412 @@
   padding: 2px 6px;
   border-radius: 4px;
   font-weight: 700;
-  font-size: 9.5px;
+  font-size: 8.5px;
 }
 
 /* Laptop Mockup Frame */
 .db-laptop-frame {
   background: #ffffff;
-  border: 6px solid #1e293b;
-  border-radius: 12px;
+  border: 5px solid #1e293b;
+  border-radius: 10px;
   box-shadow: 0 15px 35px -10px rgba(15, 23, 42, 0.3);
   display: flex;
   flex-direction: column;
   height: 98%;
-  max-height: 520px;
+  max-height: clamp(280px, 55vh, 490px);
   overflow: hidden;
   box-sizing: border-box;
 }
 
 .db-laptop-bar {
   background: #1e293b;
-  padding: 6px 12px;
+  padding: 5px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   color: #cbd5e1;
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 600;
 }
 
 .db-laptop-body {
   flex: 1;
   background: #f8fafc;
-  padding: 14px;
+  padding: clamp(8px, 1.1vw, 12px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   overflow-y: auto;
 }
 
-/* Responsive adjustments */
-@media (max-width: 1024px) {
-  .db-triad-grid {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
+/* =========================================================================
+   BOARDING MODAL (GUEST VS ADMIN LOGIN)
+   ========================================================================= */
+.db-boarding-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #090d16;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.db-boarding-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: #0f172a;
+}
+
+.db-boarding-head {
+  text-align: center;
+}
+
+.db-boarding-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #0284c7;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.db-boarding-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+}
+
+.db-boarding-sub {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.db-boarding-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+}
+
+.db-boarding-tab {
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.db-boarding-tab.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.db-boarding-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.db-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.db-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.db-field input,
+.db-field textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: #0f172a;
+  background: #f8fafc;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.db-field input:focus,
+.db-field textarea:focus {
+  border-color: #0284c7;
+  background: #ffffff;
+}
+
+.db-boarding-note {
+  font-size: 11.5px;
+  color: #64748b;
+  background: #f8fafc;
+  border-left: 3px solid #0284c7;
+  padding: 8px 10px;
+  border-radius: 0 6px 6px 0;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.db-boarding-error {
+  font-size: 12px;
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  padding: 8px 10px;
+  border-radius: 6px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.db-boarding-submit {
+  background: #0284c7;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.15s ease;
+}
+
+.db-boarding-submit:hover:not(:disabled) {
+  background: #0369a1;
+}
+
+.db-boarding-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =========================================================================
+   COMMENTS DRAWER / MODAL (GUEST PRIVATE & ADMIN MODERATION)
+   ========================================================================= */
+.db-drawer-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+  backdrop-filter: blur(2px);
+}
+
+.db-drawer-panel {
+  width: min(420px, 90vw);
+  height: 100%;
+  background: #ffffff;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.db-drawer-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.db-drawer-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.db-drawer-close {
+  background: #f1f5f9;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  cursor: pointer;
+}
+
+.db-drawer-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.db-drawer-body {
+  flex: 1;
+  padding: 16px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.db-comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.db-comment-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.db-comment-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.db-comment-author {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.db-comment-phone {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-decoration: none;
+}
+
+.db-comment-slide-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.db-comment-text {
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.5;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* =========================================================================
+   MOBILE PORTRAIT FORCED ROTATE OVERLAY (Active once boarded)
+   ========================================================================= */
+.db-rotate-prompt {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #090d16;
+  z-index: 90000;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: #ffffff;
+}
+
+/* When viewed on mobile in portrait mode, show the rotation prompt overlay */
+@media (max-width: 900px) and (orientation: portrait) {
+  .db-rotate-prompt {
+    display: flex;
   }
-  .db-phone-frame, .db-laptop-frame {
-    max-height: 380px;
+}
+
+.db-rotate-box {
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.db-rotate-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: rgba(2, 132, 199, 0.15);
+  border: 1px solid rgba(2, 132, 199, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #38bdf8;
+}
+
+.db-phone-rotating {
+  animation: rotatePhone 2.4s ease-in-out infinite;
+}
+
+@keyframes rotatePhone {
+  0%, 15% {
+    transform: rotate(0deg);
   }
+  50%, 65% {
+    transform: rotate(90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.db-rotate-title {
+  font-size: 19px;
+  font-weight: 800;
+  margin: 0;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+
+.db-rotate-desc {
+  font-size: 13px;
+  color: #94a3b8;
+  line-height: 1.55;
+  margin: 0;
 }

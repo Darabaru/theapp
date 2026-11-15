@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import {
   ChevronLeft,
   ChevronRight,
@@ -14,7 +15,6 @@ import {
   FileText,
   HeartHandshake,
   ArrowRight,
-  CheckCircle2,
   AlertCircle,
   Building2,
   Activity,
@@ -22,11 +22,40 @@ import {
   Smartphone,
   Eye,
   UtensilsCrossed,
-  MapPin,
-  Lock,
-  Wallet
+  Wallet,
+  MessageSquare,
+  KeyRound,
+  UserCheck,
+  Send,
+  X,
+  Phone,
+  LogOut
 } from 'lucide-react';
 import './PresentationDeck.css';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const sb = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+
+const ADMIN_PASS = 'Jackychan1001';
+const STORAGE_KEY = 'darabaru_deck_auth_v1';
+
+interface DeckSession {
+  role: 'admin' | 'guest';
+  name: string;
+  phone: string;
+  token: string;
+  adminPin?: string;
+}
+
+interface CommentItem {
+  id: string;
+  guest_name: string;
+  guest_phone?: string;
+  slide_index: number;
+  message: string;
+  created_at: string;
+}
 
 interface SlideData {
   eyebrow: string;
@@ -37,44 +66,269 @@ interface SlideData {
   punchline: string;
 }
 
+function generateToken(): string {
+  return 'gt_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now().toString(36);
+}
+
 export function PresentationDeck() {
+  // Session & Boarding state
+  const [deckSession, setDeckSession] = useState<DeckSession | null>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved) as DeckSession;
+    } catch (_) {}
+    return null;
+  });
+
+  const [boardingMode, setBoardingMode] = useState<'guest' | 'admin'>('guest');
+  const [guestName, setGuestName] = useState('');
+  const [guestPhone, setGuestPhone] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [boardingError, setBoardingError] = useState('');
+
+  // Presentation state
   const [activeTab, setActiveTab] = useState<'slides' | 'demo'>('slides');
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
+  // Comments state
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [commentInput, setCommentInput] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const [commentNotice, setCommentNotice] = useState('');
+  const [comments, setComments] = useState<CommentItem[]>([]);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const channelRef = useRef<any>(null);
   const totalSlides = 7;
 
-  // Keyboard navigation
+  const isAdmin = deckSession?.role === 'admin';
+
+  // Save session helper
+  const saveDeckSession = (sess: DeckSession | null) => {
+    setDeckSession(sess);
+    try {
+      if (sess) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sess));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch (_) {}
+  };
+
+  // Handle Guest Boarding
+  const handleGuestBoard = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBoardingError('');
+    const cleanName = guestName.trim();
+    const cleanPhone = guestPhone.trim();
+    if (cleanName.length < 2) {
+      setBoardingError('Mohon masukkan nama Anda.');
+      return;
+    }
+    if (cleanPhone.length < 7) {
+      setBoardingError('Mohon masukkan nomor HP / WhatsApp yang aktif.');
+      return;
+    }
+    let existingToken = generateToken();
+    try {
+      const prevToken = localStorage.getItem('darabaru_guest_token');
+      if (prevToken) existingToken = prevToken;
+      else localStorage.setItem('darabaru_guest_token', existingToken);
+    } catch (_) {}
+
+    saveDeckSession({
+      role: 'guest',
+      name: cleanName,
+      phone: cleanPhone,
+      token: existingToken,
+    });
+  };
+
+  // Handle Admin Boarding
+  const handleAdminBoard = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBoardingError('');
+    if (adminPassword !== ADMIN_PASS) {
+      setBoardingError('Password pemateri tidak sesuai.');
+      return;
+    }
+    saveDeckSession({
+      role: 'admin',
+      name: 'Pemateri DaraBaru',
+      phone: '-',
+      token: 'admin',
+      adminPin: ADMIN_PASS,
+    });
+  };
+
+  // Load presentation state from DB
+  const fetchPresentationState = useCallback(async () => {
+    if (!sb) return;
+    try {
+      const { data, error } = await sb.rpc('get_presentation_state');
+      if (!error && data) {
+        if (data.active_tab === 'slides' || data.active_tab === 'demo') {
+          setActiveTab(data.active_tab);
+        }
+        if (typeof data.current_slide === 'number') {
+          setCurrentSlide(Math.max(0, Math.min(data.current_slide, totalSlides - 1)));
+        }
+      }
+    } catch (_) {}
+  }, [totalSlides]);
+
+  // Load comments (Admin gets all, Guest gets only their own)
+  const fetchComments = useCallback(async () => {
+    if (!sb || !deckSession) return;
+    try {
+      if (deckSession.role === 'admin') {
+        const { data, error } = await sb.rpc('get_all_presentation_comments', {
+          p_admin_pin: ADMIN_PASS,
+        });
+        if (!error && Array.isArray(data)) {
+          setComments(data as CommentItem[]);
+        }
+      } else {
+        const { data, error } = await sb.rpc('get_my_presentation_comments', {
+          p_guest_token: deckSession.token,
+        });
+        if (!error && Array.isArray(data)) {
+          setComments(data as CommentItem[]);
+        }
+      }
+    } catch (_) {}
+  }, [deckSession]);
+
+  // Admin updates slide/tab and broadcasts to all guests
+  const updatePresentationState = useCallback(
+    async (newTab: 'slides' | 'demo', newSlide: number) => {
+      setActiveTab(newTab);
+      setCurrentSlide(newSlide);
+      if (!isAdmin) return;
+
+      // Broadcast instantaneously via Realtime channel
+      try {
+        channelRef.current?.send({
+          type: 'broadcast',
+          event: 'slide_sync',
+          payload: { active_tab: newTab, current_slide: newSlide },
+        });
+      } catch (_) {}
+
+      // Persist in Supabase DB
+      if (sb) {
+        try {
+          await sb.rpc('set_presentation_state', {
+            p_admin_pin: ADMIN_PASS,
+            p_active_tab: newTab,
+            p_current_slide: newSlide,
+          });
+        } catch (_) {}
+      }
+    },
+    [isAdmin]
+  );
+
+  // Realtime channel subscription & periodic sync
+  useEffect(() => {
+    if (!deckSession) return;
+
+    void fetchPresentationState();
+    void fetchComments();
+
+    if (sb) {
+      const channel = sb.channel('darabaru-live-deck', {
+        config: { broadcast: { self: false } },
+      });
+
+      channel
+        .on('broadcast', { event: 'slide_sync' }, (msg) => {
+          if (deckSession.role === 'guest' && msg?.payload) {
+            const { active_tab, current_slide } = msg.payload;
+            if (active_tab === 'slides' || active_tab === 'demo') {
+              setActiveTab(active_tab);
+            }
+            if (typeof current_slide === 'number') {
+              setCurrentSlide(current_slide);
+            }
+          }
+        })
+        .on('broadcast', { event: 'new_comment' }, () => {
+          if (deckSession.role === 'admin') {
+            void fetchComments();
+          }
+        })
+        .subscribe();
+
+      channelRef.current = channel;
+    }
+
+    // Fallback polling every 3s so guests never miss a slide and admin never misses a comment
+    const interval = setInterval(() => {
+      if (deckSession.role === 'guest') {
+        void fetchPresentationState();
+      } else if (deckSession.role === 'admin') {
+        void fetchComments();
+      }
+    }, 3000);
+
+    return () => {
+      clearInterval(interval);
+      if (sb && channelRef.current) {
+        void sb.removeChannel(channelRef.current);
+      }
+    };
+  }, [deckSession, fetchPresentationState, fetchComments]);
+
+  // Keyboard navigation (ONLY FOR ADMIN)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (activeTab === 'slides') {
+      // Ignore keyboard shortcuts if typing in an input or textarea
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (isAdmin && activeTab === 'slides' && !drawerOpen) {
         if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
           e.preventDefault();
-          setCurrentSlide((prev) => Math.min(prev + 1, totalSlides - 1));
+          const next = Math.min(currentSlide + 1, totalSlides - 1);
+          void updatePresentationState('slides', next);
         } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
           e.preventDefault();
-          setCurrentSlide((prev) => Math.max(prev - 1, 0));
+          const prev = Math.max(currentSlide - 1, 0);
+          void updatePresentationState('slides', prev);
         }
       }
       if (e.key === 'f' || e.key === 'F') {
-        toggleFullscreen();
+        void toggleFullscreen();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeTab, totalSlides]);
+  }, [isAdmin, activeTab, currentSlide, totalSlides, drawerOpen, updatePresentationState]);
 
-  // Fullscreen toggle handler
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
-    }
+  // Fullscreen toggle handler with mobile orientation lock
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        if (containerRef.current?.requestFullscreen) {
+          await containerRef.current.requestFullscreen();
+        }
+        setIsFullscreen(true);
+        if (screen.orientation && 'lock' in screen.orientation) {
+          await (screen.orientation as any).lock('landscape').catch(() => {});
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+        setIsFullscreen(false);
+        if (screen.orientation && 'unlock' in screen.orientation) {
+          (screen.orientation as any).unlock?.();
+        }
+      }
+    } catch (_) {}
   };
 
   useEffect(() => {
@@ -84,6 +338,42 @@ export function PresentationDeck() {
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
+
+  // Submit Guest Comment
+  const handleSendComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deckSession || !commentInput.trim() || submittingComment) return;
+
+    setSubmittingComment(true);
+    setCommentNotice('');
+    try {
+      if (sb) {
+        const { error } = await sb.rpc('submit_presentation_comment', {
+          p_guest_name: deckSession.name,
+          p_guest_phone: deckSession.phone,
+          p_guest_token: deckSession.token,
+          p_slide_index: currentSlide + 1,
+          p_message: commentInput.trim(),
+        });
+        if (error) throw error;
+
+        // Notify admin live
+        channelRef.current?.send({
+          type: 'broadcast',
+          event: 'new_comment',
+          payload: { at: Date.now() },
+        });
+
+        setCommentInput('');
+        setCommentNotice('Pertanyaan Anda telah terkirim ke Pemateri.');
+        await fetchComments();
+      }
+    } catch (err: any) {
+      setCommentNotice(err?.message || 'Gagal mengirim komentar.');
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
 
   const slides: SlideData[] = [
     // SLIDE 1
@@ -377,237 +667,532 @@ export function PresentationDeck() {
     },
   ];
 
-  return (
-    <div className="db-deck-wrapper" ref={containerRef}>
-      <div className="db-deck-canvas">
-        {/* Left Arrow */}
-        {activeTab === 'slides' && (
-          <button
-            className="db-nav-arrow db-nav-left"
-            onClick={() => setCurrentSlide((p) => Math.max(p - 1, 0))}
-            disabled={currentSlide === 0}
-            title="Slide Sebelumnya (Panah Kiri)"
-            aria-label="Previous Slide"
-          >
-            <ChevronLeft size={36} />
-          </button>
-        )}
-
-        {/* Right Arrow */}
-        {activeTab === 'slides' && (
-          <button
-            className="db-nav-arrow db-nav-right"
-            onClick={() => setCurrentSlide((p) => Math.min(p + 1, totalSlides - 1))}
-            disabled={currentSlide === totalSlides - 1}
-            title="Slide Berikutnya (Panah Kanan / Spasi)"
-            aria-label="Next Slide"
-          >
-            <ChevronRight size={36} />
-          </button>
-        )}
-
-        {/* MAIN BODY: SLIDES OR 3-IN-1 DEMO */}
-        {activeTab === 'slides' ? (
-          <div className="db-slide-content">
-            <div className="db-slide-header">
-              <div className="db-eyebrow">
-                <span>{slides[currentSlide].eyebrow}</span>
-                {slides[currentSlide].tag && (
-                  <span className="db-eyebrow-tag">{slides[currentSlide].tag}</span>
-                )}
-              </div>
-              <h1 className="db-slide-title">{slides[currentSlide].title}</h1>
-              <p className="db-slide-subtitle">{slides[currentSlide].subtitle}</p>
-            </div>
-
-            <div className="db-slide-body">
-              {slides[currentSlide].content}
-            </div>
-
-            <div className="db-punchline-bar">
-              <strong>Poin Inti:</strong> {slides[currentSlide].punchline}
-            </div>
+  // =========================================================================
+  // 1. RENDER BOARDING GATE IF NOT LOGGED IN
+  // =========================================================================
+  if (!deckSession) {
+    return (
+      <div className="db-boarding-backdrop">
+        <div className="db-boarding-card">
+          <div className="db-boarding-head">
+            <span className="db-boarding-kicker">DARABARU · LIVE PRESENTATION</span>
+            <h1 className="db-boarding-title">Selamat Datang</h1>
+            <p className="db-boarding-sub">
+              Pilih akses masuk untuk mengikuti paparan materi dan sesi diskusi interaktif DaraBaru.
+            </p>
           </div>
-        ) : (
-          /* 3-IN-1 ECOSYSTEM DEMO VIEW */
-          <div className="db-demo-canvas">
-            <div className="db-demo-header">
-              <span className="db-eyebrow">
-                <span>SIMULASI 3-IN-1 · SATU BASIS DATA TERPADU</span>
-              </span>
-              <h2 className="db-demo-title">Ekosistem Saling Mengunci: Warga, Kader, & Dewan</h2>
-              <p className="db-demo-subtitle">
-                Data bergerak instan dari pemindaian warga, pencatatan kader posyandu, hingga dashboard pengambil kebijakan.
+
+          <div className="db-boarding-tabs">
+            <button
+              type="button"
+              className={`db-boarding-tab ${boardingMode === 'guest' ? 'active' : ''}`}
+              onClick={() => {
+                setBoardingMode('guest');
+                setBoardingError('');
+              }}
+            >
+              <UserCheck size={15} />
+              <span>Tamu / Peserta</span>
+            </button>
+            <button
+              type="button"
+              className={`db-boarding-tab ${boardingMode === 'admin' ? 'active' : ''}`}
+              onClick={() => {
+                setBoardingMode('admin');
+                setBoardingError('');
+              }}
+            >
+              <KeyRound size={15} />
+              <span>Pemateri (Admin)</span>
+            </button>
+          </div>
+
+          {boardingMode === 'guest' ? (
+            <form className="db-boarding-form" onSubmit={handleGuestBoard}>
+              <div className="db-field">
+                <label htmlFor="guest-name">Nama Lengkap / Asal LPM</label>
+                <input
+                  id="guest-name"
+                  type="text"
+                  placeholder="Contoh: Bapak Wayan - LPM Bali"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  maxLength={80}
+                  required
+                />
+              </div>
+
+              <div className="db-field">
+                <label htmlFor="guest-phone">Nomor HP / WhatsApp</label>
+                <input
+                  id="guest-phone"
+                  type="tel"
+                  placeholder="Contoh: 081234567890"
+                  value={guestPhone}
+                  onChange={(e) => setGuestPhone(e.target.value)}
+                  maxLength={25}
+                  required
+                />
+              </div>
+
+              <p className="db-boarding-note">
+                Layar Anda akan otomatis mengikuti slide pemateri. Nomor HP digunakan agar pertanyaan atau diskusi Anda dapat kami tindak lanjuti secara personal.
               </p>
-            </div>
 
-            <div className="db-triad-grid">
-              {/* DEVICE 1: SMARTPHONE WARGA */}
-              <div className="db-phone-frame">
-                <div className="db-phone-notch" />
-                <div className="db-phone-screen">
-                  <div className="db-phone-header">
-                    <div>
-                      <strong style={{ fontSize: '11px', display: 'block' }}>warga.darabaru.online</strong>
-                      <span style={{ fontSize: '9.5px', color: '#64748b' }}>Kel. Cipondoh Indah</span>
-                    </div>
-                    <span className="db-badge-green">KTP Terverifikasi</span>
-                  </div>
-                  <div className="db-phone-body">
-                    {/* QR Code Container */}
-                    <div className="db-mini-card" style={{ alignItems: 'center', textAlign: 'center', padding: '12px' }}>
-                      <div style={{ background: '#f8fafc', padding: '6px', border: '1px solid #cbd5e1', borderRadius: '6px' }}>
-                        <QrCode size={52} color="#0f172a" />
-                      </div>
-                      <strong style={{ fontSize: '11px', marginTop: '6px' }}>Master QR Warga</strong>
-                      <span style={{ fontSize: '9.5px', color: '#64748b' }}>NIK 367104******0002</span>
-                    </div>
+              {boardingError && <p className="db-boarding-error">{boardingError}</p>}
 
-                    <div className="db-mini-card">
-                      <div className="db-mini-row">
-                        <strong style={{ fontSize: '10.5px' }}>Jadwal Posyandu Balita</strong>
-                        <span className="db-badge-blue">18 Nov 2026</span>
-                      </div>
-                      <span style={{ fontSize: '9.5px', color: '#475569' }}>Posyandu Melati RW 04 · Balita Arya</span>
-                    </div>
-
-                    <div className="db-mini-card">
-                      <strong style={{ fontSize: '10.5px' }}>Titip Belanja Pasar Cipondoh</strong>
-                      <span style={{ fontSize: '9.5px', color: '#475569' }}>Sayur mayur & lauk segar (Komisi 5%)</span>
-                    </div>
-                  </div>
-                </div>
+              <button type="submit" className="db-boarding-submit">
+                <span>Masuk Ruang Presentasi</span>
+                <ArrowRight size={16} />
+              </button>
+            </form>
+          ) : (
+            <form className="db-boarding-form" onSubmit={handleAdminBoard}>
+              <div className="db-field">
+                <label htmlFor="admin-pass">Password Kendali Pemateri</label>
+                <input
+                  id="admin-pass"
+                  type="password"
+                  placeholder="Masukkan password pemateri"
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  required
+                />
               </div>
 
-              {/* DEVICE 2: SMARTPHONE KADER POSYANDU */}
-              <div className="db-phone-frame" style={{ borderColor: '#0284c7' }}>
-                <div className="db-phone-notch" style={{ background: '#0284c7' }} />
-                <div className="db-phone-screen">
-                  <div className="db-phone-header" style={{ background: '#f0f9ff' }}>
-                    <div>
-                      <strong style={{ fontSize: '11px', display: 'block', color: '#0369a1' }}>kader.darabaru.online</strong>
-                      <span style={{ fontSize: '9.5px', color: '#64748b' }}>Kader: Siti Rahma (RW 04)</span>
-                    </div>
-                    <span className="db-badge-blue">Tugas Aktif</span>
-                  </div>
-                  <div className="db-phone-body">
-                    <div className="db-mini-card" style={{ borderLeft: '3px solid #0284c7' }}>
-                      <strong style={{ fontSize: '11px', color: '#0f172a' }}>Pencatatan Gizi & Balita</strong>
-                      <div className="db-mini-row" style={{ marginTop: '4px' }}>
-                        <span>BB: 11.8 kg</span>
-                        <span>TB: 87.5 cm</span>
-                        <span className="db-badge-green">KMS Normal</span>
-                      </div>
-                    </div>
+              <p className="db-boarding-note">
+                Mode Pemateri membuka kendali penuh navigasi slide, simulasi ekosistem, dan daftar seluruh pertanyaan peserta.
+              </p>
 
-                    <div className="db-mini-card">
-                      <strong style={{ fontSize: '10.5px' }}>Detail Asupan Makanan</strong>
-                      <ul style={{ margin: '4px 0 0 0', paddingLeft: '14px', fontSize: '9.5px', color: '#334155' }}>
-                        <li>Menu: Nasi Tim Hati Ayam Sayur</li>
-                        <li>Dimasak di: Dapur Rumah Tangga</li>
-                        <li>Juru Masak: Ibu Kandung</li>
-                        <li>Proses: Rebus & Haluskan</li>
-                      </ul>
-                    </div>
+              {boardingError && <p className="db-boarding-error">{boardingError}</p>}
 
-                    <div className="db-mini-card" style={{ background: '#ecfdf5', borderColor: '#a7f3d0' }}>
-                      <div className="db-mini-row">
-                        <span style={{ fontWeight: 700, color: '#065f46' }}>Insentif Kunjungan</span>
-                        <strong style={{ color: '#047857' }}>+Rp 15.000</strong>
-                      </div>
-                      <span style={{ fontSize: '9px', color: '#047857' }}>Verifikasi foto & geotag tersimpan</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* DEVICE 3: LAPTOP/MONITOR DEWAN & LPM */}
-              <div className="db-laptop-frame">
-                <div className="db-laptop-bar">
-                  <span>Dashboard Eksekutif Dewan & LPM · Wilayah Cipondoh Indah</span>
-                  <span style={{ color: '#38bdf8' }}>Live Aggregate</span>
-                </div>
-                <div className="db-laptop-body">
-                  <div className="db-grid-3" style={{ gap: '8px' }}>
-                    <div className="db-metric-box" style={{ padding: '8px' }}>
-                      <span className="db-metric-value" style={{ fontSize: '18px' }}>512</span>
-                      <span className="db-metric-label" style={{ fontSize: '9px' }}>UMKM Terdaftar</span>
-                    </div>
-                    <div className="db-metric-box" style={{ padding: '8px' }}>
-                      <span className="db-metric-value" style={{ fontSize: '18px' }}>99.2%</span>
-                      <span className="db-metric-label" style={{ fontSize: '9px' }}>Bansos Tepat NIK</span>
-                    </div>
-                    <div className="db-metric-box" style={{ padding: '8px' }}>
-                      <span className="db-metric-value" style={{ fontSize: '18px', color: '#16a34a' }}>1.8%</span>
-                      <span className="db-metric-label" style={{ fontSize: '9px' }}>Prevalensi Stunting</span>
-                    </div>
-                  </div>
-
-                  <div className="db-mini-card" style={{ padding: '10px' }}>
-                    <strong style={{ fontSize: '11px', marginBottom: '6px' }}>Status Penyaluran Program Pangan</strong>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <div className="db-mini-row" style={{ fontSize: '10px' }}>
-                        <span>Kupon Beras Subsidi RW 01 - RW 06</span>
-                        <span className="db-badge-green">1.000 / 1.000 Tertebus</span>
-                      </div>
-                      <div style={{ background: '#e2e8f0', height: '6px', borderRadius: '3px', overflow: 'hidden' }}>
-                        <div style={{ background: '#0284c7', width: '100%', height: '100%' }} />
-                      </div>
-                      <span style={{ fontSize: '9.5px', color: '#64748b' }}>0% Kebocoran Dana · Pencairan ke Warung Mitra RW</span>
-                    </div>
-                  </div>
-
-                  <div className="db-mini-card" style={{ padding: '10px' }}>
-                    <strong style={{ fontSize: '11px', marginBottom: '4px' }}>Aspirasi & Pesan Langsung Warga</strong>
-                    <p style={{ fontSize: '10px', color: '#475569', margin: 0 }}>
-                      Warga RW 03: "Terima kasih jadwal posyandu dan timbang balita bisa dicek lewat HP tanpa kartu antre lagi."
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* BOTTOM RIGHT COUNTER (ONLY IN SLIDES MODE) */}
-        {activeTab === 'slides' && (
-          <div className="db-slide-counter">
-            {currentSlide + 1} / {totalSlides}
-          </div>
-        )}
-
-        {/* FLOATING PILL DOCK AT BOTTOM CENTER (3 MENUS) */}
-        <nav className="db-floating-dock" aria-label="Navigasi Presentasi">
-          <button
-            className={`db-dock-item ${activeTab === 'slides' ? 'active' : ''}`}
-            onClick={() => setActiveTab('slides')}
-            title="Materi Presentasi (7 Slide)"
-          >
-            <Monitor size={15} />
-            <span>Presentasi</span>
-          </button>
-
-          <button
-            className={`db-dock-item ${activeTab === 'demo' ? 'active' : ''}`}
-            onClick={() => setActiveTab('demo')}
-            title="Simulasi 3 Mockup Perangkat Ekosistem"
-          >
-            <LayoutGrid size={15} />
-            <span>Demo Ekosistem</span>
-          </button>
-
-          <div className="db-dock-divider" />
-
-          <button
-            className="db-dock-item"
-            onClick={toggleFullscreen}
-            title={isFullscreen ? 'Keluar Layar Penuh (ESC)' : 'Layar Penuh Proyektor (F)'}
-          >
-            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-            <span>{isFullscreen ? 'Normal' : 'Fullscreen'}</span>
-          </button>
-        </nav>
+              <button type="submit" className="db-boarding-submit">
+                <span>Buka Kendali Presentasi</span>
+                <ArrowRight size={16} />
+              </button>
+            </form>
+          )}
+        </div>
       </div>
-    </div>
+    );
+  }
+
+  // =========================================================================
+  // 2. RENDER MAIN PRESENTATION DECK (ADMIN OR GUEST VIEWER)
+  // =========================================================================
+  return (
+    <>
+      {/* Mobile Portrait Forced Rotate Overlay (Active after boarding) */}
+      <div className="db-rotate-prompt">
+        <div className="db-rotate-box">
+          <div className="db-rotate-icon">
+            <Smartphone size={40} className="db-phone-rotating" />
+          </div>
+          <h3 className="db-rotate-title">Putar Layar ke Landscape</h3>
+          <p className="db-rotate-desc">
+            Halo <strong>{deckSession.name}</strong>, silakan putar ponsel Anda ke posisi mendatar (landscape) untuk mengikuti materi presentasi.
+          </p>
+        </div>
+      </div>
+
+      <div className="db-deck-wrapper" ref={containerRef}>
+        <div className="db-deck-canvas">
+          {/* Top-right status pill */}
+          <div className="db-top-status">
+            <div className="db-live-pill">
+              <span className="db-live-dot" />
+              <span>
+                {isAdmin ? 'Mode Pemateri (Kendali Aktif)' : `Tamu: ${deckSession.name}`}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="db-role-switch-btn"
+              onClick={() => saveDeckSession(null)}
+              title="Ganti Peran / Keluar"
+            >
+              <LogOut size={12} />
+            </button>
+          </div>
+
+          {/* Left Arrow (ONLY VISIBLE FOR ADMIN) */}
+          {isAdmin && activeTab === 'slides' && (
+            <button
+              className="db-nav-arrow db-nav-left"
+              onClick={() => void updatePresentationState('slides', Math.max(currentSlide - 1, 0))}
+              disabled={currentSlide === 0}
+              title="Slide Sebelumnya (Panah Kiri)"
+              aria-label="Previous Slide"
+            >
+              <ChevronLeft size={36} />
+            </button>
+          )}
+
+          {/* Right Arrow (ONLY VISIBLE FOR ADMIN) */}
+          {isAdmin && activeTab === 'slides' && (
+            <button
+              className="db-nav-arrow db-nav-right"
+              onClick={() => void updatePresentationState('slides', Math.min(currentSlide + 1, totalSlides - 1))}
+              disabled={currentSlide === totalSlides - 1}
+              title="Slide Berikutnya (Panah Kanan / Spasi)"
+              aria-label="Next Slide"
+            >
+              <ChevronRight size={36} />
+            </button>
+          )}
+
+          {/* MAIN BODY: SLIDES OR 3-IN-1 DEMO */}
+          {activeTab === 'slides' ? (
+            <div className="db-slide-content">
+              <div className="db-slide-header">
+                <div className="db-eyebrow">
+                  <span>{slides[currentSlide].eyebrow}</span>
+                  {slides[currentSlide].tag && (
+                    <span className="db-eyebrow-tag">{slides[currentSlide].tag}</span>
+                  )}
+                </div>
+                <h1 className="db-slide-title">{slides[currentSlide].title}</h1>
+                <p className="db-slide-subtitle">{slides[currentSlide].subtitle}</p>
+              </div>
+
+              <div className="db-slide-body">
+                {slides[currentSlide].content}
+              </div>
+
+              <div className="db-punchline-bar">
+                <strong>Poin Inti:</strong> {slides[currentSlide].punchline}
+              </div>
+            </div>
+          ) : (
+            /* 3-IN-1 ECOSYSTEM DEMO VIEW */
+            <div className="db-demo-canvas">
+              <div className="db-demo-header">
+                <span className="db-eyebrow">
+                  <span>SIMULASI 3-IN-1 · SATU BASIS DATA TERPADU</span>
+                </span>
+                <h2 className="db-demo-title">Ekosistem Saling Mengunci: Warga, Kader, & Dewan</h2>
+                <p className="db-demo-subtitle">
+                  Data bergerak instan dari pemindaian warga, pencatatan kader posyandu, hingga dashboard pengambil kebijakan.
+                </p>
+              </div>
+
+              <div className="db-triad-grid">
+                {/* DEVICE 1: SMARTPHONE WARGA */}
+                <div className="db-phone-frame">
+                  <div className="db-phone-notch" />
+                  <div className="db-phone-screen">
+                    <div className="db-phone-header">
+                      <div>
+                        <strong style={{ fontSize: '10.5px', display: 'block' }}>warga.darabaru.online</strong>
+                        <span style={{ fontSize: '9px', color: '#64748b' }}>Kel. Cipondoh Indah</span>
+                      </div>
+                      <span className="db-badge-green">KTP Terverifikasi</span>
+                    </div>
+                    <div className="db-phone-body">
+                      <div className="db-mini-card" style={{ alignItems: 'center', textAlign: 'center', padding: '10px' }}>
+                        <div style={{ background: '#f8fafc', padding: '5px', border: '1px solid #cbd5e1', borderRadius: '6px' }}>
+                          <QrCode size={46} color="#0f172a" />
+                        </div>
+                        <strong style={{ fontSize: '10.5px', marginTop: '4px' }}>Master QR Warga</strong>
+                        <span style={{ fontSize: '9px', color: '#64748b' }}>NIK 367104******0002</span>
+                      </div>
+
+                      <div className="db-mini-card">
+                        <div className="db-mini-row">
+                          <strong style={{ fontSize: '10px' }}>Jadwal Posyandu Balita</strong>
+                          <span className="db-badge-blue">18 Nov 2026</span>
+                        </div>
+                        <span style={{ fontSize: '9px', color: '#475569' }}>Posyandu Melati RW 04 · Balita Arya</span>
+                      </div>
+
+                      <div className="db-mini-card">
+                        <strong style={{ fontSize: '10px' }}>Titip Belanja Pasar Cipondoh</strong>
+                        <span style={{ fontSize: '9px', color: '#475569' }}>Sayur mayur & lauk segar (Komisi 5%)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* DEVICE 2: SMARTPHONE KADER POSYANDU */}
+                <div className="db-phone-frame" style={{ borderColor: '#0284c7' }}>
+                  <div className="db-phone-notch" style={{ background: '#0284c7' }} />
+                  <div className="db-phone-screen">
+                    <div className="db-phone-header" style={{ background: '#f0f9ff' }}>
+                      <div>
+                        <strong style={{ fontSize: '10.5px', display: 'block', color: '#0369a1' }}>kader.darabaru.online</strong>
+                        <span style={{ fontSize: '9px', color: '#64748b' }}>Kader: Siti Rahma (RW 04)</span>
+                      </div>
+                      <span className="db-badge-blue">Tugas Aktif</span>
+                    </div>
+                    <div className="db-phone-body">
+                      <div className="db-mini-card" style={{ borderLeft: '3px solid #0284c7' }}>
+                        <strong style={{ fontSize: '10.5px', color: '#0f172a' }}>Pencatatan Gizi & Balita</strong>
+                        <div className="db-mini-row" style={{ marginTop: '3px' }}>
+                          <span>BB: 11.8 kg</span>
+                          <span>TB: 87.5 cm</span>
+                          <span className="db-badge-green">KMS Normal</span>
+                        </div>
+                      </div>
+
+                      <div className="db-mini-card">
+                        <strong style={{ fontSize: '10px' }}>Detail Asupan Makanan</strong>
+                        <ul style={{ margin: '3px 0 0 0', paddingLeft: '14px', fontSize: '9px', color: '#334155' }}>
+                          <li>Menu: Nasi Tim Hati Ayam Sayur</li>
+                          <li>Dimasak di: Dapur Rumah Tangga</li>
+                          <li>Juru Masak: Ibu Kandung</li>
+                          <li>Proses: Rebus & Haluskan</li>
+                        </ul>
+                      </div>
+
+                      <div className="db-mini-card" style={{ background: '#ecfdf5', borderColor: '#a7f3d0' }}>
+                        <div className="db-mini-row">
+                          <span style={{ fontWeight: 700, color: '#065f46' }}>Insentif Kunjungan</span>
+                          <strong style={{ color: '#047857' }}>+Rp 15.000</strong>
+                        </div>
+                        <span style={{ fontSize: '8.5px', color: '#047857' }}>Verifikasi foto & geotag tersimpan</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* DEVICE 3: LAPTOP/MONITOR DEWAN & LPM */}
+                <div className="db-laptop-frame">
+                  <div className="db-laptop-bar">
+                    <span>Dashboard Eksekutif Dewan & LPM · Wilayah Cipondoh Indah</span>
+                    <span style={{ color: '#38bdf8' }}>Live Aggregate</span>
+                  </div>
+                  <div className="db-laptop-body">
+                    <div className="db-grid-3" style={{ gap: '8px' }}>
+                      <div className="db-metric-box" style={{ padding: '7px' }}>
+                        <span className="db-metric-value" style={{ fontSize: '16px' }}>512</span>
+                        <span className="db-metric-label" style={{ fontSize: '8.5px' }}>UMKM Terdaftar</span>
+                      </div>
+                      <div className="db-metric-box" style={{ padding: '7px' }}>
+                        <span className="db-metric-value" style={{ fontSize: '16px' }}>99.2%</span>
+                        <span className="db-metric-label" style={{ fontSize: '8.5px' }}>Bansos Tepat NIK</span>
+                      </div>
+                      <div className="db-metric-box" style={{ padding: '7px' }}>
+                        <span className="db-metric-value" style={{ fontSize: '16px', color: '#16a34a' }}>1.8%</span>
+                        <span className="db-metric-label" style={{ fontSize: '8.5px' }}>Prevalensi Stunting</span>
+                      </div>
+                    </div>
+
+                    <div className="db-mini-card" style={{ padding: '8px' }}>
+                      <strong style={{ fontSize: '10.5px', marginBottom: '4px' }}>Status Penyaluran Program Pangan</strong>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <div className="db-mini-row" style={{ fontSize: '9.5px' }}>
+                          <span>Kupon Beras Subsidi RW 01 - RW 06</span>
+                          <span className="db-badge-green">1.000 / 1.000 Tertebus</span>
+                        </div>
+                        <div style={{ background: '#e2e8f0', height: '5px', borderRadius: '3px', overflow: 'hidden' }}>
+                          <div style={{ background: '#0284c7', width: '100%', height: '100%' }} />
+                        </div>
+                        <span style={{ fontSize: '9px', color: '#64748b' }}>0% Kebocoran Dana · Pencairan ke Warung Mitra RW</span>
+                      </div>
+                    </div>
+
+                    <div className="db-mini-card" style={{ padding: '8px' }}>
+                      <strong style={{ fontSize: '10.5px', marginBottom: '3px' }}>Aspirasi & Pesan Langsung Warga</strong>
+                      <p style={{ fontSize: '9.5px', color: '#475569', margin: 0 }}>
+                        Warga RW 03: "Terima kasih jadwal posyandu dan timbang balita bisa dicek lewat HP tanpa kartu antre lagi."
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* BOTTOM RIGHT COUNTER (ONLY IN SLIDES MODE) */}
+          {activeTab === 'slides' && (
+            <div className="db-slide-counter">
+              {currentSlide + 1} / {totalSlides}
+            </div>
+          )}
+
+          {/* FLOATING PILL DOCK AT BOTTOM CENTER */}
+          <nav className="db-floating-dock" aria-label="Navigasi Presentasi">
+            {isAdmin ? (
+              <>
+                <button
+                  className={`db-dock-item ${activeTab === 'slides' && !drawerOpen ? 'active' : ''}`}
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    void updatePresentationState('slides', currentSlide);
+                  }}
+                  title="Materi Presentasi (7 Slide)"
+                >
+                  <Monitor size={15} />
+                  <span>Presentasi</span>
+                </button>
+
+                <button
+                  className={`db-dock-item ${activeTab === 'demo' && !drawerOpen ? 'active' : ''}`}
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    void updatePresentationState('demo', currentSlide);
+                  }}
+                  title="Simulasi 3 Mockup Perangkat Ekosistem"
+                >
+                  <LayoutGrid size={15} />
+                  <span>Demo Ekosistem</span>
+                </button>
+
+                <button
+                  className={`db-dock-item ${drawerOpen ? 'active' : ''}`}
+                  onClick={() => {
+                    setDrawerOpen((o) => !o);
+                    void fetchComments();
+                  }}
+                  title="Lihat Pertanyaan & Komentar Peserta"
+                >
+                  <MessageSquare size={15} />
+                  <span>Komentar</span>
+                  {comments.length > 0 && (
+                    <span className="db-dock-badge">{comments.length}</span>
+                  )}
+                </button>
+
+                <div className="db-dock-divider" />
+
+                <button
+                  className="db-dock-item"
+                  onClick={() => void toggleFullscreen()}
+                  title={isFullscreen ? 'Keluar Layar Penuh (ESC)' : 'Layar Penuh Proyektor (F)'}
+                >
+                  {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                  <span>{isFullscreen ? 'Normal' : 'Fullscreen'}</span>
+                </button>
+              </>
+            ) : (
+              /* GUEST DOCK: No Slide Controls, Only Comment & Fullscreen */
+              <>
+                <button
+                  className={`db-dock-item ${drawerOpen ? 'active' : ''}`}
+                  onClick={() => {
+                    setDrawerOpen((o) => !o);
+                    void fetchComments();
+                  }}
+                >
+                  <MessageSquare size={15} />
+                  <span>Tulis Pertanyaan / Komentar</span>
+                  {comments.length > 0 && (
+                    <span className="db-dock-badge">{comments.length}</span>
+                  )}
+                </button>
+
+                <div className="db-dock-divider" />
+
+                <button
+                  className="db-dock-item"
+                  onClick={() => void toggleFullscreen()}
+                >
+                  {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                  <span>{isFullscreen ? 'Normal' : 'Fullscreen'}</span>
+                </button>
+              </>
+            )}
+          </nav>
+
+          {/* COMMENTS DRAWER (ADMIN SEES ALL + PHONE, GUEST SEES ONLY THEIRS) */}
+          {drawerOpen && (
+            <div className="db-drawer-overlay" onClick={() => setDrawerOpen(false)}>
+              <div className="db-drawer-panel" onClick={(e) => e.stopPropagation()}>
+                <div className="db-drawer-header">
+                  <h3 className="db-drawer-title">
+                    {isAdmin
+                      ? `Pertanyaan & Masukan Peserta (${comments.length})`
+                      : 'Pertanyaan & Masukan Saya'}
+                  </h3>
+                  <button
+                    type="button"
+                    className="db-drawer-close"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Tutup"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="db-drawer-body">
+                  {/* Guest Input Form */}
+                  {!isAdmin && (
+                    <form className="db-comment-form" onSubmit={handleSendComment}>
+                      <div className="db-field">
+                        <label htmlFor="comment-box">
+                          Kirim pertanyaan atau tanggapan (Slide {currentSlide + 1}/{totalSlides})
+                        </label>
+                        <textarea
+                          id="comment-box"
+                          rows={3}
+                          placeholder="Ketik pertanyaan atau ide kolaborasi Anda di sini..."
+                          value={commentInput}
+                          onChange={(e) => setCommentInput(e.target.value)}
+                          maxLength={500}
+                          required
+                        />
+                      </div>
+                      {commentNotice && (
+                        <span style={{ fontSize: '11.5px', color: '#0369a1', fontWeight: 600 }}>
+                          {commentNotice}
+                        </span>
+                      )}
+                      <button
+                        type="submit"
+                        className="db-boarding-submit"
+                        style={{ padding: '9px 14px', fontSize: '12.5px' }}
+                        disabled={submittingComment || !commentInput.trim()}
+                      >
+                        <Send size={14} />
+                        <span>{submittingComment ? 'Mengirim...' : 'Kirim ke Pemateri'}</span>
+                      </button>
+                    </form>
+                  )}
+
+                  {/* Comments List */}
+                  {comments.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '32px 12px', color: '#94a3b8', fontSize: '12.5px' }}>
+                      {isAdmin
+                        ? 'Belum ada pertanyaan yang masuk dari peserta.'
+                        : 'Anda belum mengirim pertanyaan. Komentar yang Anda tulis hanya dapat dilihat oleh Anda dan Pemateri.'}
+                    </div>
+                  ) : (
+                    comments.map((item) => (
+                      <div className="db-comment-item" key={item.id}>
+                        <div className="db-comment-meta">
+                          <span className="db-comment-author">{item.guest_name}</span>
+                          <span className="db-comment-slide-badge">Slide {item.slide_index}</span>
+                        </div>
+                        {isAdmin && item.guest_phone && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <a
+                              href={`https://wa.me/${item.guest_phone.replace(/[^0-9]/g, '').replace(/^0/, '62')}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="db-comment-phone"
+                              title="Hubungi via WhatsApp"
+                            >
+                              <Phone size={10} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+                              {item.guest_phone}
+                            </a>
+                            <span style={{ fontSize: '10px', color: '#94a3b8' }}>
+                              {new Date(item.created_at).toLocaleTimeString('id-ID', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                        )}
+                        <p className="db-comment-text">{item.message}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
