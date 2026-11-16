@@ -83,10 +83,108 @@ interface SlideData {
   eyebrow: string;
   tag?: string;
   title: string;
-  subtitle: string;
   content: React.ReactNode;
-  punchline: string;
 }
+
+interface ObsidianNode {
+  id: string;
+  label: string;
+  sub: string;
+  cluster: 'core' | 'local' | 'gov' | 'corp' | 'bank';
+  x: number;
+  y: number;
+  r?: number;
+}
+
+const OBSIDIAN_NODES: ObsidianNode[] = [
+  // Center Core
+  { id: 'hub', label: 'DARABARU', sub: 'Ekosistem Terpadu', cluster: 'core', x: 500, y: 215, r: 30 },
+
+  // Inner Ring: Local Grassroots (Komisi 5%)
+  { id: 'warga', label: 'Warga & KK', sub: ' Belanja & Layanan', cluster: 'local', x: 405, y: 155, r: 20 },
+  { id: 'umkm', label: 'Warung & UMKM', sub: 'Komisi 5% · Kasir Gratis', cluster: 'local', x: 595, y: 155, r: 22 },
+  { id: 'pasar', label: 'Pasar Tradisional', sub: 'Pedagang Subuh', cluster: 'local', x: 595, y: 275, r: 21 },
+  { id: 'kader', label: 'Kader Posyandu', sub: 'Gizi & Verifikasi', cluster: 'local', x: 405, y: 275, r: 20 },
+  { id: 'kurir', label: 'Kurir Pemuda', sub: 'Logistik Kelurahan', cluster: 'local', x: 500, y: 315, r: 18 },
+  { id: 'dewan', label: 'Dewan & Donatur', sub: 'Program Tepat NIK', cluster: 'local', x: 500, y: 115, r: 18 },
+
+  // Outer Left & Top-Left: Pemerintahan & Dinas
+  { id: 'dinkes', label: 'Dinas Kesehatan', sub: 'Stunting & KMS Balita', cluster: 'gov', x: 185, y: 75 },
+  { id: 'disnaker', label: 'Dinas Ketenagakerjaan', sub: 'Penyaluran Kerja Pemuda', cluster: 'gov', x: 95, y: 145 },
+  { id: 'dinsos', label: 'Dinas Sosial', sub: 'Validasi Bansos NIK', cluster: 'gov', x: 85, y: 235 },
+  { id: 'dinkop', label: 'Dinas UMKM & Pasar', sub: 'Pembinaan Pedagang', cluster: 'gov', x: 145, y: 325 },
+  { id: 'kecamatan', label: 'Kecamatan & Kelurahan', sub: 'Integrasi Surat Warga', cluster: 'gov', x: 255, y: 375 },
+  { id: 'lpm', label: 'LPM & Banjar', sub: 'Pemberdayaan Masyarakat', cluster: 'gov', x: 265, y: 185 },
+
+  // Outer Right & Top-Right: Perusahaan Besar / FMCG / CSR
+  { id: 'unilever', label: 'Unilever', sub: 'CSR & Distribusi Warung', cluster: 'corp', x: 815, y: 70 },
+  { id: 'mcd', label: "McDonald's", sub: 'CSR Komunitas & Pangan', cluster: 'corp', x: 910, y: 135 },
+  { id: 'indofood', label: 'Indofood', sub: 'Rantai Pasok Bahan Pokok', cluster: 'corp', x: 925, y: 220 },
+  { id: 'danone', label: 'Danone / Nutrisi', sub: 'CSR Gizi & Posyandu', cluster: 'corp', x: 875, y: 305 },
+  { id: 'wings', label: 'Wings & Mayora', sub: 'Grosir Langsung UMKM', cluster: 'corp', x: 745, y: 125 },
+
+  // Outer Bottom-Right & Bottom: Perbankan & Inklusi Keuangan
+  { id: 'bri', label: 'Bank BRI', sub: 'KUR Mikro & Agen Lokal', cluster: 'bank', x: 745, y: 365 },
+  { id: 'mandiri', label: 'Bank Mandiri', sub: 'QRIS & Kas Mandiri', cluster: 'bank', x: 855, y: 385 },
+  { id: 'bca', label: 'BCA & BNI', sub: 'Transaksi Non-Tunai', cluster: 'bank', x: 635, y: 390 },
+  { id: 'bpd', label: 'BPD Bali / Banten', sub: 'Perbankan Daerah', cluster: 'bank', x: 375, y: 390 },
+];
+
+const OBSIDIAN_LINKS: Array<[string, string]> = [
+  // Core to Local Ring
+  ['hub', 'warga'],
+  ['hub', 'umkm'],
+  ['hub', 'pasar'],
+  ['hub', 'kader'],
+  ['hub', 'kurir'],
+  ['hub', 'dewan'],
+  ['warga', 'umkm'],
+  ['warga', 'pasar'],
+  ['warga', 'kader'],
+  ['pasar', 'kurir'],
+  ['umkm', 'kurir'],
+  ['dewan', 'kader'],
+  ['dewan', 'warga'],
+
+  // Government connections
+  ['hub', 'lpm'],
+  ['lpm', 'kader'],
+  ['lpm', 'warga'],
+  ['lpm', 'kecamatan'],
+  ['kader', 'dinkes'],
+  ['hub', 'dinkes'],
+  ['kurir', 'disnaker'],
+  ['hub', 'disnaker'],
+  ['warga', 'dinsos'],
+  ['dewan', 'dinsos'],
+  ['umkm', 'dinkop'],
+  ['pasar', 'dinkop'],
+  ['warga', 'kecamatan'],
+
+  // Corporate / FMCG / CSR connections
+  ['hub', 'unilever'],
+  ['umkm', 'unilever'],
+  ['pasar', 'unilever'],
+  ['hub', 'mcd'],
+  ['warga', 'mcd'],
+  ['umkm', 'indofood'],
+  ['pasar', 'indofood'],
+  ['kader', 'danone'],
+  ['hub', 'danone'],
+  ['umkm', 'wings'],
+  ['hub', 'wings'],
+
+  // Banking connections
+  ['umkm', 'bri'],
+  ['pasar', 'bri'],
+  ['hub', 'bri'],
+  ['umkm', 'mandiri'],
+  ['hub', 'mandiri'],
+  ['umkm', 'bca'],
+  ['pasar', 'bca'],
+  ['lpm', 'bpd'],
+  ['hub', 'bpd'],
+];
 
 function generateToken(): string {
   return 'gt_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now().toString(36);
@@ -129,6 +227,16 @@ export function PresentationDeck() {
   const pinchStartDistRef = useRef<number | null>(null);
   const pinchStartZoomRef = useRef<number>(1);
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+
+  // Interactive Slide States (Synced live to guests when Presenter clicks)
+  const [s1Mode, setS1Mode] = useState<'conventional' | 'darabaru'>('conventional');
+  const [s2Node, setS2Node] = useState<number>(0);
+  const [s3ZoomedOut, setS3ZoomedOut] = useState<boolean>(false);
+  const [s3Cluster, setS3Cluster] = useState<'all' | 'local' | 'gov' | 'corp' | 'bank'>('all');
+  const [s4Scale, setS4Scale] = useState<'kelurahan' | 'kecamatan' | 'kota'>('kelurahan');
+  const [s5Mode, setS5Mode] = useState<'baliho' | 'panggung'>('panggung');
+  const [s6Role, setS6Role] = useState<number>(0);
+  const [s7Scale, setS7Scale] = useState<'desa' | 'kecamatan' | 'bali'>('desa');
 
   // 4. Admin Reference Count-Up Timer (starts at 00:00 when admin enters screen)
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -428,6 +536,19 @@ export function PresentationDeck() {
             applyRemoteState(msg.payload);
           }
         })
+        .on('broadcast', { event: 'slide_interact' }, (msg) => {
+          if (deckSession.role === 'guest' && msg?.payload) {
+            const p = msg.payload;
+            if (p.s1Mode) setS1Mode(p.s1Mode);
+            if (typeof p.s2Node === 'number') setS2Node(p.s2Node);
+            if (typeof p.s3ZoomedOut === 'boolean') setS3ZoomedOut(p.s3ZoomedOut);
+            if (p.s3Cluster) setS3Cluster(p.s3Cluster);
+            if (p.s4Scale) setS4Scale(p.s4Scale);
+            if (p.s5Mode) setS5Mode(p.s5Mode);
+            if (typeof p.s6Role === 'number') setS6Role(p.s6Role);
+            if (p.s7Scale) setS7Scale(p.s7Scale);
+          }
+        })
         .on('broadcast', { event: 'new_comment' }, () => {
           if (deckSession.role === 'admin') {
             void fetchDashboardData();
@@ -617,292 +738,742 @@ export function PresentationDeck() {
     }
   };
 
+  // Helper to broadcast interactive slide actions from Presenter to Guests
+  const syncSlideInteract = (patch: Record<string, any>) => {
+    if (isAdmin && channelRef.current) {
+      channelRef.current.send({
+        type: 'broadcast',
+        event: 'slide_interact',
+        payload: patch,
+      });
+    }
+  };
+
+  const kaderNodes = [
+    {
+      label: 'Grafik KMS Presisi',
+      metric: 'BB · TB · Lingkar Kepala',
+      badge: 'Real-Time ke HP Ibu',
+      icon: <Activity size={20} />,
+    },
+    {
+      label: 'Audit Isi Piring',
+      metric: 'Menu · Dapur · Juru Masak',
+      badge: 'Proses Masak Terverifikasi',
+      icon: <UtensilsCrossed size={20} />,
+    },
+    {
+      label: 'Insentif Kader',
+      metric: '+Rp 15.000 / Kunjungan',
+      badge: 'Apresiasi Keringat Kader',
+      icon: <Wallet size={20} />,
+    },
+    {
+      label: 'Validasi LPM',
+      metric: 'Pemberdayaan Lingkungan',
+      badge: 'Data Tunggal Wilayah',
+      icon: <Users size={20} />,
+    },
+    {
+      label: 'Surat Birokrasi',
+      metric: 'Kelurahan & Kecamatan',
+      badge: '0% Calo · Jalur Cepat',
+      icon: <FileText size={20} />,
+    },
+  ];
+
+  const youthRoles = [
+    {
+      title: 'Wasit & Auditor Data',
+      stat: '100% Netral',
+      sub: 'Menjaga pedagang untung, warga terlindungi, data pemerintah akurat',
+      icon: <ShieldCheck size={24} />,
+    },
+    {
+      title: 'Kurir Pasar & Kuliner',
+      stat: 'Penghasilan Harian',
+      sub: 'Logistik lingkungan dari pasar tradisional ke pintu rumah tetangga',
+      icon: <Store size={24} />,
+    },
+    {
+      title: 'Kreator & Pelestari Spot',
+      stat: 'Media Lokal',
+      sub: 'Mengangkat cerita UMKM dan melestarikan spot budaya kelurahan',
+      icon: <Sparkles size={24} />,
+    },
+  ];
+
   const slides: SlideData[] = [
-    // SLIDE 1
+    // SLIDE 1: APPLE KEYNOTE INTERACTIVE SWITCH (CONVENTIONAL VS DARABARU FLYWHEEL)
     {
-      eyebrow: 'DaraBaru · Gerakan Kemandirian Kelurahan',
-      tag: 'Titik Berangkat',
-      title: 'Dari Niat Bansos ke Realita Lapangan',
-      subtitle: 'Mengapa sistem bantuan sosial konvensional terancam mati suri tanpa integrasi kebutuhan harian warga.',
-      punchline: 'Bansos itu penting, tetapi jika hanya menunggu bansos, aplikasi pasti mati. Kunci keberlanjutan adalah mengalir di urat nadi kebutuhan harian warga.',
+      eyebrow: '01 · TITIK BERANGKAT',
+      tag: 'Paradigma Baru',
+      title: 'Bansos Musiman vs Ekosistem Harian',
       content: (
-        <div className="db-grid-2">
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><ShieldCheck size={18}/></div>
-              <h3 className="db-card-title">Masalah Klasik Bantuan Sosial</h3>
-            </div>
-            <ul className="db-card-list">
-              <li><strong>Data Ganda & Ketidaktepatan Sasaran:</strong> Pembagian bansos di lapangan kerap terdistribusi secara manual tanpa validasi identitas tunggal.</li>
-              <li><strong>Kekhawatiran Donatur & Sponsor:</strong> Lembaga pengusul dan pemberi dana kesulitan melacak bukti serah terima nyata di tingkat rumah tangga.</li>
-              <li><strong>Hubungan Pasif:</strong> Interaksi warga hanya terjadi saat pembagian sembako, lalu terputus total pasca program.</li>
-            </ul>
+        <div className="kn-stage">
+          <div className="kn-segmented">
+            <button
+              type="button"
+              className={`kn-seg-btn ${s1Mode === 'conventional' ? 'active danger' : ''}`}
+              onClick={() => {
+                setS1Mode('conventional');
+                syncSlideInteract({ s1Mode: 'conventional' });
+              }}
+            >
+              <span>Pola Konvensional (Mati Suri)</span>
+            </button>
+            <button
+              type="button"
+              className={`kn-seg-btn ${s1Mode === 'darabaru' ? 'active primary' : ''}`}
+              onClick={() => {
+                setS1Mode('darabaru');
+                syncSlideInteract({ s1Mode: 'darabaru' });
+              }}
+            >
+              <span>Ekosistem DaraBaru (Aktif 365 Hari)</span>
+            </button>
           </div>
 
-          <div className="db-card accent">
-            <div className="db-card-header">
-              <div className="db-card-icon"><AlertCircle size={18}/></div>
-              <h3 className="db-card-title">Paradoks Aplikasi Bantuan</h3>
-            </div>
-            <ul className="db-card-list">
-              <li><strong>Aplikasi Sekali Pakai:</strong> Warga mengunduh aplikasi hanya saat pengumuman sembako, lalu segera menghapusnya setelah menerima kuota.</li>
-              <li><strong>Data Menjadi Basi:</strong> Tanpa aktivitas berkala, profil kesehatan dan kondisi ekonomi keluarga tidak pernah terbarui.</li>
-              <li><strong>Pemberdayaan Berkelanjutan:</strong> DaraBaru mentransformasi platform donasi menjadi ekosistem harian: pangan, posyandu, dan ekonomi warga.</li>
-            </ul>
-          </div>
-        </div>
-      ),
-    },
-
-    // SLIDE 2
-    {
-      eyebrow: 'Tulang Punggung Pelayanan Lingkungan',
-      tag: 'Sentuhan Hati',
-      title: 'Ujung Tombak Terpenting: Memuliakan Kader',
-      subtitle: 'Beban kerja struktural terberat ada di pundak kader Posyandu. DaraBaru hadir memberi instrumen kerja presisi dan insentif yang layak.',
-      punchline: 'DaraBaru mulai dari memuliakan kader lapangan. Karena mereka yang paling tahu kondisi dapur, gizi anak, dan kesehatan warga sesungguhnya.',
-      content: (
-        <div className="db-grid-2">
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><Baby size={18}/></div>
-              <h3 className="db-card-title">Pencatatan Gizi & Balita Terinci</h3>
-            </div>
-            <ul className="db-card-list">
-              <li><strong>Monitoring Pertumbuhan Presisi:</strong> Berat badan, tinggi badan, dan grafik KMS tersimpan otomatis dan dapat dilihat orang tua.</li>
-              <li><strong>Audit Asupan Makanan Harian:</strong> Rekam riil menu makan anak, lokasi dapur pengolahan, identitas juru masak, hingga higienitas proses masak.</li>
-              <li><strong>Bukti Terverifikasi & Dihargai:</strong> Setiap unggahan foto dan verifikasi kader lapangan diberi kompensasi insentif yang layak.</li>
-            </ul>
-          </div>
-
-          <div className="db-card highlight">
-            <div className="db-card-header">
-              <div className="db-card-icon"><FileText size={18}/></div>
-              <h3 className="db-card-title">Kolaborasi Terpadu: Kader, LPM, & Birokrasi</h3>
-            </div>
-            <ul className="db-card-list">
-              <li><strong>Koneksi Surat Tanpa Pungli:</strong> Data yang diverifikasi kader terhubung ke LPM, Kelurahan, hingga Kecamatan untuk verifikasi domisili dan bantuan.</li>
-              <li><strong>Beban Administrasi Manual Dipangkas:</strong> Buku catatan fisik beralih ke formulir terstruktur di ponsel pintar kader.</li>
-              <li><strong>Deteksi Dini Stunting:</strong> Sistem otomatis menandai balita dengan kurva berat badan menurun untuk intervensi langsung.</li>
-            </ul>
-          </div>
-        </div>
-      ),
-    },
-
-    // SLIDE 3
-    {
-      eyebrow: 'Sirkulasi Ekonomi Tetangga',
-      tag: 'Sentuhan Logika',
-      title: 'Menghidupkan Transaksi Lokal: Potong Komisi 25% Jadi 5%',
-      subtitle: 'Memecahkan kelesuan ekonomi dengan mengalirkan transaksi kebutuhan pokok antartetangga tanpa terbebani komisi aplikasi raksasa.',
-      punchline: 'Ekonomi lesu karena uang warga tersedot keluar daerah oleh komisi 25%. DaraBaru mengembalikan uang belanja agar berputar di kantong sesama tetangga.',
-      content: (
-        <div className="db-grid-3">
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><UtensilsCrossed size={18}/></div>
-              <h3 className="db-card-title">Kuliner Warga</h3>
-            </div>
-            <p className="db-card-body">
-              Layanan pesan antar makanan olahan rumahan dan warung sekitar. Pedagang tidak dibebani biaya promosi terselubung.
-            </p>
-            <div className="db-metric-box">
-              <span className="db-metric-value">5%</span>
-              <span className="db-metric-label">Beban Komisi DaraBaru</span>
-              <span className="db-metric-desc">Bandingkan dengan 20% - 25% di aplikasi korporasi luar.</span>
-            </div>
-          </div>
-
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><Store size={18}/></div>
-              <h3 className="db-card-title">Titip Belanja Pasar</h3>
-            </div>
-            <p className="db-card-body">
-              Belanja sayur, bumbu dapur, dan lauk segar dari pasar tradisional Cipondoh / Tangerang diantar langsung ke rumah warga.
-            </p>
-            <div className="db-metric-box">
-              <span className="db-metric-value">Pasar Hidup</span>
-              <span className="db-metric-label">Omzet Pedagang Subuh</span>
-              <span className="db-metric-desc">Memberdayakan kurir lingkungan dari pemuda kelurahan.</span>
-            </div>
-          </div>
-
-          <div className="db-card accent">
-            <div className="db-card-header">
-              <div className="db-card-icon"><TrendingUp size={18}/></div>
-              <h3 className="db-card-title">Katalog UMKM Warga</h3>
-            </div>
-            <p className="db-card-body">
-              Etalase produk unggulan kelurahan untuk menjangkau pembeli di tingkat kota tanpa algoritma predatory.
-            </p>
-            <div className="db-metric-box">
-              <span className="db-metric-value">Harga Asli</span>
-              <span className="db-metric-label">Proteksi Konsumen</span>
-              <span className="db-metric-desc">Harga di aplikasi sama persis dengan harga beli langsung di toko.</span>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-
-    // SLIDE 4
-    {
-      eyebrow: 'Unit Economics Berkelanjutan',
-      tag: 'Kemandirian Finansial',
-      title: 'Model Berlangganan: Kas Mandiri Tanpa Bergantung APBD',
-      subtitle: 'Simulasi riil pendanaan operasional kelurahan melalui iuran berkeadilan untuk pedagang dan unit usaha.',
-      punchline: 'Dengan rata-rata 500 UMKM per kelurahan, terbentuk perputaran kas puluhan juta rupiah tiap bulan untuk membiayai insentif kader dan pemuda secara mandiri.',
-      content: (
-        <div className="db-grid-2">
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><Wallet size={18}/></div>
-              <h3 className="db-card-title">Skema Langganan & Fasilitas Gratis</h3>
-            </div>
-            <ul className="db-card-list">
-              <li><strong>Dashboard Bisnis Gratis:</strong> Pedagang mendapatkan aplikasi kasir, rekapan penjualan, pembelian bahan baku, dan stok secara cuma-cuma.</li>
-              <li><strong>Lapak Pasar Tradisional:</strong> Rp 50.000 – Rp 100.000 / bulan.</li>
-              <li><strong>UMKM Kuliner & Rumahan:</strong> Rp 150.000 – Rp 200.000 / bulan.</li>
-              <li><strong>Ruko & Usaha Komersial:</strong> Rp 200.000 / bulan.</li>
-            </ul>
-          </div>
-
-          <div className="db-card accent">
-            <div className="db-card-header">
-              <div className="db-card-icon"><TrendingUp size={18}/></div>
-              <h3 className="db-card-title">Simulasi Riil Kota Tangerang</h3>
-            </div>
-            <div className="db-grid-2" style={{ gap: '12px' }}>
-              <div className="db-metric-box">
-                <span className="db-metric-value">Rp 75 Juta</span>
-                <span className="db-metric-label">Per Kelurahan / Bulan</span>
-                <span className="db-metric-desc">Basis 500 UMKM x Rp 150.000 langganan.</span>
+          {s1Mode === 'conventional' ? (
+            <div className="kn-flow-broken" key="conv">
+              <div className="kn-flow-step">
+                <div className="kn-step-circle muted">01</div>
+                <strong>Bansos Turun</strong>
+                <span>Data Ganda & Manual</span>
               </div>
-              <div className="db-metric-box">
-                <span className="db-metric-value">104</span>
-                <span className="db-metric-label">Kelurahan se-Kota Tangerang</span>
-                <span className="db-metric-desc">Potensi sirkulasi ekonomi miliaran rupiah.</span>
+              <div className="kn-flow-line broken" />
+              <div className="kn-flow-step">
+                <div className="kn-step-circle muted">02</div>
+                <strong>Unduh Sesaat</strong>
+                <span>Hanya Saat Pembagian</span>
+              </div>
+              <div className="kn-flow-line broken" />
+              <div className="kn-flow-step danger">
+                <div className="kn-step-circle danger">✕</div>
+                <strong>Aplikasi Dihapus</strong>
+                <span>Data Basi & Mati Suri</span>
               </div>
             </div>
-            <p className="db-card-body" style={{ margin: 0, fontSize: '12.5px' }}>
-              Dana ini menjadi sumber pembiayaan insentif kader posyandu, operasional pemuda, dan dana darurat lingkungan tanpa perlu menunggu birokrasi proposal.
-            </p>
+          ) : (
+            <div className="kn-flywheel-wrap" key="dara">
+              <svg className="kn-flywheel-svg" viewBox="0 0 700 320">
+                <defs>
+                  <linearGradient id="fwGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#0284c7" />
+                    <stop offset="50%" stopColor="#10b981" />
+                    <stop offset="100%" stopColor="#0284c7" />
+                  </linearGradient>
+                </defs>
+                {/* Animated Orbital Track */}
+                <ellipse
+                  cx="350"
+                  cy="160"
+                  rx="240"
+                  ry="110"
+                  fill="none"
+                  stroke="#e2e8f0"
+                  strokeWidth="3"
+                />
+                <ellipse
+                  cx="350"
+                  cy="160"
+                  rx="240"
+                  ry="110"
+                  fill="none"
+                  stroke="url(#fwGrad)"
+                  strokeWidth="4"
+                  strokeDasharray="18 12"
+                  className="kn-svg-orbit-anim"
+                />
+              </svg>
+
+              <div className="kn-fw-center">
+                <span className="kn-fw-kicker">URAT NADI WARGA</span>
+                <strong>365 Hari</strong>
+                <span>Data Selalu Hidup</span>
+              </div>
+
+              <div className="kn-fw-node top">
+                <Baby size={18} color="#0284c7" />
+                <strong>Posyandu & Gizi</strong>
+              </div>
+              <div className="kn-fw-node right">
+                <Store size={18} color="#10b981" />
+                <strong>Pasar & Kuliner 5%</strong>
+              </div>
+              <div className="kn-fw-node bottom">
+                <FileText size={18} color="#0284c7" />
+                <strong>Surat & Layanan RT</strong>
+              </div>
+              <div className="kn-fw-node left">
+                <ShieldCheck size={18} color="#10b981" />
+                <strong>Bansos Tepat NIK</strong>
+              </div>
+            </div>
+          )}
+        </div>
+      ),
+    },
+
+    // SLIDE 2: RADIAL PULSE X-RAY OF KADER POSYANDU
+    {
+      eyebrow: '02 · SENTUHAN HATI',
+      tag: 'Ujung Tombak',
+      title: 'Memuliakan Kader Posyandu',
+      content: (
+        <div className="kn-stage">
+          <div className="kn-kader-radial">
+            <div className="kn-kader-orbit-ring" />
+            <div className="kn-kader-orbit-ring outer" />
+
+            {/* Center Hub */}
+            <div className="kn-kader-hub">
+              <div className="kn-kader-hub-icon">
+                <Baby size={32} color="#ffffff" />
+              </div>
+              <strong>Kader & Balita</strong>
+              <span>Beban Terberat · Data Tervalid</span>
+            </div>
+
+            {/* 5 Interactive Satellite Nodes */}
+            {kaderNodes.map((node, idx) => {
+              const angles = [-90, -18, 54, 126, 198];
+              const rad = (angles[idx] * Math.PI) / 180;
+              const rx = 255;
+              const ry = 138;
+              const x = Math.cos(rad) * rx;
+              const y = Math.sin(rad) * ry;
+              const active = s2Node === idx;
+              return (
+                <button
+                  key={node.label}
+                  type="button"
+                  className={`kn-kader-sat ${active ? 'active' : ''}`}
+                  style={{ transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))` }}
+                  onClick={() => {
+                    setS2Node(idx);
+                    syncSlideInteract({ s2Node: idx });
+                  }}
+                >
+                  <div className="kn-sat-icon">{node.icon}</div>
+                  <div className="kn-sat-text">
+                    <strong>{node.label}</strong>
+                    <span>{node.metric}</span>
+                    {active && <em className="kn-sat-badge">{node.badge}</em>}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       ),
     },
 
-    // SLIDE 5
+    // SLIDE 3: OBSIDIAN FORCE GRAPH (ZOOM IN 5% LOCAL -> ZOOM OUT 23-NODE GALAXY)
     {
-      eyebrow: 'Akuntabilitas Publik Radikal',
-      tag: 'Uji Nyali Dewan',
-      title: 'Panggung Terbuka Pemimpin: Berani Diawasi, Siap Dinilai',
-      subtitle: 'Menghentikan politik bakar uang di baliho. Membangun legitimasi sejati melalui pembuktian kerja nyata yang dipantau langsung oleh rakyat.',
-      punchline: 'Bagi para calon pemimpin: jangan buang miliaran di baliho kosong. Masuk ke DaraBaru, bantu gizi anak dan modal warung. Rakyat akan mengingat siapa yang menolong dapurnya.',
+      eyebrow: '03 · SENTUHAN LOGIKA & EKOSISTEM',
+      tag: 'Obsidian Network View',
+      title: s3ZoomedOut
+        ? 'Ekosistem Luas: Dinas, Korporasi CSR, & Perbankan'
+        : 'Potong Komisi 25% Jadi 5%',
       content: (
-        <div className="db-grid-2">
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><Building2 size={18}/></div>
-              <h3 className="db-card-title">Kelemahan Pola Konvensional</h3>
+        <div className="kn-obsidian-shell">
+          {/* Top Control Bar inside Obsidian Canvas */}
+          <div className="kn-obs-toolbar">
+            <div className="kn-obs-zoom-group">
+              <button
+                type="button"
+                className={`kn-obs-btn ${!s3ZoomedOut ? 'active' : ''}`}
+                onClick={() => {
+                  setS3ZoomedOut(false);
+                  setS3Cluster('all');
+                  syncSlideInteract({ s3ZoomedOut: false, s3Cluster: 'all' });
+                }}
+              >
+                <ZoomIn size={14} />
+                <span>Zoom In: Inti UMKM 5%</span>
+              </button>
+              <button
+                type="button"
+                className={`kn-obs-btn highlight ${s3ZoomedOut ? 'active' : ''}`}
+                onClick={() => {
+                  setS3ZoomedOut(true);
+                  syncSlideInteract({ s3ZoomedOut: true });
+                }}
+              >
+                <ZoomOut size={14} />
+                <span>Zoom Out: Seluruh Ekosistem (20+ Pihak)</span>
+              </button>
             </div>
-            <ul className="db-card-list">
-              <li><strong>Miliaran Rupiah Hangus di Jalanan:</strong> Biaya habis untuk baliho dan sembako sesaat tanpa sisa aset basis data pemilih.</li>
-              <li><strong>Setelah Pemilu Terlupakan:</strong> Tidak ada ikatan harian antara pemilih dengan perwakilan rakyatnya.</li>
-              <li><strong>Celah Makelar Bantuan:</strong> Anggaran reses dan pokir rawan dipotong oknum perantara di lapangan.</li>
-            </ul>
+
+            {s3ZoomedOut && (
+              <div className="kn-obs-filters">
+                {[
+                  { id: 'all', label: 'Semua', color: '#38bdf8' },
+                  { id: 'gov', label: 'Pemerintah & Dinas', color: '#60a5fa' },
+                  { id: 'corp', label: 'Korporasi & FMCG', color: '#f59e0b' },
+                  { id: 'bank', label: 'Perbankan', color: '#a78bfa' },
+                  { id: 'local', label: 'Akar Rumput', color: '#34d399' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className={`kn-obs-chip ${s3Cluster === f.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setS3Cluster(f.id as any);
+                      syncSlideInteract({ s3Cluster: f.id });
+                    }}
+                  >
+                    <span className="kn-chip-dot" style={{ background: f.color }} />
+                    <span>{f.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="db-card highlight">
-            <div className="db-card-header">
-              <div className="db-card-icon"><Eye size={18}/></div>
-              <h3 className="db-card-title">Standar Integritas Masuk DaraBaru</h3>
-            </div>
-            <ul className="db-card-list">
-              <li><strong>Aktivitas Ditonton Terbuka:</strong> Program bantuan dipublikasikan dengan kuota, tanggal, dan bukti serah terima by NIK.</li>
-              <li><strong>Siap Dinilai & Siap Dikritik:</strong> Warga memiliki saluran pesan langsung dan penilaian kepuasan program.</li>
-              <li><strong>Dioperasikan Anak Muda:</strong> Sistem dijaga secara independen oleh generasi muda. Jika pemegang kekuasaan tidak siap diawasi, silakan mundur secara terhormat.</li>
-            </ul>
+          {/* SVG Constellation Graph */}
+          <div className="kn-obs-viewport">
+            <svg
+              viewBox="0 0 1000 430"
+              className={`kn-obs-svg ${s3ZoomedOut ? 'zoomed-out' : 'zoomed-in'}`}
+            >
+              <defs>
+                <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="rgba(56, 189, 248, 0.32)" />
+                  <stop offset="100%" stopColor="rgba(56, 189, 248, 0)" />
+                </radialGradient>
+              </defs>
+
+              {/* Ambient Glow behind Hub */}
+              <circle cx="500" cy="215" r="165" fill="url(#coreGlow)" />
+
+              {/* Links */}
+              {OBSIDIAN_LINKS.map(([srcId, dstId], idx) => {
+                const s = OBSIDIAN_NODES.find((n) => n.id === srcId);
+                const d = OBSIDIAN_NODES.find((n) => n.id === dstId);
+                if (!s || !d) return null;
+                const isOuter =
+                  s.cluster === 'gov' ||
+                  s.cluster === 'corp' ||
+                  s.cluster === 'bank' ||
+                  d.cluster === 'gov' ||
+                  d.cluster === 'corp' ||
+                  d.cluster === 'bank';
+                if (!s3ZoomedOut && isOuter) return null;
+
+                const dimmed =
+                  s3ZoomedOut &&
+                  s3Cluster !== 'all' &&
+                  s.cluster !== s3Cluster &&
+                  d.cluster !== s3Cluster;
+
+                const strokeColor =
+                  d.cluster === 'gov'
+                    ? '#60a5fa'
+                    : d.cluster === 'corp'
+                    ? '#f59e0b'
+                    : d.cluster === 'bank'
+                    ? '#a78bfa'
+                    : '#34d399';
+
+                return (
+                  <g key={`${srcId}-${dstId}-${idx}`} style={{ opacity: dimmed ? 0.12 : 1 }}>
+                    <line
+                      x1={s.x}
+                      y1={s.y}
+                      x2={d.x}
+                      y2={d.y}
+                      stroke={strokeColor}
+                      strokeOpacity={isOuter ? 0.35 : 0.65}
+                      strokeWidth={isOuter ? 1.4 : 2.2}
+                    />
+                    <line
+                      x1={s.x}
+                      y1={s.y}
+                      x2={d.x}
+                      y2={d.y}
+                      stroke={strokeColor}
+                      strokeWidth={isOuter ? 1.8 : 2.6}
+                      strokeDasharray="6 18"
+                      className="kn-obs-pulse-line"
+                    />
+                  </g>
+                );
+              })}
+
+              {/* Nodes */}
+              {OBSIDIAN_NODES.map((node) => {
+                const isOuter =
+                  node.cluster === 'gov' || node.cluster === 'corp' || node.cluster === 'bank';
+                if (!s3ZoomedOut && isOuter) return null;
+
+                const dimmed =
+                  s3ZoomedOut &&
+                  s3Cluster !== 'all' &&
+                  node.cluster !== 'core' &&
+                  node.cluster !== s3Cluster;
+
+                const fill =
+                  node.cluster === 'core'
+                    ? '#0284c7'
+                    : node.cluster === 'local'
+                    ? '#10b981'
+                    : node.cluster === 'gov'
+                    ? '#3b82f6'
+                    : node.cluster === 'corp'
+                    ? '#f59e0b'
+                    : '#8b5cf6';
+
+                const radius = node.r || 14;
+
+                return (
+                  <g
+                    key={node.id}
+                    className="kn-obs-node-group"
+                    style={{ opacity: dimmed ? 0.2 : 1 }}
+                  >
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r={radius + 6}
+                      fill={fill}
+                      fillOpacity={0.18}
+                      className="kn-obs-halo"
+                    />
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r={radius}
+                      fill={fill}
+                      stroke="#0f172a"
+                      strokeWidth="2.5"
+                    />
+                    <text
+                      x={node.x}
+                      y={node.y + radius + 15}
+                      textAnchor="middle"
+                      fill="#f8fafc"
+                      fontSize={node.cluster === 'core' ? '13' : '11'}
+                      fontWeight="800"
+                    >
+                      {node.label}
+                    </text>
+                    <text
+                      x={node.x}
+                      y={node.y + radius + 27}
+                      textAnchor="middle"
+                      fill="#94a3b8"
+                      fontSize="9.2"
+                      fontWeight="600"
+                    >
+                      {node.sub}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            {/* Floating Callout Pill in Zoom-In Mode */}
+            {!s3ZoomedOut && (
+              <div className="kn-obs-callout">
+                <div className="kn-obs-stat-compare">
+                  <span className="bad">Aplikasi Luar: 20%–25%</span>
+                  <ArrowRight size={14} color="#38bdf8" />
+                  <span className="good">DaraBaru: 5%</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       ),
     },
 
-    // SLIDE 6
+    // SLIDE 4: INTERACTIVE REVENUE SCALE SIMULATOR (TANGERANG)
     {
-      eyebrow: 'Regenerasi & Ekonomi Kreatif',
-      tag: 'Gerakan Pemuda',
-      title: 'Anak Muda Memegang Kendali Sistem & Lapangan Kerja',
-      subtitle: 'Memposisikan generasi muda bukan sebagai objek pesuruh politik, melainkan auditor data, konten kreator, dan penggerak logistik kelurahan.',
-      punchline: 'Anak muda menjadi jangkar netralitas DaraBaru: menjaga kepentingan pedagang tetap untung, hak warga terlindungi, dan data pemerintah tetap akurat.',
+      eyebrow: '04 · KEMANDIRIAN FINANSIAL',
+      tag: 'Tanpa Beban APBD',
+      title: 'Langganan Pedagang = Kas Mandiri Kelurahan',
       content: (
-        <div className="db-grid-3">
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><Users size={18}/></div>
-              <h3 className="db-card-title">Auditor & Operator Data</h3>
+        <div className="kn-stage">
+          <div className="kn-tier-strip">
+            <div className="kn-tier-pill">
+              <span>Kasir & Stok Digital</span>
+              <strong>GRATIS</strong>
             </div>
-            <p className="db-card-body">
-              Anak-anak muda mengelola alur verifikasi data dan memastikan program bantuan terdistribusi 100% tanpa manipulasi politik praktis.
-            </p>
+            <div className="kn-tier-pill">
+              <span>Lapak Pasar</span>
+              <strong>Rp 50rb – 100rb</strong>
+            </div>
+            <div className="kn-tier-pill active">
+              <span>UMKM & Kuliner</span>
+              <strong>Rp 150rb – 200rb</strong>
+            </div>
+            <div className="kn-tier-pill">
+              <span>Ruko Komersial</span>
+              <strong>Rp 200rb</strong>
+            </div>
           </div>
 
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><TrendingUp size={18}/></div>
-              <h3 className="db-card-title">Konten Kreator Wilayah</h3>
+          <div className="kn-sim-card">
+            <div className="kn-segmented">
+              {[
+                { id: 'kelurahan', label: '1 Kelurahan (500 UMKM)' },
+                { id: 'kecamatan', label: '1 Kecamatan (8 Kelurahan)' },
+                { id: 'kota', label: 'Kota Tangerang (104 Kelurahan)' },
+              ].map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`kn-seg-btn ${s4Scale === s.id ? 'active primary' : ''}`}
+                  onClick={() => {
+                    setS4Scale(s.id as any);
+                    syncSlideInteract({ s4Scale: s.id });
+                  }}
+                >
+                  <span>{s.label}</span>
+                </button>
+              ))}
             </div>
-            <p className="db-card-body">
-              Memproduksi liputan profil UMKM, dokumentasi kegiatan lingkungan, dan melestarikan spot potensi lokal serta cagar budaya bersama pemerintah.
-            </p>
-          </div>
 
-          <div className="db-card accent">
-            <div className="db-card-header">
-              <div className="db-card-icon"><Activity size={18}/></div>
-              <h3 className="db-card-title">Logistik & Kurir Tetangga</h3>
+            <div className="kn-giant-number-row">
+              <div className="kn-giant-col">
+                <span className="kn-giant-label">SIRKULASI KAS MANDIRI / BULAN</span>
+                <strong className="kn-giant-value">
+                  {s4Scale === 'kelurahan'
+                    ? 'Rp 75 Juta'
+                    : s4Scale === 'kecamatan'
+                    ? 'Rp 600 Juta'
+                    : 'Rp 7,8 Miliar'}
+                </strong>
+                <span className="kn-giant-sub">
+                  {s4Scale === 'kelurahan'
+                    ? 'Rp 900 Juta / Tahun · Mandiri di tingkat Kelurahan'
+                    : s4Scale === 'kecamatan'
+                    ? 'Rp 7,2 Miliar / Tahun · 4.000 Unit Usaha Aktif'
+                    : 'Rp 93,6 Miliar / Tahun · 52.000 UMKM se-Kota Tangerang'}
+                </span>
+              </div>
+
+              <div className="kn-alloc-bars">
+                <div className="kn-alloc-item">
+                  <div className="kn-alloc-top">
+                    <span>Insentif Kader Posyandu</span>
+                    <strong>Terjamin Rutin</strong>
+                  </div>
+                  <div className="kn-bar-track">
+                    <div className="kn-bar-fill blue" style={{ width: '100%' }} />
+                  </div>
+                </div>
+                <div className="kn-alloc-item">
+                  <div className="kn-alloc-top">
+                    <span>Operasional Pemuda & Kurir</span>
+                    <strong>Mandiri</strong>
+                  </div>
+                  <div className="kn-bar-track">
+                    <div className="kn-bar-fill green" style={{ width: '92%' }} />
+                  </div>
+                </div>
+                <div className="kn-alloc-item">
+                  <div className="kn-alloc-top">
+                    <span>Dana Sosial & Darurat Warga</span>
+                    <strong>Tanpa Proposal</strong>
+                  </div>
+                  <div className="kn-bar-track">
+                    <div className="kn-bar-fill cyan" style={{ width: '85%' }} />
+                  </div>
+                </div>
+              </div>
             </div>
-            <p className="db-card-body">
-              Peluang penghasilan harian bagi pemuda lingkungan untuk melayani jasa titip belanja pasar tradisional dan pesanan makanan warga.
-            </p>
           </div>
         </div>
       ),
     },
 
-    // SLIDE 7
+    // SLIDE 5: UJI NYALI DEWAN (BALIHO VS PANGGUNG TERBUKA)
     {
-      eyebrow: 'Kemitraan & Replikasi Nusantara',
-      tag: 'Undangan Kolaborasi',
-      title: 'Kemandirian Kelurahan: Dari Tangerang untuk Inspirasi Bali',
-      subtitle: 'Menggabungkan kekuatan sosial budaya Banjar dan Desa Adat dengan platform tata kelola digital terpadu.',
-      punchline: 'Di Bali kekuatan adat dan pemudanya luar biasa kuat. Bayangkan jika model kemandirian ini hidup di Banjar Bapak/Ibu. Pintu DaraBaru terbuka lebar, mari duduk bersama.',
+      eyebrow: '05 · AKUNTABILITAS PUBLIK',
+      tag: 'Uji Nyali Pemimpin',
+      title: 'Hentikan Bakar Uang di Baliho',
       content: (
-        <div className="db-grid-2">
-          <div className="db-card">
-            <div className="db-card-header">
-              <div className="db-card-icon"><HeartHandshake size={18}/></div>
-              <h3 className="db-card-title">Potensi Replikasi di Bali</h3>
-            </div>
-            <ul className="db-card-list">
-              <li><strong>Sinergi dengan Banjar & Desa Adat:</strong> Penguatan kelembagaan lokal agar ekonomi pariwisata dan UMKM krama adat terlindungi.</li>
-              <li><strong>Pemberdayaan Sekaa Teruna-Teruni (STT):</strong> Pemuda banjar menjadi pengelola ekosistem digital dan pelestari potensi desa.</li>
-              <li><strong>Kemandirian Pangan & Kesehatan Banjar:</strong> Pemantauan gizi terpadu dan sirkulasi belanja pasar tradisional lokal.</li>
-            </ul>
+        <div className="kn-stage">
+          <div className="kn-segmented">
+            <button
+              type="button"
+              className={`kn-seg-btn ${s5Mode === 'baliho' ? 'active danger' : ''}`}
+              onClick={() => {
+                setS5Mode('baliho');
+                syncSlideInteract({ s5Mode: 'baliho' });
+              }}
+            >
+              <span>Cara Lama: Baliho Jalanan</span>
+            </button>
+            <button
+              type="button"
+              className={`kn-seg-btn ${s5Mode === 'panggung' ? 'active primary' : ''}`}
+              onClick={() => {
+                setS5Mode('panggung');
+                syncSlideInteract({ s5Mode: 'panggung' });
+              }}
+            >
+              <span>Panggung DaraBaru: Bukti Nyata</span>
+            </button>
           </div>
 
-          <div className="db-card accent">
-            <div className="db-card-header">
-              <div className="db-card-icon"><ArrowRight size={18}/></div>
-              <h3 className="db-card-title">Langkah Tindak Lanjut</h3>
+          {s5Mode === 'baliho' ? (
+            <div className="kn-compare-stage danger" key="baliho">
+              <div className="kn-stat-pillar danger">
+                <span className="kn-pillar-val">Rp Miliaran</span>
+                <strong>Hangus Tanpa Bekas</strong>
+              </div>
+              <div className="kn-stat-pillar danger">
+                <span className="kn-pillar-val">0 Data</span>
+                <strong>Tidak Pegang NIK Konstituen</strong>
+              </div>
+              <div className="kn-stat-pillar danger">
+                <span className="kn-pillar-val">Terputus</span>
+                <strong>Dilupakan Pasca Pemilu</strong>
+              </div>
             </div>
-            <ul className="db-card-list">
-              <li><strong>Bukan Teori:</strong> Sistem telah aktif berjalan dan siap diujicobakan dalam format pilot percontohan.</li>
-              <li><strong>Kemitraan Terbuka:</strong> DaraBaru menyambut baik diskusi teknis, kerja sama pelatihan kader, dan adopsi platform.</li>
-              <li><strong>Mari Berdialog:</strong> Kami mengundang seluruh perwakilan LPM Bali untuk berdiskusi langsung pascapresentasi.</li>
-            </ul>
+          ) : (
+            <div className="kn-compare-stage primary" key="panggung">
+              <div className="kn-stat-pillar primary">
+                <Eye size={28} color="#0284c7" />
+                <span className="kn-pillar-val">100% Terbuka</span>
+                <strong>Kinerja Ditonton Warga</strong>
+              </div>
+              <div className="kn-stat-pillar primary">
+                <MessageSquare size={28} color="#10b981" />
+                <span className="kn-pillar-val">Siap Dikritik</span>
+                <strong>Pesan & Nilai Langsung</strong>
+              </div>
+              <div className="kn-stat-pillar primary">
+                <ShieldCheck size={28} color="#0284c7" />
+                <span className="kn-pillar-val">0% Makelar</span>
+                <strong>Dijaga Independen oleh Pemuda</strong>
+              </div>
+            </div>
+          )}
+        </div>
+      ),
+    },
+
+    // SLIDE 6: GERAKAN PEMUDA (3 REACTOR NODES)
+    {
+      eyebrow: '06 · REGENERASI & LAPANGAN KERJA',
+      tag: 'Mesin Anak Muda',
+      title: 'Pemuda Memegang Kendali Data & Ekonomi',
+      content: (
+        <div className="kn-stage">
+          <div className="kn-youth-grid">
+            {youthRoles.map((r, idx) => (
+              <button
+                key={r.title}
+                type="button"
+                className={`kn-youth-card ${s6Role === idx ? 'active' : ''}`}
+                onClick={() => {
+                  setS6Role(idx);
+                  syncSlideInteract({ s6Role: idx });
+                }}
+              >
+                <div className="kn-youth-icon">{r.icon}</div>
+                <span className="kn-youth-stat">{r.stat}</span>
+                <strong className="kn-youth-title">{r.title}</strong>
+                <p className="kn-youth-sub">{r.sub}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      ),
+    },
+
+    // SLIDE 7: BALI LEISURE & TOURISM TRAFFIC -> LPM REVENUE SIMULATOR (RP 150.000/MONTH)
+    {
+      eyebrow: '07 · INSPIRASI UNTUK LPM BALI',
+      tag: 'Leisure & Tourism Engine',
+      title: 'Trafik Wisata & Leisure Bali Menjadi Kas Mandiri LPM',
+      content: (
+        <div className="kn-stage">
+          {/* Visual Pipeline: Tourism Traffic -> Local Leisure Business -> LPM Revenue */}
+          <div className="kn-bali-pipeline">
+            <div className="kn-bali-step">
+              <span className="kn-bali-kicker">SUMBER TRAFIK</span>
+              <strong>Turis & Leisure Bali</strong>
+              <span>Villa · Cafe · Sewa Motor · Spa · Craft</span>
+            </div>
+            <ArrowRight size={22} color="#0284c7" />
+            <div className="kn-bali-step highlight">
+              <span className="kn-bali-kicker">RATA-RATA IURAN</span>
+              <strong>Rp 150.000 / Bln</strong>
+              <span>Per Unit Usaha Warga & Leisure</span>
+            </div>
+            <ArrowRight size={22} color="#10b981" />
+            <div className="kn-bali-step success">
+              <span className="kn-bali-kicker">DAMPAK LPM & BANJAR</span>
+              <strong>Kas Mandiri Desa</strong>
+              <span>Hidupkan STT, Posyandu & Adat</span>
+            </div>
+          </div>
+
+          {/* Interactive Bali Scale & Business Percentage Simulator */}
+          <div className="kn-sim-card bali">
+            <div className="kn-segmented">
+              {[
+                { id: 'desa', label: '1 Desa Wisata / LPM (~15% KK Usaha)' },
+                { id: 'kecamatan', label: '1 Kecamatan Wisata (~18% KK Usaha)' },
+                { id: 'bali', label: '10% Populasi Bisnis Bali (50.000 Usaha)' },
+              ].map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  className={`kn-seg-btn ${s7Scale === b.id ? 'active primary' : ''}`}
+                  onClick={() => {
+                    setS7Scale(b.id as any);
+                    syncSlideInteract({ s7Scale: b.id });
+                  }}
+                >
+                  <span>{b.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="kn-bali-metrics">
+              <div className="kn-bali-metric-box">
+                <span className="kn-bm-label">UNIT BISNIS LEISURE & UMKM</span>
+                <strong className="kn-bm-val">
+                  {s7Scale === 'desa'
+                    ? '600 Bisnis'
+                    : s7Scale === 'kecamatan'
+                    ? '5.000 Bisnis'
+                    : '50.000 Bisnis'}
+                </strong>
+                <span className="kn-bm-sub">
+                  {s7Scale === 'desa'
+                    ? '~15% dari Rumah Tangga Desa'
+                    : s7Scale === 'kecamatan'
+                    ? '~18% Rasio Usaha terhadap Warga'
+                    : 'Dari Total >440.000 UMKM se-Bali'}
+                </span>
+              </div>
+
+              <div className="kn-bali-metric-box primary">
+                <span className="kn-bm-label">ESTIMASI REVENUE (× Rp 150.000)</span>
+                <strong className="kn-bm-val highlight">
+                  {s7Scale === 'desa'
+                    ? 'Rp 90 Juta / Bln'
+                    : s7Scale === 'kecamatan'
+                    ? 'Rp 750 Juta / Bln'
+                    : 'Rp 7,5 Miliar / Bln'}
+                </strong>
+                <span className="kn-bm-sub">
+                  {s7Scale === 'desa'
+                    ? 'Rp 1,08 Miliar / Tahun per LPM Desa'
+                    : s7Scale === 'kecamatan'
+                    ? 'Rp 9 Miliar / Tahun di Tingkat Kawasan'
+                    : 'Rp 90 Miliar / Tahun Berputar di Komunitas Bali'}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       ),
@@ -1159,23 +1730,18 @@ export function PresentationDeck() {
 
                 {/* MAIN BODY: SLIDES OR 3-IN-1 DEMO */}
                 {activeTab === 'slides' ? (
-                  <div className="db-slide-content">
-                    <div className="db-slide-header">
+                  <div className="db-slide-content" key={currentSlide}>
+                    <div className="db-slide-header kn-center-header">
                       <div className="db-eyebrow">
                         <span>{slides[currentSlide].eyebrow}</span>
                         {slides[currentSlide].tag && (
                           <span className="db-eyebrow-tag">{slides[currentSlide].tag}</span>
                         )}
                       </div>
-                      <h1 className="db-slide-title">{slides[currentSlide].title}</h1>
-                      <p className="db-slide-subtitle">{slides[currentSlide].subtitle}</p>
+                      <h1 className="db-slide-title kn-hero-title">{slides[currentSlide].title}</h1>
                     </div>
 
-                    <div className="db-slide-body">{slides[currentSlide].content}</div>
-
-                    <div className="db-punchline-bar">
-                      <strong>Poin Inti:</strong> {slides[currentSlide].punchline}
-                    </div>
+                    <div className="db-slide-body kn-slide-body">{slides[currentSlide].content}</div>
                   </div>
                 ) : (
                   /* 3-IN-1 ECOSYSTEM DEMO VIEW */

@@ -1177,3 +1177,880 @@
   line-height: 1.55;
   margin: 0;
 }
+
+/* =========================================================================
+   APPLE KEYNOTE / STEVE JOBS MINIMAL ANIMATED VISUAL STAGE
+   ========================================================================= */
+@keyframes knSlideEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.db-slide-content {
+  animation: knSlideEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kn-center-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.kn-hero-title {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+  margin: 4px 0 0 0;
+  line-height: 1.15;
+}
+
+.kn-slide-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.kn-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  width: 100%;
+}
+
+/* Segmented Apple Pill Switch */
+.kn-segmented {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 5px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  gap: 6px;
+}
+
+.kn-seg-btn {
+  border: none;
+  background: transparent;
+  padding: 9px 22px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kn-seg-btn.active.primary {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.45);
+}
+
+.kn-seg-btn.active.danger {
+  background: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -4px rgba(220, 38, 38, 0.4);
+}
+
+/* SLIDE 1: BROKEN FLOW VS FLYWHEEL */
+.kn-flow-broken {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 920px;
+  padding: 36px 24px;
+  background: #fff1f2;
+  border: 1px dashed #fda4af;
+  border-radius: 24px;
+  animation: knSlideEnter 0.35s ease;
+}
+
+.kn-flow-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  background: #ffffff;
+  padding: 24px 28px;
+  border-radius: 18px;
+  border: 1px solid #fecdd3;
+  min-width: 210px;
+  box-shadow: 0 10px 25px -10px rgba(225, 29, 72, 0.12);
+}
+
+.kn-flow-step strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.kn-flow-step span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.kn-step-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.kn-step-circle.muted {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.kn-step-circle.danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.kn-flow-line.broken {
+  width: 68px;
+  height: 3px;
+  border-top: 3px dashed #f43f5e;
+}
+
+/* Flywheel 365 Days */
+.kn-flywheel-wrap {
+  position: relative;
+  width: 760px;
+  height: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: knSlideEnter 0.4s ease;
+}
+
+.kn-flywheel-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes orbitDash {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
+.kn-svg-orbit-anim {
+  animation: orbitDash 2.8s linear infinite;
+}
+
+.kn-fw-center {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(135deg, #0f172a 0%, #0284c7 100%);
+  color: #ffffff;
+  padding: 22px 38px;
+  border-radius: 9999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 20px 40px -12px rgba(2, 132, 199, 0.45);
+}
+
+.kn-fw-kicker {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #7dd3fc;
+}
+
+.kn-fw-center strong {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.kn-fw-center span {
+  font-size: 11.5px;
+  color: #e0f2fe;
+}
+
+.kn-fw-node {
+  position: absolute;
+  background: #ffffff;
+  border: 2px solid #bae6fd;
+  border-radius: 9999px;
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.12);
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.kn-fw-node.top {
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.kn-fw-node.bottom {
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.kn-fw-node.left {
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.kn-fw-node.right {
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* SLIDE 2: RADIAL PULSE X-RAY OF KADER */
+.kn-kader-radial {
+  position: relative;
+  width: 780px;
+  height: 390px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kn-kader-orbit-ring {
+  position: absolute;
+  width: 340px;
+  height: 200px;
+  border-radius: 50%;
+  border: 1.5px dashed #bae6fd;
+}
+
+.kn-kader-orbit-ring.outer {
+  width: 520px;
+  height: 280px;
+  border: 1.5px solid #e0f2fe;
+}
+
+.kn-kader-hub {
+  position: relative;
+  z-index: 2;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 20px 30px;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.35);
+}
+
+.kn-kader-hub-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.kn-kader-hub strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.kn-kader-hub span {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.kn-kader-sat {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  min-width: 215px;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08);
+  transition: all 0.25s ease;
+  z-index: 3;
+}
+
+.kn-kader-sat.active {
+  border-color: #0284c7;
+  background: #f0f9ff;
+  box-shadow: 0 14px 28px -8px rgba(2, 132, 199, 0.28);
+}
+
+.kn-sat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #e0f2fe;
+  color: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kn-sat-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kn-sat-text strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.kn-sat-text span {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.kn-sat-badge {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  color: #0284c7;
+  margin-top: 2px;
+}
+
+/* SLIDE 3: OBSIDIAN FORCE GRAPH VIEW */
+.kn-obsidian-shell {
+  flex: 1;
+  width: 100%;
+  background: radial-gradient(circle at 50% 50%, #111827 0%, #090d16 100%);
+  border-radius: 20px;
+  border: 1px solid #1e293b;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 20px 45px -15px rgba(9, 13, 22, 0.45);
+}
+
+.kn-obs-toolbar {
+  padding: 10px 16px;
+  background: rgba(15, 23, 42, 0.85);
+  border-bottom: 1px solid #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 4;
+}
+
+.kn-obs-zoom-group {
+  display: flex;
+  gap: 8px;
+}
+
+.kn-obs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.kn-obs-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.kn-obs-filters {
+  display: flex;
+  gap: 6px;
+}
+
+.kn-obs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid #334155;
+  color: #94a3b8;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kn-obs-chip.active {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #ffffff;
+}
+
+.kn-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.kn-obs-viewport {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kn-obs-svg {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: 50% 50%;
+}
+
+.kn-obs-svg.zoomed-in {
+  transform: scale(1.62);
+}
+
+.kn-obs-svg.zoomed-out {
+  transform: scale(1);
+}
+
+@keyframes obsLineFlow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.kn-obs-pulse-line {
+  animation: obsLineFlow 2.2s linear infinite;
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.4;
+  }
+}
+
+.kn-obs-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: haloPulse 3s ease-in-out infinite;
+}
+
+.kn-obs-callout {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #334155;
+  padding: 8px 20px;
+  border-radius: 9999px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+.kn-obs-stat-compare {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.kn-obs-stat-compare .bad {
+  color: #f87171;
+  text-decoration: line-through;
+}
+
+.kn-obs-stat-compare .good {
+  color: #34d399;
+  font-size: 15px;
+}
+
+/* SLIDE 4 & SLIDE 7: SIMULATOR CARDS & GIANT APPLE NUMBERS */
+.kn-tier-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 980px;
+}
+
+.kn-tier-pill {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+}
+
+.kn-tier-pill.active {
+  background: #f0f9ff;
+  border-color: #0284c7;
+}
+
+.kn-tier-pill span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.kn-tier-pill strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.kn-sim-card {
+  width: 100%;
+  max-width: 980px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  padding: 22px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 16px 36px -14px rgba(15, 23, 42, 0.08);
+}
+
+.kn-giant-number-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 32px;
+  width: 100%;
+  align-items: center;
+}
+
+.kn-giant-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-right: 1px solid #e2e8f0;
+  padding-right: 24px;
+}
+
+.kn-giant-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #0284c7;
+}
+
+.kn-giant-value {
+  font-size: 54px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #0f172a;
+  line-height: 1.05;
+}
+
+.kn-giant-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.kn-alloc-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kn-alloc-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.kn-alloc-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.kn-bar-track {
+  height: 8px;
+  background: #f1f5f9;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.kn-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+}
+.kn-bar-fill.blue { background: #0284c7; }
+.kn-bar-fill.green { background: #10b981; }
+.kn-bar-fill.cyan { background: #06b6d4; }
+
+/* SLIDE 5: COMPARE PILLARS */
+.kn-compare-stage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 960px;
+  animation: knSlideEnter 0.35s ease;
+}
+
+.kn-stat-pillar {
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 34px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  border: 2px solid #e2e8f0;
+}
+
+.kn-stat-pillar.danger {
+  background: #fff1f2;
+  border-color: #fecdd3;
+}
+
+.kn-stat-pillar.primary {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  box-shadow: 0 16px 35px -12px rgba(2, 132, 199, 0.18);
+}
+
+.kn-pillar-val {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+}
+
+.kn-stat-pillar.danger .kn-pillar-val {
+  color: #dc2626;
+}
+
+.kn-stat-pillar strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: #475569;
+}
+
+/* SLIDE 6: YOUTH REACTOR CARDS */
+.kn-youth-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 980px;
+}
+
+.kn-youth-card {
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 22px;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.kn-youth-card.active {
+  border-color: #0284c7;
+  background: #f0f9ff;
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px -12px rgba(2, 132, 199, 0.24);
+}
+
+.kn-youth-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: #0284c7;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kn-youth-stat {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #0284c7;
+}
+
+.kn-youth-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.kn-youth-sub {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* SLIDE 7: BALI LEISURE & TOURISM PIPELINE */
+.kn-bali-pipeline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 980px;
+}
+
+.kn-bali-step {
+  flex: 1;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 18px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+}
+
+.kn-bali-step.highlight {
+  background: #f0f9ff;
+  border-color: #0284c7;
+}
+
+.kn-bali-step.success {
+  background: #ecfdf5;
+  border-color: #10b981;
+}
+
+.kn-bali-kicker {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #0284c7;
+}
+
+.kn-bali-step strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.kn-bali-step span {
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.kn-bali-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 20px;
+  width: 100%;
+}
+
+.kn-bali-metric-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 18px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.kn-bali-metric-box.primary {
+  background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
+  color: #ffffff;
+  border: none;
+}
+
+.kn-bm-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #64748b;
+}
+
+.kn-bali-metric-box.primary .kn-bm-label {
+  color: #7dd3fc;
+}
+
+.kn-bm-val {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+}
+
+.kn-bm-val.highlight {
+  color: #ffffff;
+}
+
+.kn-bm-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.kn-bali-metric-box.primary .kn-bm-sub {
+  color: #e0f2fe;
+}
