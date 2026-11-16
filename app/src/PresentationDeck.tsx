@@ -106,12 +106,12 @@ const OBSIDIAN_NODES: ObsidianNode[] = [
   { id: 'pasar', label: 'Pasar Tradisional', sub: 'Pasar Sipon · Cipondoh', cluster: 'local', x: 595, y: 265, r: 21 },
   { id: 'kader', label: 'Kader Posyandu', sub: 'Gizi & KMS RW Cipondoh', cluster: 'local', x: 405, y: 265, r: 20 },
   { id: 'kurir', label: 'Kurir Pemuda', sub: 'Logistik Lingkungan', cluster: 'local', x: 500, y: 305, r: 18 },
-  { id: 'dewan', label: 'Dewan & Donatur', sub: 'Program Tepat NIK', cluster: 'local', x: 500, y: 105, r: 18 },
+  { id: 'dewan', label: 'Dewan & Donatur', sub: 'Program Terverifikasi Langsung', cluster: 'local', x: 500, y: 105, r: 18 },
 
   // Outer Left & Top-Left: Pemerintahan & LPM Cipondoh Indah
   { id: 'dinkes', label: 'Dinas Kesehatan', sub: 'Stunting & KMS Kota Tangerang', cluster: 'gov', x: 185, y: 70 },
   { id: 'disnaker', label: 'Dinas Ketenagakerjaan', sub: 'Penyaluran Kerja Pemuda', cluster: 'gov', x: 95, y: 140 },
-  { id: 'dinsos', label: 'Dinas Sosial', sub: 'Validasi Bansos NIK', cluster: 'gov', x: 85, y: 225 },
+  { id: 'dinsos', label: 'Dinas Sosial', sub: 'Validasi Program Sosial', cluster: 'gov', x: 85, y: 225 },
   { id: 'dinkop', label: 'Dinas UMKM & Pasar', sub: 'Pembinaan Pedagang Kota', cluster: 'gov', x: 145, y: 310 },
   { id: 'kecamatan', label: 'Kelurahan & Kecamatan', sub: 'Cipondoh · Kota Tangerang', cluster: 'gov', x: 265, y: 355 },
   { id: 'lpm', label: 'LPM Cipondoh Indah', sub: 'Rumah Pergerakan Warga', cluster: 'gov', x: 265, y: 180, r: 19 },
@@ -896,10 +896,10 @@ export function PresentationDeck() {
       icon: <UtensilsCrossed size={20} />,
     },
     {
-      label: 'Insentif Kader',
-      metric: '+Rp 15.000 / Kunjungan',
-      badge: 'Apresiasi Keringat Kader',
-      icon: <Wallet size={20} />,
+      label: 'Sarana & PMT Gizi',
+      metric: 'Antropometri & Nutrisi Balita',
+      badge: 'Standar Pelayanan Dinkes',
+      icon: <HeartHandshake size={20} />,
     },
     {
       label: 'Validasi LPM',
@@ -979,22 +979,43 @@ export function PresentationDeck() {
           </div>
 
           <div className="kn-honor-mid-grid three-cols">
-            <div className="kn-honor-card">
-              <span className="kn-honor-role">KETUA DPD LPM KOTA TANGERANG</span>
-              <strong className="kn-honor-name">Bpk. H. Hasanudin Bije</strong>
-              <span className="kn-honor-loc">DPD LPM Kota Tangerang</span>
+            <div className="kn-honor-panel">
+              <div className="kn-honor-panel-badge">DPD LPM KOTA TANGERANG</div>
+              <div className="kn-honor-person">
+                <span className="kn-honor-subrole">Ketua DPD LPM Kota Tangerang</span>
+                <strong className="kn-honor-person-name">Bpk. H. Hasanudin Bije</strong>
+              </div>
+              <div className="kn-honor-person">
+                <span className="kn-honor-subrole">Sekjen DPD LPM Kota Tangerang</span>
+                <strong className="kn-honor-person-name">Bpk. Arief</strong>
+              </div>
             </div>
 
-            <div className="kn-honor-card">
-              <span className="kn-honor-role">KETUA DPC LPM KECAMATAN CIPONDOH</span>
-              <strong className="kn-honor-name">Bpk. H. Muhammad Rojak</strong>
-              <span className="kn-honor-loc">Kecamatan Cipondoh</span>
+            <div className="kn-honor-panel">
+              <div className="kn-honor-panel-badge">DPC LPM KECAMATAN CIPONDOH</div>
+              <div className="kn-honor-person">
+                <span className="kn-honor-subrole">Ketua DPC LPM Kec. Cipondoh</span>
+                <strong className="kn-honor-person-name">Bpk. H. Muhammad Rojak</strong>
+              </div>
+              <div className="kn-honor-person">
+                <span className="kn-honor-subrole">Sekjen DPC LPM Kec. Cipondoh</span>
+                <strong className="kn-honor-person-name">Bpk. Arsyad</strong>
+              </div>
             </div>
 
-            <div className="kn-honor-card">
-              <span className="kn-honor-role">KETUA LPM KELURAHAN CIPONDOH INDAH</span>
-              <strong className="kn-honor-name">Bpk. Cucun Feryanto</strong>
-              <span className="kn-honor-loc">Kelurahan Cipondoh Indah</span>
+            <div className="kn-honor-panel highlight">
+              <div className="kn-honor-panel-badge">KELURAHAN CIPONDOH INDAH</div>
+              <div className="kn-honor-person">
+                <span className="kn-honor-subrole">Lurah Cipondoh Indah</span>
+                <strong className="kn-honor-person-name">Bpk. H. Husein</strong>
+              </div>
+              <div className="kn-honor-person">
+                <span className="kn-honor-subrole">Ketua LPM Cipondoh Indah</span>
+                <strong className="kn-honor-person-name">Bpk. Cucun Feryanto</strong>
+              </div>
+              <div className="kn-honor-team-tag">
+                Serta Rekan-rekan LPM Cipondoh Indah
+              </div>
             </div>
           </div>
 
@@ -1110,7 +1131,7 @@ export function PresentationDeck() {
               </div>
               <div className="kn-fw-node left">
                 <ShieldCheck size={18} color="#10b981" />
-                <strong>Bansos Tepat NIK</strong>
+                <strong>Bantuan Tepat Sasaran</strong>
               </div>
             </div>
           )}
@@ -1504,7 +1525,7 @@ export function PresentationDeck() {
               <div className="kn-alloc-bars">
                 <div className="kn-alloc-item">
                   <div className="kn-alloc-top">
-                    <span>Insentif Kader Posyandu</span>
+                    <span>Operasional & Gizi Posyandu</span>
                     <strong>Terjamin Rutin</strong>
                   </div>
                   <div className="kn-bar-track">
@@ -1574,7 +1595,7 @@ export function PresentationDeck() {
               </div>
               <div className="kn-stat-pillar danger">
                 <span className="kn-pillar-val">0 Data</span>
-                <strong>Tidak Pegang NIK Konstituen</strong>
+                <strong>Tidak Pegang Basis Data Warga</strong>
               </div>
               <div className="kn-stat-pillar danger">
                 <span className="kn-pillar-val">Terputus</span>
