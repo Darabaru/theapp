@@ -47,7 +47,7 @@ const ADMIN_PASS = 'Jackychan1001';
 const STORAGE_KEY = 'darabaru_deck_auth_v2';
 
 interface DeckSession {
-  role: 'admin' | 'guest';
+  role: 'admin' | 'computer' | 'guest';
   name: string;
   phone: string;
   token: string;
@@ -206,7 +206,7 @@ export function PresentationDeck() {
     return null;
   });
 
-  const [boardingMode, setBoardingMode] = useState<'guest' | 'admin'>('guest');
+  const [boardingMode, setBoardingMode] = useState<'guest' | 'admin' | 'computer'>('guest');
   const [guestName, setGuestName] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
@@ -270,6 +270,8 @@ export function PresentationDeck() {
   const totalSlides = 9;
 
   const isAdmin = deckSession?.role === 'admin';
+  const isComputer = deckSession?.role === 'computer';
+  const canControl = isAdmin || isComputer;
 
   // Compute exact 1280x720 scale so phone & laptop look 100% identical and dock is never hidden
   const updateViewportScale = useCallback(() => {
@@ -298,15 +300,15 @@ export function PresentationDeck() {
     }
   }, [userZoom, currentSlide, activeTab]);
 
-  // Admin reference timer (counts up indefinitely from 00:00 as a pacing guide)
+  // Reference timer (counts up indefinitely from 00:00 as a pacing guide for Admin & Computer)
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!canControl) return;
     setElapsedSeconds(0);
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [isAdmin]);
+  }, [canControl]);
 
   // Save session helper
   const saveDeckSession = (sess: DeckSession | null) => {
@@ -392,14 +394,16 @@ export function PresentationDeck() {
     }
   };
 
-  // Handle Admin Boarding -> Automatically starts/resumes live session
+  // Handle Admin or Computer (Main Frame) Boarding -> Uses password Jackychan1001
   const handleAdminBoard = async (e: React.FormEvent) => {
     e.preventDefault();
     setBoardingError('');
     if (adminPassword !== ADMIN_PASS) {
-      setBoardingError('Password pemateri tidak sesuai.');
+      setBoardingError('Password tidak sesuai.');
       return;
     }
+    const targetRole: 'admin' | 'computer' = boardingMode === 'computer' ? 'computer' : 'admin';
+    const targetName = targetRole === 'computer' ? 'Komputer Utama' : 'Pemateri DaraBaru';
     setBoardingBusy(true);
     try {
       if (sb) {
@@ -410,18 +414,18 @@ export function PresentationDeck() {
         if (data) applyRemoteState(data);
       }
       saveDeckSession({
-        role: 'admin',
-        name: 'Pemateri DaraBaru',
+        role: targetRole,
+        name: targetName,
         phone: '-',
-        token: 'admin',
+        token: targetRole,
         adminPin: ADMIN_PASS,
       });
     } catch (_) {
       saveDeckSession({
-        role: 'admin',
-        name: 'Pemateri DaraBaru',
+        role: targetRole,
+        name: targetName,
         phone: '-',
-        token: 'admin',
+        token: targetRole,
         adminPin: ADMIN_PASS,
       });
     } finally {
@@ -492,7 +496,7 @@ export function PresentationDeck() {
     });
   }, [deckSession]);
 
-  // Admin updates slide/tab/highlight and broadcasts to all guests
+  // Admin or Computer updates slide/tab/highlight and broadcasts to all viewers
   const updatePresentationState = useCallback(
     async (
       newTab: 'slides' | 'demo',
@@ -501,7 +505,7 @@ export function PresentationDeck() {
     ) => {
       setActiveTab(newTab);
       setCurrentSlide(newSlide);
-      if (!isAdmin) return;
+      if (!canControl) return;
 
       if (sb) {
         try {
@@ -523,12 +527,12 @@ export function PresentationDeck() {
         } catch (_) {}
       }
     },
-    [isAdmin, highlightedComment, applyRemoteState]
+    [canControl, highlightedComment, applyRemoteState]
   );
 
   // Admin toggles highlighting a question on screen
   const handleToggleHighlight = async (comment: CommentItem | null) => {
-    if (!isAdmin) return;
+    if (!canControl) return;
     const nextId = comment && highlightedComment?.id !== comment.id ? comment.id : null;
     await updatePresentationState(activeTab, currentSlide, nextId);
   };
@@ -547,12 +551,12 @@ export function PresentationDeck() {
 
       channel
         .on('broadcast', { event: 'slide_sync' }, (msg) => {
-          if (deckSession.role === 'guest' && msg?.payload) {
+          if (msg?.payload) {
             applyRemoteState(msg.payload);
           }
         })
         .on('broadcast', { event: 'slide_interact' }, (msg) => {
-          if (deckSession.role === 'guest' && msg?.payload) {
+          if (msg?.payload) {
             const p = msg.payload;
             if (p.s1Mode) setS1Mode(p.s1Mode);
             if (typeof p.s2Node === 'number') setS2Node(p.s2Node);
@@ -582,7 +586,7 @@ export function PresentationDeck() {
     }
 
     const interval = setInterval(() => {
-      if (deckSession.role === 'guest') {
+      if (deckSession.role === 'guest' || deckSession.role === 'computer') {
         void fetchPresentationState();
       } else if (deckSession.role === 'admin') {
         void fetchDashboardData();
@@ -597,13 +601,13 @@ export function PresentationDeck() {
     };
   }, [deckSession, fetchPresentationState, fetchDashboardData, applyRemoteState]);
 
-  // Keyboard navigation (ONLY FOR ADMIN)
+  // Keyboard navigation (FOR ADMIN AND COMPUTER)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-      if (isAdmin && activeTab === 'slides' && !drawerOpen) {
+      if (canControl && activeTab === 'slides' && !drawerOpen) {
         if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
           e.preventDefault();
           const next = Math.min(currentSlide + 1, totalSlides - 1);
@@ -621,7 +625,7 @@ export function PresentationDeck() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAdmin, activeTab, currentSlide, totalSlides, drawerOpen, updatePresentationState]);
+  }, [canControl, activeTab, currentSlide, totalSlides, drawerOpen, updatePresentationState]);
 
   // Fullscreen toggle handler
   const toggleFullscreen = async () => {
@@ -755,9 +759,9 @@ export function PresentationDeck() {
     }
   };
 
-  // Helper to broadcast interactive slide actions from Presenter to Guests
+  // Helper to broadcast interactive slide actions from Presenter or Computer to all viewers
   const syncSlideInteract = (patch: Record<string, any>) => {
-    if (isAdmin && channelRef.current) {
+    if (canControl && channelRef.current) {
       channelRef.current.send({
         type: 'broadcast',
         event: 'slide_interact',
@@ -1731,7 +1735,7 @@ export function PresentationDeck() {
             </p>
           </div>
 
-          <div className="db-boarding-tabs">
+          <div className="db-boarding-tabs three-cols">
             <button
               type="button"
               className={`db-boarding-tab ${boardingMode === 'guest' ? 'active' : ''}`}
@@ -1740,8 +1744,8 @@ export function PresentationDeck() {
                 setBoardingError('');
               }}
             >
-              <UserCheck size={15} />
-              <span>Tamu / Peserta</span>
+              <UserCheck size={14} />
+              <span>Tamu</span>
             </button>
             <button
               type="button"
@@ -1751,8 +1755,19 @@ export function PresentationDeck() {
                 setBoardingError('');
               }}
             >
-              <KeyRound size={15} />
-              <span>Pemateri (Admin)</span>
+              <KeyRound size={14} />
+              <span>Pemateri</span>
+            </button>
+            <button
+              type="button"
+              className={`db-boarding-tab ${boardingMode === 'computer' ? 'active' : ''}`}
+              onClick={() => {
+                setBoardingMode('computer');
+                setBoardingError('');
+              }}
+            >
+              <Monitor size={14} />
+              <span>Komputer</span>
             </button>
           </div>
 
@@ -1798,11 +1813,15 @@ export function PresentationDeck() {
           ) : (
             <form className="db-boarding-form" onSubmit={handleAdminBoard}>
               <div className="db-field">
-                <label htmlFor="admin-pass">Password Kendali Pemateri</label>
+                <label htmlFor="admin-pass">
+                  {boardingMode === 'computer'
+                    ? 'Password Layar Komputer / Proyektor'
+                    : 'Password Kendali Pemateri'}
+                </label>
                 <input
                   id="admin-pass"
                   type="password"
-                  placeholder="Masukkan password pemateri"
+                  placeholder="Masukkan password"
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
                   required
@@ -1810,13 +1829,21 @@ export function PresentationDeck() {
               </div>
 
               <p className="db-boarding-note">
-                Mode Pemateri membuka kendali penuh navigasi slide, simulasi ekosistem, buku tamu hadir, dan daftar seluruh pertanyaan peserta.
+                {boardingMode === 'computer'
+                  ? 'Mode Komputer mengunci layar laptop/proyektor agar 100% stabil fokus ke Main Frame tanpa tergeser, sekaligus tersinkronisasi penuh dengan kendali Pemateri.'
+                  : 'Mode Pemateri membuka kendali penuh navigasi slide, simulasi ekosistem, buku tamu hadir, dan daftar seluruh pertanyaan peserta.'}
               </p>
 
               {boardingError && <p className="db-boarding-error">{boardingError}</p>}
 
               <button type="submit" className="db-boarding-submit" disabled={boardingBusy}>
-                <span>{boardingBusy ? 'Memproses...' : 'Buka Kendali Presentasi'}</span>
+                <span>
+                  {boardingBusy
+                    ? 'Memproses...'
+                    : boardingMode === 'computer'
+                    ? 'Buka Layar Utama (Komputer)'
+                    : 'Buka Kendali Presentasi'}
+                </span>
                 <ArrowRight size={16} />
               </button>
             </form>
@@ -1826,7 +1853,9 @@ export function PresentationDeck() {
     );
   }
 
-  const finalScale = baseScale * userZoom;
+  const effectiveZoom = isComputer ? 1 : userZoom;
+  const effectivePan = isComputer ? { x: 0, y: 0 } : pan;
+  const finalScale = baseScale * effectiveZoom;
 
   // =========================================================================
   // 2. RENDER MAIN PRESENTATION DECK (FIXED 1280x720 VIRTUAL STAGE)
@@ -1850,25 +1879,25 @@ export function PresentationDeck() {
         {/* Stage Area holding the 1280x720 Virtual Laptop Canvas */}
         <div
           className="db-stage-area"
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-          style={{ cursor: userZoom > 1.02 ? 'grab' : 'default' }}
+          onTouchStart={isComputer ? undefined : handleTouchStart}
+          onTouchMove={isComputer ? undefined : handleTouchMove}
+          onTouchEnd={isComputer ? undefined : handleTouchEnd}
+          onMouseDown={isComputer ? undefined : handleMouseDown}
+          onMouseMove={isComputer ? undefined : handleMouseMove}
+          onMouseUp={isComputer ? undefined : handleMouseUp}
+          onMouseLeave={isComputer ? undefined : handleMouseUp}
+          style={{ cursor: !isComputer && userZoom > 1.02 ? 'grab' : 'default' }}
         >
           <div
             className="db-virtual-canvas"
             style={{
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${finalScale})`,
+              transform: `translate(${effectivePan.x}px, ${effectivePan.y}px) scale(${finalScale})`,
             }}
           >
             {/* Top-right status bar inside 1280x720 canvas */}
             <div className="db-top-status">
-              {/* Reference Count-Up Timer (Admin Only) */}
-              {isAdmin && (
+              {/* Reference Count-Up Timer (Admin & Computer) */}
+              {canControl && (
                 <button
                   type="button"
                   className="db-timer-pill"
@@ -1884,11 +1913,13 @@ export function PresentationDeck() {
               <div className="db-live-pill">
                 <span
                   className="db-live-dot"
-                  style={{ background: isLiveSession || isAdmin ? '#16a34a' : '#f59e0b' }}
+                  style={{ background: isLiveSession || canControl ? '#16a34a' : '#f59e0b' }}
                 />
                 <span>
                   {isAdmin
                     ? `Pemateri Aktif · ${guests.length} Tamu Hadir`
+                    : isComputer
+                    ? 'Layar Utama (Komputer)'
                     : isLiveSession
                     ? `Tamu: ${deckSession.name}`
                     : 'Sesi Selesai'}
@@ -1899,7 +1930,7 @@ export function PresentationDeck() {
                 type="button"
                 className="db-role-switch-btn"
                 onClick={() => void handleLogout()}
-                title={isAdmin ? 'Akhiri Sesi & Keluar' : 'Keluar / Ganti Akun'}
+                title={isAdmin ? 'Akhiri Sesi & Keluar' : 'Keluar / Ganti Mode'}
               >
                 <LogOut size={12} />
                 <span>{isAdmin ? 'Akhiri Sesi' : 'Keluar'}</span>
@@ -1907,7 +1938,7 @@ export function PresentationDeck() {
             </div>
 
             {/* IF HOST HAS LOGGED OUT (isLiveSession === false) AND USER IS GUEST -> SHOW SESSION ENDED SCREEN */}
-            {!isAdmin && !isLiveSession ? (
+            {!canControl && !isLiveSession ? (
               <div className="db-ended-screen">
                 <div className="db-ended-icon">
                   <CheckCircle2 size={36} />
@@ -1930,8 +1961,8 @@ export function PresentationDeck() {
               </div>
             ) : (
               <>
-                {/* Left Arrow (ONLY VISIBLE FOR ADMIN) */}
-                {isAdmin && activeTab === 'slides' && (
+                {/* Left Arrow (VISIBLE FOR ADMIN & COMPUTER) */}
+                {canControl && activeTab === 'slides' && (
                   <button
                     className="db-nav-arrow db-nav-left"
                     onClick={() =>
@@ -1945,8 +1976,8 @@ export function PresentationDeck() {
                   </button>
                 )}
 
-                {/* Right Arrow (ONLY VISIBLE FOR ADMIN) */}
-                {isAdmin && activeTab === 'slides' && (
+                {/* Right Arrow (VISIBLE FOR ADMIN & COMPUTER) */}
+                {canControl && activeTab === 'slides' && (
                   <button
                     className="db-nav-arrow db-nav-right"
                     onClick={() =>
@@ -2098,7 +2129,7 @@ export function PresentationDeck() {
 
         {/* FLOATING PILL DOCK AT BOTTOM OF VIEWPORT (Never cut off on Mobile or Laptop) */}
         <nav className="db-floating-dock" aria-label="Navigasi Presentasi">
-          {isAdmin ? (
+          {canControl ? (
             <>
               <button
                 className={`db-dock-item ${activeTab === 'slides' && !drawerOpen ? 'active' : ''}`}
@@ -2122,21 +2153,23 @@ export function PresentationDeck() {
                 <span>Demo Ekosistem</span>
               </button>
 
-              <button
-                className={`db-dock-item ${drawerOpen ? 'active' : ''}`}
-                onClick={() => {
-                  setDrawerOpen((o) => !o);
-                  void fetchDashboardData();
-                }}
-              >
-                <MessageSquare size={14} />
-                <span>Komentar & Tamu</span>
-                {(comments.length > 0 || guests.length > 0) && (
-                  <span className="db-dock-badge">
-                    {comments.length}/{guests.length}
-                  </span>
-                )}
-              </button>
+              {isAdmin && (
+                <button
+                  className={`db-dock-item ${drawerOpen ? 'active' : ''}`}
+                  onClick={() => {
+                    setDrawerOpen((o) => !o);
+                    void fetchDashboardData();
+                  }}
+                >
+                  <MessageSquare size={14} />
+                  <span>Komentar & Tamu</span>
+                  {(comments.length > 0 || guests.length > 0) && (
+                    <span className="db-dock-badge">
+                      {comments.length}/{guests.length}
+                    </span>
+                  )}
+                </button>
+              )}
             </>
           ) : (
             /* GUEST DOCK */
@@ -2153,35 +2186,39 @@ export function PresentationDeck() {
             </button>
           )}
 
-          <div className="db-dock-divider" />
+          {/* ZOOM CONTROLS (Hidden in Komputer mode so laptop main frame stays 100% locked & stable) */}
+          {!isComputer && (
+            <>
+              <div className="db-dock-divider" />
 
-          {/* ZOOM CONTROLS FOR BOTH GUEST & ADMIN */}
-          <button
-            className="db-dock-item"
-            onClick={() => setUserZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
-            disabled={userZoom <= 1}
-            title="Perkecil (Zoom Out)"
-          >
-            <ZoomOut size={14} />
-          </button>
+              <button
+                className="db-dock-item"
+                onClick={() => setUserZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+                disabled={userZoom <= 1}
+                title="Perkecil (Zoom Out)"
+              >
+                <ZoomOut size={14} />
+              </button>
 
-          <button
-            className="db-dock-item"
-            onClick={() => setUserZoom(1)}
-            title="Reset Ukuran Normal (100%)"
-            style={{ padding: '6px 8px', fontVariantNumeric: 'tabular-nums' }}
-          >
-            <span>{Math.round(userZoom * 100)}%</span>
-          </button>
+              <button
+                className="db-dock-item"
+                onClick={() => setUserZoom(1)}
+                title="Reset Ukuran Normal (100%)"
+                style={{ padding: '6px 8px', fontVariantNumeric: 'tabular-nums' }}
+              >
+                <span>{Math.round(userZoom * 100)}%</span>
+              </button>
 
-          <button
-            className="db-dock-item"
-            onClick={() => setUserZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
-            disabled={userZoom >= 2.5}
-            title="Perbesar (Zoom In)"
-          >
-            <ZoomIn size={14} />
-          </button>
+              <button
+                className="db-dock-item"
+                onClick={() => setUserZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
+                disabled={userZoom >= 2.5}
+                title="Perbesar (Zoom In)"
+              >
+                <ZoomIn size={14} />
+              </button>
+            </>
+          )}
 
           <div className="db-dock-divider" />
 

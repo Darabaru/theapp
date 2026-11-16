@@ -813,6 +813,10 @@
   gap: 4px;
 }
 
+.db-boarding-tabs.three-cols {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
 .db-boarding-tab {
   border: none;
   background: transparent;
