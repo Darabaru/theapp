@@ -267,7 +267,7 @@ export function PresentationDeck() {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<any>(null);
-  const totalSlides = 7;
+  const totalSlides = 9;
 
   const isAdmin = deckSession?.role === 'admin';
 
@@ -766,9 +766,9 @@ export function PresentationDeck() {
     }
   };
 
-  // Obsidian Elastic Spring Physics Loop (60fps when dragging or settling on Slide 3)
+  // Obsidian Elastic Spring Physics Loop (60fps when dragging or settling on Slide 5 / index 4)
   useEffect(() => {
-    if (activeTab !== 'slides' || currentSlide !== 2) return;
+    if (activeTab !== 'slides' || currentSlide !== 4) return;
     let rafId = 0;
 
     const stepPhysics = () => {
@@ -933,7 +933,71 @@ export function PresentationDeck() {
   ];
 
   const slides: SlideData[] = [
-    // SLIDE 1: APPLE KEYNOTE INTERACTIVE SWITCH (CONVENTIONAL VS DARABARU FLYWHEEL)
+    // SLIDE 0: ICONIC LOGO COVER (APPLE KEYNOTE OPENING)
+    {
+      eyebrow: '',
+      title: '',
+      content: (
+        <div className="kn-logo-cover">
+          <div className="kn-logo-halo-wrap">
+            <div className="kn-logo-halo-ring" />
+            <div className="kn-logo-halo-ring outer" />
+            <img
+              src="/assets/darabaru-logo-mark.png"
+              alt="DaraBaru"
+              className="kn-logo-mark-img"
+            />
+          </div>
+          <span className="kn-logo-wordmark">DARABARU</span>
+        </div>
+      ),
+    },
+
+    // SLIDE 1: PEMBUKAAN & PENGHORMATAN LPM KOTA TANGERANG - CIPONDOH - LPM BALI
+    {
+      eyebrow: 'SALAM HORMAT & KOLABORASI NUSANTARA',
+      tag: 'Pembukaan',
+      title: 'Keluarga Besar Lembaga Pemberdayaan Masyarakat',
+      content: (
+        <div className="kn-honor-stage">
+          <div className="kn-honor-top-grid">
+            <div className="kn-honor-card vip">
+              <span className="kn-honor-role">PEMBINA LPM · WALI KOTA TANGERANG</span>
+              <strong className="kn-honor-name">Bpk. Drs. H. Sachrudin</strong>
+              <span className="kn-honor-loc">Pemerintah Kota Tangerang</span>
+            </div>
+
+            <div className="kn-honor-card vip">
+              <span className="kn-honor-role">KETUA DPD LPM KOTA TANGERANG</span>
+              <strong className="kn-honor-name">Bpk. H. Hasanudin Bije</strong>
+              <span className="kn-honor-loc">DPD LPM Kota Tangerang</span>
+            </div>
+          </div>
+
+          <div className="kn-honor-mid-grid">
+            <div className="kn-honor-card">
+              <span className="kn-honor-role">KETUA DPC LPM KECAMATAN CIPONDOH</span>
+              <strong className="kn-honor-name">Bpk. H. Muhammad Rojak</strong>
+              <span className="kn-honor-loc">Kecamatan Cipondoh</span>
+            </div>
+
+            <div className="kn-honor-card">
+              <span className="kn-honor-role">KETUA LPM KELURAHAN CIPONDOH INDAH</span>
+              <strong className="kn-honor-name">Bpk. Cucun Feryanto</strong>
+              <span className="kn-honor-loc">Kelurahan Cipondoh Indah</span>
+            </div>
+          </div>
+
+          <div className="kn-honor-guest-banner">
+            <span className="kn-guest-kicker">TAMU KEHORMATAN YANG TERKASIH</span>
+            <strong className="kn-guest-title">Keluarga Besar LPM Provinsi Bali</strong>
+            <span className="kn-guest-sub">Selamat Datang di Rumah Pergerakan DaraBaru · Kota Tangerang</span>
+          </div>
+        </div>
+      ),
+    },
+
+    // SLIDE 2: APPLE KEYNOTE INTERACTIVE SWITCH (CONVENTIONAL VS DARABARU FLYWHEEL)
     {
       eyebrow: '01 · TITIK BERANGKAT',
       tag: 'Paradigma Baru',
@@ -1903,15 +1967,17 @@ export function PresentationDeck() {
                 {/* MAIN BODY: SLIDES OR 3-IN-1 DEMO */}
                 {activeTab === 'slides' ? (
                   <div className="db-slide-content" key={currentSlide}>
-                    <div className="db-slide-header kn-center-header">
-                      <div className="db-eyebrow">
-                        <span>{slides[currentSlide].eyebrow}</span>
-                        {slides[currentSlide].tag && (
-                          <span className="db-eyebrow-tag">{slides[currentSlide].tag}</span>
-                        )}
+                    {slides[currentSlide].title ? (
+                      <div className="db-slide-header kn-center-header">
+                        <div className="db-eyebrow">
+                          <span>{slides[currentSlide].eyebrow}</span>
+                          {slides[currentSlide].tag && (
+                            <span className="db-eyebrow-tag">{slides[currentSlide].tag}</span>
+                          )}
+                        </div>
+                        <h1 className="db-slide-title kn-hero-title">{slides[currentSlide].title}</h1>
                       </div>
-                      <h1 className="db-slide-title kn-hero-title">{slides[currentSlide].title}</h1>
-                    </div>
+                    ) : null}
 
                     <div className="db-slide-body kn-slide-body">{slides[currentSlide].content}</div>
                   </div>
