@@ -2349,3 +2349,287 @@
   font-weight: 600;
   color: #e0f2fe;
 }
+
+/* SLIDE 2: INTRO PRESENTER STAGE (RUSSELL) */
+.kn-intro-stage {
+  flex: 1;
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: knSlideEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kn-intro-hero-card {
+  width: 100%;
+  max-width: 860px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 24px;
+  padding: 36px 44px;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  box-shadow: 0 16px 36px -12px rgba(15, 23, 42, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.kn-intro-hero-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #0284c7 0%, #10b981 50%, #38bdf8 100%);
+}
+
+.kn-intro-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.kn-intro-avatar-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 26px;
+  border: 1.5px dashed #bae6fd;
+}
+
+.kn-intro-avatar-box {
+  width: 96px;
+  height: 96px;
+  background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 24px -6px rgba(2, 132, 199, 0.35);
+}
+
+.kn-intro-initial {
+  font-size: 40px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.kn-intro-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 4px;
+}
+
+.kn-intro-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #0284c7;
+}
+
+.kn-intro-name {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.kn-intro-quote {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0369a1;
+  margin: 2px 0 0 0;
+  line-height: 1.35;
+}
+
+.kn-intro-sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+  margin: 4px 0 12px 0;
+  line-height: 1.55;
+  max-width: 580px;
+}
+
+.kn-intro-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kn-intro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.kn-intro-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.kn-intro-pill-dot.green {
+  background: #10b981;
+}
+
+.kn-intro-pill-dot.blue {
+  background: #0284c7;
+}
+
+.kn-intro-pill-dot.cyan {
+  background: #06b6d4;
+}
+
+/* SLIDE CLOSING: TERIMA KASIH & MATUR SUKSMA */
+.kn-closing-stage {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 20px;
+  animation: knSlideEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kn-closing-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+}
+
+.kn-closing-logo-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.kn-closing-glow {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.kn-closing-glow.darabaru {
+  background: radial-gradient(circle, #38bdf8 0%, rgba(56, 189, 248, 0) 70%);
+}
+
+.kn-closing-glow.lpm {
+  background: radial-gradient(circle, #10b981 0%, rgba(16, 185, 129, 0) 70%);
+}
+
+.kn-closing-logo-img {
+  position: relative;
+  z-index: 2;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+.kn-closing-logo-img.darabaru {
+  width: 80px;
+  height: 66px;
+  filter: drop-shadow(0 6px 16px rgba(2, 132, 199, 0.22));
+}
+
+.kn-closing-logo-img.lpm {
+  width: 70px;
+  height: 70px;
+  filter: drop-shadow(0 6px 16px rgba(16, 185, 129, 0.22));
+}
+
+.kn-closing-brand-name {
+  position: relative;
+  z-index: 2;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #64748b;
+}
+
+.kn-closing-divider {
+  width: 1.5px;
+  height: 52px;
+  background: linear-gradient(180deg, rgba(226, 232, 240, 0) 0%, #cbd5e1 50%, rgba(226, 232, 240, 0) 100%);
+}
+
+.kn-closing-text-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.kn-closing-title {
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.kn-closing-bali {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.kn-closing-blessing {
+  display: inline-flex;
+  align-items: center;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  margin-top: 6px;
+}
+
+.kn-closing-blessing span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #15803d;
+}
+
+.kn-closing-sub {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 6px;
+  max-width: 620px;
+  line-height: 1.5;
+}

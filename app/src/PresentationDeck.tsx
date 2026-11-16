@@ -1042,6 +1042,64 @@ export function PresentationDeck() {
       ),
     },
 
+    // SLIDE 2: PERKENALAN PEMATERI (RUSSELL - SEKRETARIS LPM CIPONDOH INDAH)
+    {
+      eyebrow: 'PERKENALAN PEMATERI',
+      tag: 'Pengantar',
+      title: 'Halo, saya Russell.',
+      headerRight: (
+        <div className="kn-header-lpm-badge">
+          <img
+            src="/assets/logo-lpm.png"
+            alt="Logo Lembaga Pemberdayaan Masyarakat"
+            className="kn-header-lpm-img"
+          />
+          <div className="kn-header-lpm-labels">
+            <strong className="kn-header-lpm-title">LEMBAGA PEMBERDAYAAN MASYARAKAT</strong>
+            <span className="kn-header-lpm-sub">Kelurahan Cipondoh Indah</span>
+          </div>
+        </div>
+      ),
+      content: (
+        <div className="kn-intro-stage">
+          <div className="kn-intro-hero-card">
+            <div className="kn-intro-avatar-wrap">
+              <div className="kn-intro-avatar-ring" />
+              <div className="kn-intro-avatar-box">
+                <span className="kn-intro-initial">R</span>
+              </div>
+            </div>
+
+            <div className="kn-intro-content">
+              <span className="kn-intro-kicker">SEKRETARIS LPM KELURAHAN CIPONDOH INDAH</span>
+              <h2 className="kn-intro-name">Russell</h2>
+              <p className="kn-intro-quote">
+                &ldquo;Halo, saya Russell, Sekretaris LPM Kelurahan Cipondoh Indah.&rdquo;
+              </p>
+              <p className="kn-intro-sub">
+                Bersama pengurus LPM, para kader posyandu, dan pedagang warung, kami menginisiasi DaraBaru sebagai jembatan kemandirian ekonomi warga dan akuntabilitas kepemimpinan di tingkat kelurahan.
+              </p>
+
+              <div className="kn-intro-pills">
+                <div className="kn-intro-pill">
+                  <span className="kn-intro-pill-dot green" />
+                  <span>Sekretaris LPM Cipondoh Indah</span>
+                </div>
+                <div className="kn-intro-pill">
+                  <span className="kn-intro-pill-dot blue" />
+                  <span>Kecamatan Cipondoh · Kota Tangerang</span>
+                </div>
+                <div className="kn-intro-pill">
+                  <span className="kn-intro-pill-dot cyan" />
+                  <span>Penggerak Digitalisasi Warga</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+
     // SLIDE 2: APPLE KEYNOTE INTERACTIVE SWITCH (CONVENTIONAL VS DARABARU FLYWHEEL)
     {
       eyebrow: '01 · TITIK BERANGKAT',
@@ -1768,6 +1826,52 @@ export function PresentationDeck() {
                 </span>
               </div>
             </div>
+          </div>
+        </div>
+      ),
+    },
+
+    // SLIDE 8: PENUTUP · TERIMA KASIH & MATUR SUKSMA
+    {
+      eyebrow: '',
+      title: '',
+      content: (
+        <div className="kn-closing-stage">
+          {/* Dual Logo: DaraBaru & LPM */}
+          <div className="kn-closing-logos">
+            <div className="kn-closing-logo-wrap">
+              <div className="kn-closing-glow darabaru" />
+              <img
+                src="/assets/darabaru-logo-mark.png"
+                alt="DaraBaru"
+                className="kn-closing-logo-img darabaru"
+              />
+              <span className="kn-closing-brand-name">DARABARU</span>
+            </div>
+
+            <div className="kn-closing-divider" />
+
+            <div className="kn-closing-logo-wrap">
+              <div className="kn-closing-glow lpm" />
+              <img
+                src="/assets/logo-lpm.png"
+                alt="Lembaga Pemberdayaan Masyarakat"
+                className="kn-closing-logo-img lpm"
+              />
+              <span className="kn-closing-brand-name">LPM NUSANTARA</span>
+            </div>
+          </div>
+
+          {/* Main Thank You Typography */}
+          <div className="kn-closing-text-wrap">
+            <h1 className="kn-closing-title">Terima Kasih</h1>
+            <h2 className="kn-closing-bali">Matur Suksma</h2>
+            <div className="kn-closing-blessing">
+              <span>Om Shanti Shanti Shanti Om</span>
+            </div>
+            <p className="kn-closing-sub">
+              Sinergi Gerakan Pemberdayaan & Kemandirian Warga · Kota Tangerang & Provinsi Bali
+            </p>
           </div>
         </div>
       ),
