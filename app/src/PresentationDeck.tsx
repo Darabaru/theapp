@@ -964,22 +964,15 @@ export function PresentationDeck() {
       tag: 'Pembukaan',
       title: 'Keluarga Besar Lembaga Pemberdayaan Masyarakat',
       headerRight: (
-        <div className="kn-header-lpm-badge vip">
-          <div className="kn-header-lpm-logos">
-            <img
-              src="/assets/logo-lpm.png"
-              alt="Logo Lembaga Pemberdayaan Masyarakat"
-              className="kn-header-lpm-img"
-            />
-            <img
-              src="/assets/logo-kota-tangerang.png"
-              alt="Lambang Kota Tangerang"
-              className="kn-header-tng-img"
-            />
-          </div>
+        <div className="kn-header-lpm-badge">
+          <img
+            src="/assets/logo-lpm.png"
+            alt="Logo Lembaga Pemberdayaan Masyarakat"
+            className="kn-header-lpm-img"
+          />
           <div className="kn-header-lpm-labels">
-            <strong className="kn-header-lpm-title">DPD LPM KOTA TANGERANG</strong>
-            <span className="kn-header-lpm-sub">Bhakti Karya Adhi Kerta Raharja</span>
+            <strong className="kn-header-lpm-title">LEMBAGA PEMBERDAYAAN MASYARAKAT</strong>
+            <span className="kn-header-lpm-sub">DPD LPM Kota Tangerang</span>
           </div>
         </div>
       ),
@@ -1681,17 +1674,15 @@ export function PresentationDeck() {
       tag: 'Leisure & Tourism Engine',
       title: 'Trafik Wisata & Leisure Bali Menjadi Kas Mandiri LPM',
       headerRight: (
-        <div className="kn-header-lpm-badge vip">
-          <div className="kn-header-lpm-logos">
-            <img
-              src="/assets/logo-lpm.png"
-              alt="Logo Lembaga Pemberdayaan Masyarakat"
-              className="kn-header-lpm-img"
-            />
-          </div>
+        <div className="kn-header-lpm-badge">
+          <img
+            src="/assets/logo-lpm.png"
+            alt="Logo Lembaga Pemberdayaan Masyarakat"
+            className="kn-header-lpm-img"
+          />
           <div className="kn-header-lpm-labels">
-            <strong className="kn-header-lpm-title">LPM PROVINSI BALI</strong>
-            <span className="kn-header-lpm-sub">Pemberdayaan Desa Adat & Banjar</span>
+            <strong className="kn-header-lpm-title">LEMBAGA PEMBERDAYAAN MASYARAKAT</strong>
+            <span className="kn-header-lpm-sub">LPM Provinsi Bali</span>
           </div>
         </div>
       ),
@@ -2077,15 +2068,15 @@ export function PresentationDeck() {
                           {slides[currentSlide].headerRight ? (
                             slides[currentSlide].headerRight
                           ) : (
-                            <div className="kn-header-lpm-badge mini">
+                            <div className="kn-header-lpm-badge">
                               <img
                                 src="/assets/logo-lpm.png"
-                                alt="Logo LPM"
-                                className="kn-header-lpm-img mini"
+                                alt="Logo Lembaga Pemberdayaan Masyarakat"
+                                className="kn-header-lpm-img"
                               />
                               <div className="kn-header-lpm-labels">
-                                <strong className="kn-header-lpm-title">LPM KOTA TANGERANG</strong>
-                                <span className="kn-header-lpm-sub">Mitra Strategis Pembangunan</span>
+                                <strong className="kn-header-lpm-title">LEMBAGA PEMBERDAYAAN MASYARAKAT</strong>
+                                <span className="kn-header-lpm-sub">DPD LPM Kota Tangerang</span>
                               </div>
                             </div>
                           )}

@@ -1237,6 +1237,7 @@
 .kn-header-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   flex-shrink: 0;
 }
 
@@ -1247,50 +1248,26 @@
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
   border-radius: 14px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08);
-}
-
-.kn-header-lpm-badge.vip {
-  background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
-  border-color: #bae6fd;
-  box-shadow: 0 6px 20px -6px rgba(2, 132, 199, 0.16);
-}
-
-.kn-header-lpm-logos {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .kn-header-lpm-img {
   width: 44px;
   height: 44px;
   object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.08));
-}
-
-.kn-header-lpm-img.mini {
-  width: 32px;
-  height: 32px;
-}
-
-.kn-header-tng-img {
-  width: 38px;
-  height: 44px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.08));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.06));
 }
 
 .kn-header-lpm-labels {
   display: flex;
   flex-direction: column;
   text-align: left;
-  gap: 1px;
+  gap: 2px;
 }
 
 .kn-header-lpm-title {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: #0f172a;
@@ -1298,24 +1275,10 @@
 }
 
 .kn-header-lpm-sub {
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 600;
   color: #0284c7;
   letter-spacing: 0.02em;
-}
-
-.kn-header-lpm-badge.mini {
-  padding: 6px 12px;
-  gap: 9px;
-  border-radius: 12px;
-}
-
-.kn-header-lpm-badge.mini .kn-header-lpm-title {
-  font-size: 10.5px;
-}
-
-.kn-header-lpm-badge.mini .kn-header-lpm-sub {
-  font-size: 8.5px;
 }
 
 .kn-center-header {
