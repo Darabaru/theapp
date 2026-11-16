@@ -98,36 +98,36 @@ interface ObsidianNode {
 
 const OBSIDIAN_NODES: ObsidianNode[] = [
   // Center Core
-  { id: 'hub', label: 'DARABARU', sub: 'Ekosistem Terpadu', cluster: 'core', x: 500, y: 215, r: 30 },
+  { id: 'hub', label: 'DARABARU', sub: 'Ekosistem Cipondoh Indah', cluster: 'core', x: 500, y: 205, r: 30 },
 
-  // Inner Ring: Local Grassroots (Komisi 5%)
-  { id: 'warga', label: 'Warga & KK', sub: ' Belanja & Layanan', cluster: 'local', x: 405, y: 155, r: 20 },
-  { id: 'umkm', label: 'Warung & UMKM', sub: 'Komisi 5% · Kasir Gratis', cluster: 'local', x: 595, y: 155, r: 22 },
-  { id: 'pasar', label: 'Pasar Tradisional', sub: 'Pedagang Subuh', cluster: 'local', x: 595, y: 275, r: 21 },
-  { id: 'kader', label: 'Kader Posyandu', sub: 'Gizi & Verifikasi', cluster: 'local', x: 405, y: 275, r: 20 },
-  { id: 'kurir', label: 'Kurir Pemuda', sub: 'Logistik Kelurahan', cluster: 'local', x: 500, y: 315, r: 18 },
-  { id: 'dewan', label: 'Dewan & Donatur', sub: 'Program Tepat NIK', cluster: 'local', x: 500, y: 115, r: 18 },
+  // Inner Ring: Local Grassroots (Komisi 5% - Cipondoh Indah)
+  { id: 'warga', label: 'Warga & KK', sub: 'Belanja & Layanan Harian', cluster: 'local', x: 405, y: 145, r: 20 },
+  { id: 'umkm', label: 'Warung & UMKM', sub: 'Komisi 5% · Kasir Gratis', cluster: 'local', x: 595, y: 145, r: 22 },
+  { id: 'pasar', label: 'Pasar Tradisional', sub: 'Pasar Sipon · Cipondoh', cluster: 'local', x: 595, y: 265, r: 21 },
+  { id: 'kader', label: 'Kader Posyandu', sub: 'Gizi & KMS RW Cipondoh', cluster: 'local', x: 405, y: 265, r: 20 },
+  { id: 'kurir', label: 'Kurir Pemuda', sub: 'Logistik Lingkungan', cluster: 'local', x: 500, y: 305, r: 18 },
+  { id: 'dewan', label: 'Dewan & Donatur', sub: 'Program Tepat NIK', cluster: 'local', x: 500, y: 105, r: 18 },
 
-  // Outer Left & Top-Left: Pemerintahan & Dinas
-  { id: 'dinkes', label: 'Dinas Kesehatan', sub: 'Stunting & KMS Balita', cluster: 'gov', x: 185, y: 75 },
-  { id: 'disnaker', label: 'Dinas Ketenagakerjaan', sub: 'Penyaluran Kerja Pemuda', cluster: 'gov', x: 95, y: 145 },
-  { id: 'dinsos', label: 'Dinas Sosial', sub: 'Validasi Bansos NIK', cluster: 'gov', x: 85, y: 235 },
-  { id: 'dinkop', label: 'Dinas UMKM & Pasar', sub: 'Pembinaan Pedagang', cluster: 'gov', x: 145, y: 325 },
-  { id: 'kecamatan', label: 'Kecamatan & Kelurahan', sub: 'Integrasi Surat Warga', cluster: 'gov', x: 255, y: 375 },
-  { id: 'lpm', label: 'LPM & Banjar', sub: 'Pemberdayaan Masyarakat', cluster: 'gov', x: 265, y: 185 },
+  // Outer Left & Top-Left: Pemerintahan & LPM Cipondoh Indah
+  { id: 'dinkes', label: 'Dinas Kesehatan', sub: 'Stunting & KMS Kota Tangerang', cluster: 'gov', x: 185, y: 70 },
+  { id: 'disnaker', label: 'Dinas Ketenagakerjaan', sub: 'Penyaluran Kerja Pemuda', cluster: 'gov', x: 95, y: 140 },
+  { id: 'dinsos', label: 'Dinas Sosial', sub: 'Validasi Bansos NIK', cluster: 'gov', x: 85, y: 225 },
+  { id: 'dinkop', label: 'Dinas UMKM & Pasar', sub: 'Pembinaan Pedagang Kota', cluster: 'gov', x: 145, y: 310 },
+  { id: 'kecamatan', label: 'Kelurahan & Kecamatan', sub: 'Cipondoh · Kota Tangerang', cluster: 'gov', x: 265, y: 355 },
+  { id: 'lpm', label: 'LPM Cipondoh Indah', sub: 'Rumah Pergerakan Warga', cluster: 'gov', x: 265, y: 180, r: 19 },
 
   // Outer Right & Top-Right: Perusahaan Besar / FMCG / CSR
-  { id: 'unilever', label: 'Unilever', sub: 'CSR & Distribusi Warung', cluster: 'corp', x: 815, y: 70 },
+  { id: 'unilever', label: 'Unilever', sub: 'CSR & Distribusi Warung', cluster: 'corp', x: 815, y: 68 },
   { id: 'mcd', label: "McDonald's", sub: 'CSR Komunitas & Pangan', cluster: 'corp', x: 910, y: 135 },
-  { id: 'indofood', label: 'Indofood', sub: 'Rantai Pasok Bahan Pokok', cluster: 'corp', x: 925, y: 220 },
-  { id: 'danone', label: 'Danone / Nutrisi', sub: 'CSR Gizi & Posyandu', cluster: 'corp', x: 875, y: 305 },
-  { id: 'wings', label: 'Wings & Mayora', sub: 'Grosir Langsung UMKM', cluster: 'corp', x: 745, y: 125 },
+  { id: 'indofood', label: 'Indofood', sub: 'Rantai Pasok Bahan Pokok', cluster: 'corp', x: 920, y: 215 },
+  { id: 'danone', label: 'Danone / Nutrisi', sub: 'CSR Gizi & Posyandu', cluster: 'corp', x: 875, y: 295 },
+  { id: 'wings', label: 'Wings & Mayora', sub: 'Grosir Langsung UMKM', cluster: 'corp', x: 745, y: 120 },
 
   // Outer Bottom-Right & Bottom: Perbankan & Inklusi Keuangan
-  { id: 'bri', label: 'Bank BRI', sub: 'KUR Mikro & Agen Lokal', cluster: 'bank', x: 745, y: 365 },
-  { id: 'mandiri', label: 'Bank Mandiri', sub: 'QRIS & Kas Mandiri', cluster: 'bank', x: 855, y: 385 },
-  { id: 'bca', label: 'BCA & BNI', sub: 'Transaksi Non-Tunai', cluster: 'bank', x: 635, y: 390 },
-  { id: 'bpd', label: 'BPD Bali / Banten', sub: 'Perbankan Daerah', cluster: 'bank', x: 375, y: 390 },
+  { id: 'bri', label: 'Bank BRI', sub: 'KUR Mikro & Agen Lokal', cluster: 'bank', x: 745, y: 345 },
+  { id: 'mandiri', label: 'Bank Mandiri', sub: 'QRIS & Kas Mandiri', cluster: 'bank', x: 860, y: 360 },
+  { id: 'bca', label: 'BCA & BNI', sub: 'Transaksi Non-Tunai', cluster: 'bank', x: 630, y: 360 },
+  { id: 'bpd', label: 'Bank BJB / Daerah', sub: 'Kas Daerah Tangerang', cluster: 'bank', x: 385, y: 360 },
 ];
 
 const OBSIDIAN_LINKS: Array<[string, string]> = [
@@ -237,6 +237,21 @@ export function PresentationDeck() {
   const [s5Mode, setS5Mode] = useState<'baliho' | 'panggung'>('panggung');
   const [s6Role, setS6Role] = useState<number>(0);
   const [s7Scale, setS7Scale] = useState<'desa' | 'kecamatan' | 'bali'>('desa');
+
+  // Obsidian Interactive Draggable & Spring Physics State
+  const [obsCoords, setObsCoords] = useState<Record<string, { x: number; y: number }>>(() =>
+    Object.fromEntries(OBSIDIAN_NODES.map((n) => [n.id, { x: n.x, y: n.y }]))
+  );
+  const [activeObsNode, setActiveObsNode] = useState<string | null>(null);
+  const obsSvgRef = useRef<SVGSVGElement | null>(null);
+  const draggingObsRef = useRef<{
+    id: string;
+    targetX: number;
+    targetY: number;
+  } | null>(null);
+  const obsVelRef = useRef<Record<string, { vx: number; vy: number }>>(
+    Object.fromEntries(OBSIDIAN_NODES.map((n) => [n.id, { vx: 0, vy: 0 }]))
+  );
 
   // 4. Admin Reference Count-Up Timer (starts at 00:00 when admin enters screen)
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -547,6 +562,8 @@ export function PresentationDeck() {
             if (p.s5Mode) setS5Mode(p.s5Mode);
             if (typeof p.s6Role === 'number') setS6Role(p.s6Role);
             if (p.s7Scale) setS7Scale(p.s7Scale);
+            if (p.obsCoords) setObsCoords(p.obsCoords);
+            if (p.activeObsNode !== undefined) setActiveObsNode(p.activeObsNode);
           }
         })
         .on('broadcast', { event: 'new_comment' }, () => {
@@ -747,6 +764,118 @@ export function PresentationDeck() {
         payload: patch,
       });
     }
+  };
+
+  // Obsidian Elastic Spring Physics Loop (60fps when dragging or settling on Slide 3)
+  useEffect(() => {
+    if (activeTab !== 'slides' || currentSlide !== 2) return;
+    let rafId = 0;
+
+    const stepPhysics = () => {
+      const drag = draggingObsRef.current;
+      setObsCoords((prev) => {
+        const next: Record<string, { x: number; y: number }> = { ...prev };
+        let changed = false;
+
+        // 1. If a node is actively dragged, snap it to target and pull connected neighbors elastically
+        if (drag) {
+          const cur = prev[drag.id];
+          if (cur) {
+            const dx = drag.targetX - cur.x;
+            const dy = drag.targetY - cur.y;
+            next[drag.id] = { x: drag.targetX, y: drag.targetY };
+            obsVelRef.current[drag.id] = { vx: 0, vy: 0 };
+            if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) changed = true;
+
+            // Elastic pull on connected neighbors
+            for (const [a, b] of OBSIDIAN_LINKS) {
+              const neighborId = a === drag.id ? b : b === drag.id ? a : null;
+              if (neighborId && obsVelRef.current[neighborId]) {
+                obsVelRef.current[neighborId].vx += dx * 0.12;
+                obsVelRef.current[neighborId].vy += dy * 0.12;
+              }
+            }
+          }
+        }
+
+        // 2. Spring back toward home coordinates with damping for all non-dragged nodes
+        for (const baseNode of OBSIDIAN_NODES) {
+          if (drag && drag.id === baseNode.id) continue;
+          const pos = next[baseNode.id] || { x: baseNode.x, y: baseNode.y };
+          const vel = obsVelRef.current[baseNode.id] || { vx: 0, vy: 0 };
+
+          // Spring force back toward home position
+          const fx = (baseNode.x - pos.x) * 0.08;
+          const fy = (baseNode.y - pos.y) * 0.08;
+
+          const nvx = (vel.vx + fx) * 0.82;
+          const nvy = (vel.vy + fy) * 0.82;
+          obsVelRef.current[baseNode.id] = { vx: nvx, vy: nvy };
+
+          if (Math.abs(nvx) > 0.05 || Math.abs(nvy) > 0.05 || Math.hypot(baseNode.x - pos.x, baseNode.y - pos.y) > 0.25) {
+            next[baseNode.id] = {
+              x: Math.max(45, Math.min(955, pos.x + nvx)),
+              y: Math.max(38, Math.min(372, pos.y + nvy)),
+            };
+            changed = true;
+          } else if (pos.x !== baseNode.x || pos.y !== baseNode.y) {
+            next[baseNode.id] = { x: baseNode.x, y: baseNode.y };
+            changed = true;
+          }
+        }
+
+        return changed ? next : prev;
+      });
+
+      rafId = requestAnimationFrame(stepPhysics);
+    };
+
+    rafId = requestAnimationFrame(stepPhysics);
+    return () => cancelAnimationFrame(rafId);
+  }, [activeTab, currentSlide]);
+
+  // Convert pointer event into SVG 1000x430 space
+  const pointerToObsSvg = (e: React.PointerEvent): { x: number; y: number } | null => {
+    const svg = obsSvgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const x = ((e.clientX - rect.left) / rect.width) * 1000;
+    const y = ((e.clientY - rect.top) / rect.height) * 430;
+    return {
+      x: Math.max(45, Math.min(955, x)),
+      y: Math.max(38, Math.min(372, y)),
+    };
+  };
+
+  const handleObsNodePointerDown = (nodeId: string, e: React.PointerEvent) => {
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    const pt = pointerToObsSvg(e);
+    const cur = obsCoords[nodeId] || { x: 500, y: 215 };
+    draggingObsRef.current = {
+      id: nodeId,
+      targetX: pt ? pt.x : cur.x,
+      targetY: pt ? pt.y : cur.y,
+    };
+    setActiveObsNode(nodeId);
+    syncSlideInteract({ activeObsNode: nodeId });
+  };
+
+  const handleObsSvgPointerMove = (e: React.PointerEvent) => {
+    if (!draggingObsRef.current) return;
+    e.stopPropagation();
+    const pt = pointerToObsSvg(e);
+    if (!pt) return;
+    draggingObsRef.current.targetX = pt.x;
+    draggingObsRef.current.targetY = pt.y;
+  };
+
+  const handleObsSvgPointerUp = () => {
+    if (!draggingObsRef.current) return;
+    draggingObsRef.current = null;
+    setActiveObsNode(null);
+    syncSlideInteract({ activeObsNode: null });
   };
 
   const kaderNodes = [
@@ -1032,11 +1161,16 @@ export function PresentationDeck() {
             )}
           </div>
 
-          {/* SVG Constellation Graph */}
+          {/* SVG Constellation Graph (Interactive Draggable Physics Nodes) */}
           <div className="kn-obs-viewport">
             <svg
+              ref={obsSvgRef}
               viewBox="0 0 1000 430"
               className={`kn-obs-svg ${s3ZoomedOut ? 'zoomed-out' : 'zoomed-in'}`}
+              onPointerMove={handleObsSvgPointerMove}
+              onPointerUp={handleObsSvgPointerUp}
+              onPointerCancel={handleObsSvgPointerUp}
+              onPointerLeave={handleObsSvgPointerUp}
             >
               <defs>
                 <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
@@ -1046,7 +1180,12 @@ export function PresentationDeck() {
               </defs>
 
               {/* Ambient Glow behind Hub */}
-              <circle cx="500" cy="215" r="165" fill="url(#coreGlow)" />
+              <circle
+                cx={obsCoords.hub?.x ?? 500}
+                cy={obsCoords.hub?.y ?? 205}
+                r="165"
+                fill="url(#coreGlow)"
+              />
 
               {/* Links */}
               {OBSIDIAN_LINKS.map(([srcId, dstId], idx) => {
@@ -1062,39 +1201,47 @@ export function PresentationDeck() {
                   d.cluster === 'bank';
                 if (!s3ZoomedOut && isOuter) return null;
 
-                const dimmed =
-                  s3ZoomedOut &&
-                  s3Cluster !== 'all' &&
-                  s.cluster !== s3Cluster &&
-                  d.cluster !== s3Cluster;
+                const sp = obsCoords[srcId] || s;
+                const dp = obsCoords[dstId] || d;
 
-                const strokeColor =
-                  d.cluster === 'gov'
-                    ? '#60a5fa'
-                    : d.cluster === 'corp'
-                    ? '#f59e0b'
-                    : d.cluster === 'bank'
-                    ? '#a78bfa'
-                    : '#34d399';
+                const isHighlighted =
+                  activeObsNode === srcId || activeObsNode === dstId;
+
+                const dimmed =
+                  (s3ZoomedOut &&
+                    s3Cluster !== 'all' &&
+                    s.cluster !== s3Cluster &&
+                    d.cluster !== s3Cluster) ||
+                  (activeObsNode !== null && !isHighlighted);
+
+                const strokeColor = isHighlighted
+                  ? '#38bdf8'
+                  : d.cluster === 'gov'
+                  ? '#60a5fa'
+                  : d.cluster === 'corp'
+                  ? '#f59e0b'
+                  : d.cluster === 'bank'
+                  ? '#a78bfa'
+                  : '#34d399';
 
                 return (
-                  <g key={`${srcId}-${dstId}-${idx}`} style={{ opacity: dimmed ? 0.12 : 1 }}>
+                  <g key={`${srcId}-${dstId}-${idx}`} style={{ opacity: dimmed ? 0.14 : 1 }}>
                     <line
-                      x1={s.x}
-                      y1={s.y}
-                      x2={d.x}
-                      y2={d.y}
+                      x1={sp.x}
+                      y1={sp.y}
+                      x2={dp.x}
+                      y2={dp.y}
                       stroke={strokeColor}
-                      strokeOpacity={isOuter ? 0.35 : 0.65}
-                      strokeWidth={isOuter ? 1.4 : 2.2}
+                      strokeOpacity={isHighlighted ? 0.95 : isOuter ? 0.38 : 0.68}
+                      strokeWidth={isHighlighted ? 2.8 : isOuter ? 1.4 : 2.2}
                     />
                     <line
-                      x1={s.x}
-                      y1={s.y}
-                      x2={d.x}
-                      y2={d.y}
+                      x1={sp.x}
+                      y1={sp.y}
+                      x2={dp.x}
+                      y2={dp.y}
                       stroke={strokeColor}
-                      strokeWidth={isOuter ? 1.8 : 2.6}
+                      strokeWidth={isHighlighted ? 3.2 : isOuter ? 1.8 : 2.6}
                       strokeDasharray="6 18"
                       className="kn-obs-pulse-line"
                     />
@@ -1102,17 +1249,28 @@ export function PresentationDeck() {
                 );
               })}
 
-              {/* Nodes */}
+              {/* Draggable Nodes */}
               {OBSIDIAN_NODES.map((node) => {
                 const isOuter =
                   node.cluster === 'gov' || node.cluster === 'corp' || node.cluster === 'bank';
                 if (!s3ZoomedOut && isOuter) return null;
 
+                const pos = obsCoords[node.id] || node;
+
+                const isConnectedToActive =
+                  activeObsNode === node.id ||
+                  OBSIDIAN_LINKS.some(
+                    ([a, b]) =>
+                      (a === activeObsNode && b === node.id) ||
+                      (b === activeObsNode && a === node.id)
+                  );
+
                 const dimmed =
-                  s3ZoomedOut &&
-                  s3Cluster !== 'all' &&
-                  node.cluster !== 'core' &&
-                  node.cluster !== s3Cluster;
+                  (s3ZoomedOut &&
+                    s3Cluster !== 'all' &&
+                    node.cluster !== 'core' &&
+                    node.cluster !== s3Cluster) ||
+                  (activeObsNode !== null && !isConnectedToActive);
 
                 const fill =
                   node.cluster === 'core'
@@ -1125,47 +1283,61 @@ export function PresentationDeck() {
                     ? '#f59e0b'
                     : '#8b5cf6';
 
-                const radius = node.r || 14;
+                const radius = (node.r || 14) + (activeObsNode === node.id ? 4 : 0);
 
                 return (
                   <g
                     key={node.id}
                     className="kn-obs-node-group"
-                    style={{ opacity: dimmed ? 0.2 : 1 }}
+                    style={{
+                      opacity: dimmed ? 0.22 : 1,
+                      cursor: activeObsNode === node.id ? 'grabbing' : 'grab',
+                    }}
+                    onPointerDown={(e) => handleObsNodePointerDown(node.id, e)}
+                    onMouseEnter={() => {
+                      if (!draggingObsRef.current) setActiveObsNode(node.id);
+                    }}
+                    onMouseLeave={() => {
+                      if (!draggingObsRef.current) setActiveObsNode(null);
+                    }}
                   >
+                    {/* Invisible larger hit target for easy touch/mouse grabbing */}
+                    <circle cx={pos.x} cy={pos.y} r={radius + 16} fill="transparent" />
                     <circle
-                      cx={node.x}
-                      cy={node.y}
+                      cx={pos.x}
+                      cy={pos.y}
                       r={radius + 6}
                       fill={fill}
-                      fillOpacity={0.18}
+                      fillOpacity={activeObsNode === node.id ? 0.38 : 0.18}
                       className="kn-obs-halo"
                     />
                     <circle
-                      cx={node.x}
-                      cy={node.y}
+                      cx={pos.x}
+                      cy={pos.y}
                       r={radius}
                       fill={fill}
-                      stroke="#0f172a"
+                      stroke={activeObsNode === node.id ? '#ffffff' : '#0f172a'}
                       strokeWidth="2.5"
                     />
                     <text
-                      x={node.x}
-                      y={node.y + radius + 15}
+                      x={pos.x}
+                      y={pos.y + radius + 14}
                       textAnchor="middle"
                       fill="#f8fafc"
                       fontSize={node.cluster === 'core' ? '13' : '11'}
                       fontWeight="800"
+                      style={{ pointerEvents: 'none', userSelect: 'none' }}
                     >
                       {node.label}
                     </text>
                     <text
-                      x={node.x}
-                      y={node.y + radius + 27}
+                      x={pos.x}
+                      y={pos.y + radius + 26}
                       textAnchor="middle"
                       fill="#94a3b8"
                       fontSize="9.2"
                       fontWeight="600"
+                      style={{ pointerEvents: 'none', userSelect: 'none' }}
                     >
                       {node.sub}
                     </text>
@@ -1180,7 +1352,7 @@ export function PresentationDeck() {
                 <div className="kn-obs-stat-compare">
                   <span className="bad">Aplikasi Luar: 20%–25%</span>
                   <ArrowRight size={14} color="#38bdf8" />
-                  <span className="good">DaraBaru: 5%</span>
+                  <span className="good">DaraBaru: 5% · LPM Cipondoh Indah</span>
                 </div>
               </div>
             )}
