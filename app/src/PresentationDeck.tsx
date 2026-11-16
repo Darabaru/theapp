@@ -1587,13 +1587,13 @@ export function PresentationDeck() {
             </div>
           </div>
 
-          {/* Interactive Bali Scale & Business Percentage Simulator */}
+          {/* Interactive Bali Scale & 10% Population as UMKM Simulator (BPS Data: 4.463.510 Jiwa) */}
           <div className="kn-sim-card bali">
             <div className="kn-segmented">
               {[
-                { id: 'desa', label: '1 Desa Wisata / LPM (~15% KK Usaha)' },
-                { id: 'kecamatan', label: '1 Kecamatan Wisata (~18% KK Usaha)' },
-                { id: 'bali', label: '10% Populasi Bisnis Bali (50.000 Usaha)' },
+                { id: 'desa', label: '1 Desa / Kelurahan (~6.230 Jiwa · 10% UMKM)' },
+                { id: 'kecamatan', label: '1 Kecamatan Bali (~78.300 Jiwa · 10% UMKM)' },
+                { id: 'bali', label: 'Provinsi Bali (4,46 Juta Jiwa · 10% UMKM)' },
               ].map((b) => (
                 <button
                   key={b.id}
@@ -1611,38 +1611,38 @@ export function PresentationDeck() {
 
             <div className="kn-bali-metrics">
               <div className="kn-bali-metric-box">
-                <span className="kn-bm-label">UNIT BISNIS LEISURE & UMKM</span>
+                <span className="kn-bm-label">10% POPULASI SEBAGAI UMKM (DATA BPS)</span>
                 <strong className="kn-bm-val">
                   {s7Scale === 'desa'
-                    ? '600 Bisnis'
+                    ? '623 UMKM'
                     : s7Scale === 'kecamatan'
-                    ? '5.000 Bisnis'
-                    : '50.000 Bisnis'}
+                    ? '7.830 UMKM'
+                    : '446.350 UMKM'}
                 </strong>
                 <span className="kn-bm-sub">
                   {s7Scale === 'desa'
-                    ? '~15% dari Rumah Tangga Desa'
+                    ? '10% dari ~6.230 Penduduk / Desa (716 Desa & Kel)'
                     : s7Scale === 'kecamatan'
-                    ? '~18% Rasio Usaha terhadap Warga'
-                    : 'Dari Total >440.000 UMKM se-Bali'}
+                    ? '10% dari ~78.300 Penduduk / Kecamatan (57 Kec)'
+                    : '10% dari 4.463.510 Penduduk Provinsi Bali (BPS)'}
                 </span>
               </div>
 
               <div className="kn-bali-metric-box primary">
-                <span className="kn-bm-label">ESTIMASI REVENUE (× Rp 150.000)</span>
+                <span className="kn-bm-label">ESTIMASI REVENUE (× Rp 150.000 / BLN)</span>
                 <strong className="kn-bm-val highlight">
                   {s7Scale === 'desa'
-                    ? 'Rp 90 Juta / Bln'
+                    ? 'Rp 93,4 Juta / Bln'
                     : s7Scale === 'kecamatan'
-                    ? 'Rp 750 Juta / Bln'
-                    : 'Rp 7,5 Miliar / Bln'}
+                    ? 'Rp 1,17 Miliar / Bln'
+                    : 'Rp 66,95 Miliar / Bln'}
                 </strong>
                 <span className="kn-bm-sub">
                   {s7Scale === 'desa'
-                    ? 'Rp 1,08 Miliar / Tahun per LPM Desa'
+                    ? 'Rp 1,12 Miliar / Tahun per LPM Desa / Kelurahan'
                     : s7Scale === 'kecamatan'
-                    ? 'Rp 9 Miliar / Tahun di Tingkat Kawasan'
-                    : 'Rp 90 Miliar / Tahun Berputar di Komunitas Bali'}
+                    ? 'Rp 14,1 Miliar / Tahun di Tingkat Kecamatan'
+                    : 'Rp 803,4 Miliar / Tahun Berputar di Komunitas Bali'}
                 </span>
               </div>
             </div>
