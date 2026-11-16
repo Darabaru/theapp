@@ -83,6 +83,7 @@ interface SlideData {
   eyebrow: string;
   tag?: string;
   title: string;
+  headerRight?: React.ReactNode;
   content: React.ReactNode;
 }
 
@@ -962,6 +963,26 @@ export function PresentationDeck() {
       eyebrow: 'SALAM HORMAT & KOLABORASI NUSANTARA',
       tag: 'Pembukaan',
       title: 'Keluarga Besar Lembaga Pemberdayaan Masyarakat',
+      headerRight: (
+        <div className="kn-header-lpm-badge vip">
+          <div className="kn-header-lpm-logos">
+            <img
+              src="/assets/logo-lpm.png"
+              alt="Logo Lembaga Pemberdayaan Masyarakat"
+              className="kn-header-lpm-img"
+            />
+            <img
+              src="/assets/logo-kota-tangerang.png"
+              alt="Lambang Kota Tangerang"
+              className="kn-header-tng-img"
+            />
+          </div>
+          <div className="kn-header-lpm-labels">
+            <strong className="kn-header-lpm-title">DPD LPM KOTA TANGERANG</strong>
+            <span className="kn-header-lpm-sub">Bhakti Karya Adhi Kerta Raharja</span>
+          </div>
+        </div>
+      ),
       content: (
         <div className="kn-honor-stage">
           <div className="kn-honor-top-grid">
@@ -1659,6 +1680,21 @@ export function PresentationDeck() {
       eyebrow: '07 · INSPIRASI UNTUK LPM BALI',
       tag: 'Leisure & Tourism Engine',
       title: 'Trafik Wisata & Leisure Bali Menjadi Kas Mandiri LPM',
+      headerRight: (
+        <div className="kn-header-lpm-badge vip">
+          <div className="kn-header-lpm-logos">
+            <img
+              src="/assets/logo-lpm.png"
+              alt="Logo Lembaga Pemberdayaan Masyarakat"
+              className="kn-header-lpm-img"
+            />
+          </div>
+          <div className="kn-header-lpm-labels">
+            <strong className="kn-header-lpm-title">LPM PROVINSI BALI</strong>
+            <span className="kn-header-lpm-sub">Pemberdayaan Desa Adat & Banjar</span>
+          </div>
+        </div>
+      ),
       content: (
         <div className="kn-stage">
           {/* Visual Pipeline: Tourism Traffic -> Local Leisure Business -> LPM Revenue */}
@@ -2026,14 +2062,34 @@ export function PresentationDeck() {
                 {activeTab === 'slides' ? (
                   <div className="db-slide-content" key={currentSlide}>
                     {slides[currentSlide].title ? (
-                      <div className="db-slide-header kn-center-header">
-                        <div className="db-eyebrow">
-                          <span>{slides[currentSlide].eyebrow}</span>
-                          {slides[currentSlide].tag && (
-                            <span className="db-eyebrow-tag">{slides[currentSlide].tag}</span>
+                      <div className="db-slide-header kn-slide-header-bar">
+                        <div className="kn-header-left">
+                          <div className="db-eyebrow">
+                            <span>{slides[currentSlide].eyebrow}</span>
+                            {slides[currentSlide].tag && (
+                              <span className="db-eyebrow-tag">{slides[currentSlide].tag}</span>
+                            )}
+                          </div>
+                          <h1 className="db-slide-title kn-hero-title">{slides[currentSlide].title}</h1>
+                        </div>
+
+                        <div className="kn-header-right">
+                          {slides[currentSlide].headerRight ? (
+                            slides[currentSlide].headerRight
+                          ) : (
+                            <div className="kn-header-lpm-badge mini">
+                              <img
+                                src="/assets/logo-lpm.png"
+                                alt="Logo LPM"
+                                className="kn-header-lpm-img mini"
+                              />
+                              <div className="kn-header-lpm-labels">
+                                <strong className="kn-header-lpm-title">LPM KOTA TANGERANG</strong>
+                                <span className="kn-header-lpm-sub">Mitra Strategis Pembangunan</span>
+                              </div>
+                            </div>
                           )}
                         </div>
-                        <h1 className="db-slide-title kn-hero-title">{slides[currentSlide].title}</h1>
                       </div>
                     ) : null}
 
