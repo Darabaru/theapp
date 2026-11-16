@@ -2128,19 +2128,23 @@
 .kn-honor-mid-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 14px;
+}
+
+.kn-honor-mid-grid.three-cols {
+  grid-template-columns: 1fr 1fr 1fr;
 }
 
 .kn-honor-card {
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
   border-radius: 18px;
-  padding: 20px 24px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 5px;
+  gap: 4px;
   box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.06);
 }
 
@@ -2151,14 +2155,14 @@
 }
 
 .kn-honor-role {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.09em;
   color: #0284c7;
 }
 
 .kn-honor-name {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #0f172a;

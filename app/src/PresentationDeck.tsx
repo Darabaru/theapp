@@ -972,13 +972,19 @@ export function PresentationDeck() {
             </div>
 
             <div className="kn-honor-card vip">
+              <span className="kn-honor-role">PEMBINA LPM · WAKIL WALI KOTA TANGERANG</span>
+              <strong className="kn-honor-name">Bpk. H. Maryono Hasan, A.P., M.Si.</strong>
+              <span className="kn-honor-loc">Pemerintah Kota Tangerang</span>
+            </div>
+          </div>
+
+          <div className="kn-honor-mid-grid three-cols">
+            <div className="kn-honor-card">
               <span className="kn-honor-role">KETUA DPD LPM KOTA TANGERANG</span>
               <strong className="kn-honor-name">Bpk. H. Hasanudin Bije</strong>
               <span className="kn-honor-loc">DPD LPM Kota Tangerang</span>
             </div>
-          </div>
 
-          <div className="kn-honor-mid-grid">
             <div className="kn-honor-card">
               <span className="kn-honor-role">KETUA DPC LPM KECAMATAN CIPONDOH</span>
               <strong className="kn-honor-name">Bpk. H. Muhammad Rojak</strong>
