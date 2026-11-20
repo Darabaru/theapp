@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Pagination } from './Pagination';
 import { useGreenToast } from './GreenToastContext';
+import { client } from '../supabaseClient';
+import { greenService } from './greenService';
 import {
   Store,
   Search
@@ -20,18 +22,7 @@ interface WarungData {
   status: 'AKTIF' | 'MENUNGGU_RESTOCK';
 }
 
-export const WarungMitraView: React.FC = () => {
-  const { showToast } = useGreenToast();
-  const [search, setSearch] = useState<string>('');
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [selectedWarung, setSelectedWarung] = useState<WarungData | null>(null);
-  const pageSize = 4;
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
-
-  const warungs: WarungData[] = [
+const DEFAULT_WARUNGS: WarungData[] = [
     {
       id: 'WRG-001',
       name: 'Warung Berkah Bu Maryam',
@@ -97,7 +88,54 @@ export const WarungMitraView: React.FC = () => {
       stockBerasKg: 200,
       status: 'AKTIF',
     },
-  ];
+];
+
+export const WarungMitraView: React.FC = () => {
+  const { showToast } = useGreenToast();
+  const [search, setSearch] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [selectedWarung, setSelectedWarung] = useState<WarungData | null>(null);
+  const [warungs, setWarungs] = useState<WarungData[]>(DEFAULT_WARUNGS);
+  const pageSize = 4;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  // Non-blocking authenticated Supabase hydration
+  useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      if (!client) return;
+      try {
+        const { data } = await client.auth.getSession();
+        if (!data?.session || !active) return;
+        const rows = await greenService.fetchWarungMitra();
+        if (!active || !rows || rows.length === 0) return;
+
+        const mapped: WarungData[] = rows.map((r) => ({
+          id: r.warung_id,
+          name: r.warung_name,
+          ownerName: r.owner_name,
+          phone: 'Terverifikasi',
+          kelurahan: r.kelurahan_id,
+          kecamatan: r.address_detail || 'Dapil Banten III',
+          city: 'Tangerang Raya',
+          monthlyQuota: r.monthly_quota || 200,
+          redeemedCount: r.distributed_vouchers_count || 0,
+          stockBerasKg: Math.max(25, (r.monthly_quota - r.distributed_vouchers_count) * 5),
+          status: r.monthly_quota - r.distributed_vouchers_count < 15 ? 'MENUNGGU_RESTOCK' : 'AKTIF',
+        }));
+        setWarungs(mapped);
+      } catch {
+        // Preserve baseline dataset
+      }
+    };
+    void hydrate();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = warungs.filter(
     (w) =>
@@ -193,6 +231,7 @@ export const WarungMitraView: React.FC = () => {
           </span>
         </div>
 
+        <div className="mint-table-scroll">
         <table className="sim-data-table">
           <thead>
             <tr>
@@ -287,6 +326,7 @@ export const WarungMitraView: React.FC = () => {
             )}
           </tbody>
         </table>
+        </div>
 
         <Pagination
           currentPage={currentPage}

@@ -2,7 +2,7 @@ import {DashboardMandate} from './KaderFieldEditor';
 import {KaderAreaDashboard} from './KaderAreaDashboard';
 import {UnitForms} from './UnitForms';
 import {AccountIntro, KaderBanner, SettingsSection} from './KaderLayout';
-import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
@@ -11,7 +11,9 @@ import {
   LogIn, LogOut, MapPin, Phone, Plus, Printer, QrCode, Search, Send, Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Store, Trash2,
   UserRound, UsersRound, X
 } from 'lucide-react';
-import {createClient, type Session} from '@supabase/supabase-js';
+import type { Session } from '@supabase/supabase-js';
+import { client } from './supabaseClient';
+export { client };
 import type {Html5Qrcode} from 'html5-qrcode';
 import './pilot.css';
 import './pilot-poster.css';
@@ -34,16 +36,15 @@ import {DonorCitizen} from './DonorCitizen';
 import {KaderVoucherScanner} from './KaderVoucherScanner';
 import {GoogleMapView} from './components/GoogleMapView';
 import {PresentationDeck} from './PresentationDeck';
-import {GreenCommandMintDashboard} from './green-os/GreenCommandMintDashboard';
+const GreenCommandMintDashboard = lazy(() =>
+  import('./green-os/GreenCommandMintDashboard').then((m) => ({
+    default: m.GreenCommandMintDashboard,
+  }))
+);
 import './citizen-responsive.css';
 import './citizen-local-preview.css';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const signupsEnabled = import.meta.env.VITE_PUBLIC_SIGNUP_ENABLED === 'true';
-export const client = url && key ? createClient(url, key, {
-  auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true},
-}) : null;
 
 type Area = {code:string; name:string; kind:string; parent_code:string|null};
 type Notice = {version:string; title:string; body:string};
@@ -3751,15 +3752,15 @@ function App(){
   const portal = getPortalMode();
 
   useEffect(()=>{
-    if(!client){setAuthReady(true);return;}
+    const sb = client;
+    if(!sb){setAuthReady(true);return;}
 
     const DEMO_EMAIL = ['russtan996', 'gmail.com'].join('@');
     const DEMO_PASS = ['DaraBaru', '2026!'].join('');
 
     const ensureDemoSession = async () => {
-      if (!client) return null;
       try {
-        const { data: signData } = await client.auth.signInWithPassword({
+        const { data: signData } = await sb.auth.signInWithPassword({
           email: DEMO_EMAIL,
           password: DEMO_PASS,
         });
@@ -3779,9 +3780,13 @@ function App(){
           currentUrl.searchParams.delete('ganti');
           window.history.replaceState(null, '', currentUrl.pathname + currentUrl.search);
         }
-        const {data} = await client.auth.getSession();
+        const {data} = await sb.auth.getSession();
+        if (portal === 'green') {
+          setSession(data.session ?? null);
+          return;
+        }
         if (data.session && data.session.user.email?.toLowerCase() === DEMO_EMAIL) {
-          const {data:verified,error} = await client.auth.getUser();
+          const {data:verified,error} = await sb.auth.getUser();
           if (!error && verified.user?.id === data.session.user.id) {
             setSession(data.session);
           } else {
@@ -3793,15 +3798,23 @@ function App(){
           setSession(fallback ?? data.session ?? null);
         }
       } catch (err) {
-        const fallback = await ensureDemoSession();
-        setSession(fallback);
+        if (portal === 'green') {
+          setSession(null);
+        } else {
+          const fallback = await ensureDemoSession();
+          setSession(fallback);
+        }
       } finally {
         setAuthReady(true);
       }
     };
 
     void initAuth();
-    const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>{
+    const {data:{subscription}}=sb.auth.onAuthStateChange((_event,next)=>{
+      if (portal === 'green') {
+        setSession(next ?? null);
+        return;
+      }
       if (next) {
         setSession(next);
       } else {
@@ -3809,7 +3822,7 @@ function App(){
       }
     });
     return()=>subscription.unsubscribe();
-  },[]);
+  },[portal]);
 
   // Auto-redirect dari apex darabaru.online ke subdomain resmi (kecuali saat sedang di-embed di dalam Demo 3-HP)
   useEffect(() => {
@@ -3855,20 +3868,21 @@ function App(){
 
   // Auto-refresh session if access_token was bloated by legacy base64 in metadata
   useEffect(() => {
-    if (!client) return;
+    const sb = client;
+    if (!sb) return;
     const checkToken = async () => {
-      const { data } = await client.auth.getSession();
+      const { data } = await sb.auth.getSession();
       const token = data.session?.access_token;
       if (token && token.length > 2500) {
         console.warn('Oversized JWT detected (>2500 chars). Auto-refreshing session...');
-        const { data: refreshed, error } = await client.auth.refreshSession();
+        const { data: refreshed, error } = await sb.auth.refreshSession();
         if (!error && refreshed?.session) {
           window.location.reload();
         }
       }
     };
     void checkToken();
-  }, [client]);
+  }, []);
 
   const {data,loading,error,refresh}=useData(session);
 
@@ -3884,6 +3898,12 @@ function App(){
     ? (session ? '/admin' : '/masuk')
     : (portal === 'hub' ? '/' : portal === 'donatur' ? (session ? '/' : '/masuk') : (session ? '/warga' : '/masuk'));
 
+  const greenElement = (
+    <Suspense fallback={<div className="live-loading"><div className="family-spinner"/></div>}>
+      <GreenCommandMintDashboard session={session} authReady={authReady}/>
+    </Suspense>
+  );
+
   return (
     <BrowserRouter>
       <Shell key={session?.user.id ?? 'guest'} tasks={data.tasks.filter(task=>task.kader_user_id===session?.user.id)} session={session} roles={data.roles} portal={portal} isKader={isKader} isAdmin={isAdmin}>
@@ -3894,8 +3914,8 @@ function App(){
             {/* If accessed via Green OS portal / domain (greenos.darabaru.online), serve dashboard on all routes */}
             {portal === 'green' ? (
               <>
-                <Route path="/green/*" element={<GreenCommandMintDashboard/>}/>
-                <Route path="/*" element={<GreenCommandMintDashboard/>}/>
+                <Route path="/green/*" element={greenElement}/>
+                <Route path="/*" element={greenElement}/>
               </>
             ) : (
               <>
@@ -3912,8 +3932,8 @@ function App(){
 
                 <Route path="/presentasi" element={<PresentationDeck/>}/>
                 <Route path="/hub" element={<PortalHub/>}/>
-                <Route path="/green/*" element={<GreenCommandMintDashboard/>}/>
-                <Route path="/dewan/green" element={<GreenCommandMintDashboard/>}/>
+                <Route path="/green/*" element={greenElement}/>
+                <Route path="/dewan/green" element={greenElement}/>
               </>
             )}
 

@@ -5,6 +5,8 @@ import {
   forceManyBody,
   forceCenter,
   forceCollide,
+  forceX,
+  forceY,
   SimulationNodeDatum,
   SimulationLinkDatum,
 } from 'd3-force';
@@ -71,8 +73,8 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [hoveredNode, setHoveredNode] = useState<ObsidianNode | null>(null);
   const [showSettings, setShowSettings] = useState<boolean>(false);
-  const [chargeStrength, setChargeStrength] = useState<number>(-650);
-  const [linkDistance, setLinkDistance] = useState<number>(185);
+  const [chargeStrength, setChargeStrength] = useState<number>(-480);
+  const [linkDistance, setLinkDistance] = useState<number>(135);
 
   // Dragging state
   const isDraggingCanvas = useRef<boolean>(false);
@@ -91,7 +93,7 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
       kecamatanName: 'Pusat Komando',
       votes: 286556,
       color: '#064E3B',
-      radius: 28,
+      radius: 34,
       isCentral: true,
       x: 0,
       y: 0,
@@ -99,7 +101,7 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
       fy: 0,
     };
 
-    // 2. Peripheral nodes with orbital initial spread
+    // 2. Peripheral nodes with balanced elliptical orbital spread
     const count = entities.length || 1;
     const graphNodes: ObsidianNode[] = [
       centralNode,
@@ -109,7 +111,7 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
         const nodeColor = isIndividu ? '#2563EB' : isOrmas ? '#D97706' : '#059669';
         const baseRadius = isIndividu ? 17 : isOrmas ? 23 : 20;
         const angle = (index / count) * 2 * Math.PI - Math.PI / 2;
-        const orbitalDist = 180 + (index % 3) * 45;
+        const orbitalDist = 140 + (index % 2) * 35;
 
         return {
           id: e.id,
@@ -122,8 +124,8 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
           color: nodeColor,
           radius: baseRadius,
           oppositionThreat: e.oppositionPressure?.threatLevel,
-          x: Math.cos(angle) * orbitalDist,
-          y: Math.sin(angle) * orbitalDist,
+          x: Math.cos(angle) * orbitalDist * 1.35,
+          y: Math.sin(angle) * orbitalDist * 0.8,
         };
       }),
     ];
@@ -174,14 +176,34 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
         'link',
         forceLink<ObsidianNode, ObsidianLink>(links)
           .id((d) => d.id)
-          .distance((d) => (d.type === 'POROS_KOMANDO' ? linkDistance : linkDistance * 0.8))
-          .strength(0.45)
+          .distance((d) => (d.type === 'POROS_KOMANDO' ? linkDistance : linkDistance * 0.78))
+          .strength(0.5)
       )
-      .force('charge', forceManyBody().strength(chargeStrength).distanceMax(700))
-      .force('collide', forceCollide().radius((d: any) => d.radius + 32).iterations(3))
+      .force('charge', forceManyBody().strength(chargeStrength).distanceMax(620))
+      .force('collide', forceCollide().radius((d: any) => (d.radius || 18) + 54).iterations(4))
+      .force('x', forceX(0).strength(0.06))
+      .force('y', forceY(0).strength(0.11))
       .force('center', forceCenter(0, 0).strength(0.06))
       .alpha(1)
-      .alphaDecay(0.02);
+      .alphaDecay(0.024);
+
+    sim.on('tick', () => {
+      const w = canvasRef.current?.width || 960;
+      const h = canvasRef.current?.height || 540;
+      const maxX = Math.max(180, w / 2 - 102);
+      const minY = -Math.max(130, h / 2 - 56);
+      const maxY = Math.max(120, h / 2 - 74);
+
+      nodes.forEach((n) => {
+        if (n.isCentral) return;
+        if (typeof n.x === 'number') {
+          n.x = Math.max(-maxX, Math.min(maxX, n.x));
+        }
+        if (typeof n.y === 'number') {
+          n.y = Math.max(minY, Math.min(maxY, n.y));
+        }
+      });
+    });
 
     simulationRef.current = sim;
 
@@ -345,35 +367,35 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        // Central Node Special Text Branding
+        // Central Node Special Text Branding (Clean Title Case)
         if (node.isCentral) {
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 10px Plus Jakarta Sans, sans-serif';
+          ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('MOH. RANO', node.x, node.y - 6);
+          ctx.fillText('Moh. Rano', node.x, node.y - 6);
 
           ctx.fillStyle = '#A7F3D0';
-          ctx.font = '700 8.5px Plus Jakarta Sans, sans-serif';
-          ctx.fillText('ALFATH, S.H.', node.x, node.y + 7);
+          ctx.font = '600 9.5px Plus Jakarta Sans, sans-serif';
+          ctx.fillText('Alfath, S.H.', node.x, node.y + 7);
 
           // Poros sentral badge below
           const bW = 86;
           const bH = 16;
           ctx.fillStyle = '#064E3B';
           ctx.beginPath();
-          ctx.roundRect(node.x - bW / 2, node.y + node.radius + 10, bW, bH, 8);
+          ctx.roundRect(node.x - bW / 2, node.y + node.radius + 8, bW, bH, 8);
           ctx.fill();
 
           ctx.fillStyle = '#34D399';
-          ctx.font = '800 7.5px Plus Jakarta Sans, sans-serif';
-          ctx.fillText('Poros Sentral', node.x, node.y + node.radius + 18);
+          ctx.font = '700 7.5px Plus Jakarta Sans, sans-serif';
+          ctx.fillText('Poros Sentral', node.x, node.y + node.radius + 16);
         } else {
-          // Vote Metric Badge inside or above node
+          // Vote Metric Badge above node
           if (node.votes) {
             const label = node.votes >= 1000 ? `${(node.votes / 1000).toFixed(1)}k` : `${node.votes}`;
             ctx.fillStyle = '#064E3B';
-            const badgeW = 34;
+            const badgeW = 36;
             const badgeH = 15;
             ctx.beginPath();
             ctx.roundRect(node.x - badgeW / 2, node.y - node.radius - badgeH - 3, badgeW, badgeH, 5);
@@ -386,17 +408,37 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
             ctx.fillText(label, node.x, node.y - node.radius - badgeH / 2 - 2);
           }
 
-          // Node Label (Below Node)
+          // Node Label + Role with translucent white backdrop pill
+          const shortName = node.name.length > 24 ? `${node.name.slice(0, 23)}…` : node.name;
+          const shortRole = node.titleOrRole.length > 24 ? `${node.titleOrRole.slice(0, 23)}…` : node.titleOrRole;
+
+          ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
+          const nameW = ctx.measureText(shortName).width;
+          ctx.font = '400 9px Plus Jakarta Sans, sans-serif';
+          const roleW = ctx.measureText(shortRole).width;
+
+          const pillW = Math.max(nameW, roleW) + 12;
+          const pillH = 29;
+          const pillX = node.x - pillW / 2;
+          const pillY = node.y + node.radius + 4;
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.95)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+          ctx.fill();
+          ctx.stroke();
+
           ctx.fillStyle = isSelected ? '#0A5C36' : '#0F172A';
           ctx.font = '700 10.5px Plus Jakarta Sans, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'top';
-          ctx.fillText(node.name, node.x, node.y + node.radius + 6);
+          ctx.fillText(shortName, node.x, pillY + 3);
 
-          // Sublabel (Role)
           ctx.fillStyle = '#64748B';
           ctx.font = '400 9px Plus Jakarta Sans, sans-serif';
-          ctx.fillText(node.titleOrRole.slice(0, 24), node.x, node.y + node.radius + 20);
+          ctx.fillText(shortRole, node.x, pillY + 16);
         }
 
         ctx.globalAlpha = 1;
@@ -415,7 +457,7 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
     const handleResize = () => {
       if (containerRef.current && canvasRef.current) {
         canvasRef.current.width = containerRef.current.clientWidth;
-        canvasRef.current.height = 500;
+        canvasRef.current.height = 540;
       }
     };
     handleResize();
@@ -592,22 +634,27 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
               gap: '2px',
             }}
           >
-            {['ALL', 'INDIVIDU', 'ORGANISASI', 'LEMBAGA'].map((f) => (
+            {[
+              { id: 'ALL', label: 'Semua' },
+              { id: 'INDIVIDU', label: 'Individu' },
+              { id: 'ORGANISASI', label: 'Organisasi' },
+              { id: 'LEMBAGA', label: 'Lembaga' },
+            ].map((f) => (
               <button
-                key={f}
-                onClick={() => setFilterType(f)}
+                key={f.id}
+                onClick={() => setFilterType(f.id)}
                 style={{
-                  background: filterType === f ? '#0A5C36' : 'transparent',
-                  color: filterType === f ? '#FFFFFF' : '#64748B',
+                  background: filterType === f.id ? '#0A5C36' : 'transparent',
+                  color: filterType === f.id ? '#FFFFFF' : '#64748B',
                   border: 'none',
                   borderRadius: '7px',
-                  padding: '0.2rem 0.5rem',
-                  fontSize: '0.675rem',
+                  padding: '0.2rem 0.55rem',
+                  fontSize: '0.7rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                 }}
               >
-                {f}
+                {f.label}
               </button>
             ))}
           </div>
@@ -783,7 +830,7 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
         style={{
           display: 'block',
           width: '100%',
-          height: '500px',
+          height: '540px',
           background: 'radial-gradient(circle at center, #FFFFFF 0%, #F8FAF9 100%)',
         }}
       />
@@ -827,7 +874,15 @@ export const ObsidianForceGraph: React.FC<ObsidianForceGraphProps> = ({
                 fontWeight: 700,
               }}
             >
-              {hoveredNode.type}
+              {hoveredNode.type === 'CENTRAL'
+                ? 'Poros Sentral'
+                : hoveredNode.type === 'INDIVIDU'
+                ? 'Individu'
+                : hoveredNode.type === 'ORGANISASI'
+                ? 'Organisasi'
+                : hoveredNode.type === 'LEMBAGA'
+                ? 'Lembaga'
+                : hoveredNode.type}
             </span>
           </div>
 

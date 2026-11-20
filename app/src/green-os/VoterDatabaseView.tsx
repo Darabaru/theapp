@@ -326,6 +326,7 @@ export const VoterDatabaseView: React.FC = () => {
           </span>
         </div>
 
+        <div className="mint-table-scroll">
         <table className="sim-data-table">
           <thead>
             <tr>
@@ -450,6 +451,7 @@ export const VoterDatabaseView: React.FC = () => {
             )}
           </tbody>
         </table>
+        </div>
 
         <Pagination
           currentPage={currentPage}

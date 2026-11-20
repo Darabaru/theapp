@@ -8,6 +8,11 @@ interface GreenOsSettings {
   dailyNikTarget: string;
 }
 
+interface CommandSettingsViewProps {
+  isLiveSynced?: boolean;
+  userEmail?: string;
+}
+
 const DEFAULT_SETTINGS: GreenOsSettings = {
   targetVotes: '540000',
   seat10Threshold: '178334',
@@ -16,7 +21,10 @@ const DEFAULT_SETTINGS: GreenOsSettings = {
 
 const STORAGE_KEY = 'green_os_settings';
 
-export const CommandSettingsView: React.FC = () => {
+export const CommandSettingsView: React.FC<CommandSettingsViewProps> = ({
+  isLiveSynced = false,
+  userEmail,
+}) => {
   const { showToast } = useGreenToast();
   const [settings, setSettings] = useState<GreenOsSettings>(() => {
     try {
@@ -115,9 +123,20 @@ export const CommandSettingsView: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>Tabel Master Green OS &amp; DaraBaru</div>
-                <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Status: Terkoneksi Real-time (Single Source of Truth)</div>
+                <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                  Status:{' '}
+                  {isLiveSynced
+                    ? 'Sinkronisasi langsung dengan PostgreSQL Supabase'
+                    : 'Menggunakan Basis Data Terkurasi Dapil Banten III'}
+                  {userEmail ? ` · Akun: ${userEmail}` : ''}
+                </div>
               </div>
-              <span className="status-pill seat-one" style={{ textTransform: 'none' }}>Terkoneksi</span>
+              <span
+                className={`status-pill ${isLiveSynced ? 'seat-two' : 'seat-one'}`}
+                style={{ textTransform: 'none' }}
+              >
+                {isLiveSynced ? 'Terkoneksi · Supabase Live' : 'Terkoneksi · Basis Data Banten III'}
+              </span>
             </div>
           </div>
         </div>

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Pagination } from './Pagination';
 import { useGreenToast } from './GreenToastContext';
+import { client } from '../supabaseClient';
+import { greenService } from './greenService';
 import {
   MapPin,
   Search,
@@ -662,6 +664,7 @@ interface DapilTpsViewProps {
 
 export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
   const { showToast } = useGreenToast();
+  const [territoriesData, setTerritoriesData] = useState<KelurahanData[]>(INITIAL_TERRITORIES_DATA);
   const [selectedCity, setSelectedCity] = useState<string>(initialCity || 'ALL');
   const [selectedZone, setSelectedZone] = useState<string>('ALL');
   const [activeKecamatan, setActiveKecamatan] = useState<KecamatanMapNode | null>(null);
@@ -673,6 +676,65 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
   const [hoveredKecamatan, setHoveredKecamatan] = useState<KecamatanMapNode | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 5;
+
+  // Non-blocking authenticated Supabase hydration
+  useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      if (!client) return;
+      try {
+        const { data } = await client.auth.getSession();
+        if (!data?.session || !active) return;
+        const rows = await greenService.fetchTerritories();
+        if (!active || !rows || rows.length === 0) return;
+
+        const merged = [...INITIAL_TERRITORIES_DATA];
+        rows.forEach((row) => {
+          const mappedZone: KelurahanData['zone'] =
+            row.zone_category === 'HIJAU_SERANG'
+              ? 'HIJAU_SERANG'
+              : row.zone_category === 'KUNING_INFILTRASI'
+              ? 'KUNING_INFILTRASI'
+              : 'MERAH_BERTAHAN';
+          const idx = merged.findIndex(
+            (m) => m.kelurahanName.toLowerCase() === row.kelurahan_name.toLowerCase()
+          );
+          if (idx >= 0) {
+            merged[idx] = {
+              ...merged[idx],
+              dpt: row.total_dpt || merged[idx].dpt,
+              tpsCount: row.total_tps || merged[idx].tpsCount,
+              opportunityScore: row.opportunity_score ?? merged[idx].opportunityScore,
+              quotaTarget: row.target_vote_quota || merged[idx].quotaTarget,
+              zone: mappedZone,
+            };
+          } else {
+            merged.push({
+              id: row.kelurahan_id,
+              cityName: row.city_name,
+              kecamatanName: row.kecamatan_name,
+              kelurahanName: row.kelurahan_name,
+              dpt: row.total_dpt,
+              tpsCount: row.total_tps,
+              opportunityScore: row.opportunity_score,
+              zone: mappedZone,
+              quotaTarget: row.target_vote_quota,
+              suaraPkb2024: Math.round(row.target_vote_quota * 0.45),
+              rivalDominant: 'Kompetitor Dapil',
+              warungCount: 6,
+            });
+          }
+        });
+        setTerritoriesData(merged);
+      } catch {
+        // Keep Dapil Banten III baseline
+      }
+    };
+    void hydrate();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Sync with topbar global region selector when it changes
   useEffect(() => {
@@ -688,7 +750,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
   }, [selectedCity, selectedZone, activeKecamatan, searchQuery]);
 
   // Filter Kelurahan Data for Table & Drilldown Strip
-  const filteredTerritories = INITIAL_TERRITORIES_DATA
+  const filteredTerritories = territoriesData
     .filter((t) => {
       if (selectedCity !== 'ALL' && t.cityName !== selectedCity) return false;
       if (selectedZone !== 'ALL' && t.zone !== selectedZone) return false;
@@ -714,7 +776,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
     });
 
   const activeKecamatanKelurahans = activeKecamatan
-    ? INITIAL_TERRITORIES_DATA.filter(
+    ? territoriesData.filter(
         (t) => t.kecamatanName.toLowerCase() === activeKecamatan.name.toLowerCase()
       )
     : [];
@@ -1540,6 +1602,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
         </div>
 
         {/* Territory Matrix Table (Tanpa Capslock) */}
+        <div className="mint-table-scroll">
         <table className="sim-data-table">
           <thead>
             <tr>
@@ -1664,6 +1727,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
             )}
           </tbody>
         </table>
+        </div>
 
         <Pagination
           currentPage={currentPage}

@@ -578,6 +578,7 @@ export const SainteLagueSimulatorView: React.FC = () => {
           </div>
         </div>
 
+        <div className="mint-table-scroll">
         <table className="sim-data-table">
           <thead>
             <tr>
@@ -643,6 +644,7 @@ export const SainteLagueSimulatorView: React.FC = () => {
             })}
           </tbody>
         </table>
+        </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', padding: '0.85rem', borderTop: '1px solid var(--mint-border)', background: 'var(--mint-bg-subtle)' }}>
           <button

@@ -14,7 +14,7 @@
  * - green_master_ppk_recapitulation
  */
 
-import { client } from '../live';
+import { client } from '../supabaseClient';
 import type {
   GreenTerritoryScoring,
   GreenCompetitorProfile,

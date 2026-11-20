@@ -1,16 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { SainteLagueSimulatorView } from './SainteLagueSimulatorView';
-import { DapilTpsView } from './DapilTpsView';
-import { VoterDatabaseView } from './VoterDatabaseView';
-import { WarungMitraView } from './WarungMitraView';
-import { RivalIntelligenceView } from './RivalIntelligenceView';
-import { RelationshipGraphView } from './RelationshipGraphView';
-import { AnalyticsEngineView } from './AnalyticsEngineView';
-import { SopHelpView } from './SopHelpView';
-import { CommandSettingsView } from './CommandSettingsView';
+import type { Session } from '@supabase/supabase-js';
 import { Pagination } from './Pagination';
 import { GreenToastProvider, useGreenToast } from './GreenToastContext';
+import { GreenAuthGate } from './GreenAuthGate';
+import { client } from '../supabaseClient';
+import { greenService } from './greenService';
 import ranoHeroImg from '../assets/rano-alfath-tangerang-hero.jpg';
 import logoPkb from '../assets/logo-pkb.png';
 import {
@@ -45,9 +40,38 @@ import {
   Check,
   Radio,
   Compass,
-  ExternalLink
+  ExternalLink,
+  Menu
 } from 'lucide-react';
 import './green-command-mint.css';
+
+const SainteLagueSimulatorView = lazy(() =>
+  import('./SainteLagueSimulatorView').then((m) => ({ default: m.SainteLagueSimulatorView }))
+);
+const DapilTpsView = lazy(() =>
+  import('./DapilTpsView').then((m) => ({ default: m.DapilTpsView }))
+);
+const VoterDatabaseView = lazy(() =>
+  import('./VoterDatabaseView').then((m) => ({ default: m.VoterDatabaseView }))
+);
+const WarungMitraView = lazy(() =>
+  import('./WarungMitraView').then((m) => ({ default: m.WarungMitraView }))
+);
+const RivalIntelligenceView = lazy(() =>
+  import('./RivalIntelligenceView').then((m) => ({ default: m.RivalIntelligenceView }))
+);
+const RelationshipGraphView = lazy(() =>
+  import('./RelationshipGraphView').then((m) => ({ default: m.RelationshipGraphView }))
+);
+const AnalyticsEngineView = lazy(() =>
+  import('./AnalyticsEngineView').then((m) => ({ default: m.AnalyticsEngineView }))
+);
+const SopHelpView = lazy(() =>
+  import('./SopHelpView').then((m) => ({ default: m.SopHelpView }))
+);
+const CommandSettingsView = lazy(() =>
+  import('./CommandSettingsView').then((m) => ({ default: m.CommandSettingsView }))
+);
 
 interface ActivityLogItem {
   id: string;
@@ -335,7 +359,12 @@ const INITIAL_NOTIFS = [
   },
 ];
 
-const GreenCommandMintDashboardInner: React.FC = () => {
+interface GreenCommandMintDashboardProps {
+  session?: Session | null;
+  authReady?: boolean;
+}
+
+const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = ({ session }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { showToast } = useGreenToast();
@@ -399,6 +428,7 @@ const GreenCommandMintDashboardInner: React.FC = () => {
     };
     const targetSlug = slugMap[tab] !== undefined ? slugMap[tab] : `/${tab}`;
     const destination = `${basePath}${targetSlug}` || '/';
+    setIsMobileNavOpen(false);
     navigate(destination);
   };
 
@@ -465,7 +495,39 @@ const GreenCommandMintDashboardInner: React.FC = () => {
     }
   });
   const [isSidebarHovered, setIsSidebarHovered] = useState<boolean>(false);
-  const isMini = isSidebarCollapsed && !isSidebarHovered;
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+  const [isLiveSynced, setIsLiveSynced] = useState<boolean>(false);
+  const [liveCommittedVotes, setLiveCommittedVotes] = useState<number | null>(null);
+  const isMini = !isMobileNavOpen && isSidebarCollapsed && !isSidebarHovered;
+
+  // Non-blocking authenticated Supabase hydration
+  useEffect(() => {
+    let active = true;
+    const hydrateSummary = async () => {
+      if (!session || !client) {
+        if (active) setIsLiveSynced(false);
+        return;
+      }
+      try {
+        const summary = await greenService.fetchExecutiveSummary();
+        if (!active) return;
+        setIsLiveSynced(true);
+        if (
+          summary &&
+          summary.committed_voters > 0 &&
+          summary.committed_voters !== 286556
+        ) {
+          setLiveCommittedVotes(summary.committed_voters);
+        }
+      } catch {
+        if (active) setIsLiveSynced(false);
+      }
+    };
+    void hydrateSummary();
+    return () => {
+      active = false;
+    };
+  }, [session]);
 
   const toggleSidebarMode = () => {
     setIsSidebarCollapsed((prev) => {
@@ -499,6 +561,7 @@ const GreenCommandMintDashboardInner: React.FC = () => {
         setIsSendInstModalOpen(false);
         setIsRoadmapModalOpen(false);
         setIsLogoutModalOpen(false);
+        setIsMobileNavOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -550,9 +613,13 @@ const GreenCommandMintDashboardInner: React.FC = () => {
   const baseRegionMetric = REGION_METRICS[selectedRegion];
   const periodMod = PERIOD_MODIFIER[selectedPeriod];
   const regionScale = selectedRegion === 'ALL' ? 1 : baseRegionMetric.lockedVotes / 312450;
+  const effectiveLockedBase =
+    selectedRegion === 'ALL' && liveCommittedVotes !== null
+      ? liveCommittedVotes
+      : baseRegionMetric.lockedVotes;
   const displayedLockedVotes = Math.max(
     12000,
-    Math.round(baseRegionMetric.lockedVotes + periodMod.voteDelta * regionScale + addedNikVotes)
+    Math.round(effectiveLockedBase + periodMod.voteDelta * regionScale + addedNikVotes)
   );
   const displayedVerifiedVotes = Math.max(
     10000,
@@ -797,13 +864,20 @@ const GreenCommandMintDashboardInner: React.FC = () => {
 
   return (
     <div className="mint-dashboard-wrapper">
+      {isMobileNavOpen && (
+        <div
+          className="mint-sidebar-backdrop"
+          onClick={() => setIsMobileNavOpen(false)}
+        />
+      )}
+
       {/* ====================================================================
           1. LEFT SIDEBAR NAVIGATION (Mini-Rail Mode + Auto-Expand on Hover)
           ==================================================================== */}
       <aside
-        className={`mint-sidebar ${isSidebarCollapsed ? 'collapsed' : ''} ${isSidebarHovered ? 'hover-expanded' : ''}`}
+        className={`mint-sidebar ${isSidebarCollapsed ? 'collapsed' : ''} ${isSidebarHovered ? 'hover-expanded' : ''} ${isMobileNavOpen ? 'mobile-open' : ''}`}
         onMouseEnter={() => {
-          if (isSidebarCollapsed) setIsSidebarHovered(true);
+          if (isSidebarCollapsed && !isMobileNavOpen) setIsSidebarHovered(true);
         }}
         onMouseLeave={() => {
           setIsSidebarHovered(false);
@@ -829,6 +903,16 @@ const GreenCommandMintDashboardInner: React.FC = () => {
               </div>
               {!isMini && <span>Green OS</span>}
             </div>
+            {isMobileNavOpen && (
+              <button
+                type="button"
+                className="mint-mobile-close-btn"
+                aria-label="Tutup menu navigasi"
+                onClick={() => setIsMobileNavOpen(false)}
+              >
+                <X size={16} />
+              </button>
+            )}
           </div>
 
           {/* AI Intelligence Assistant Button */}
@@ -1009,21 +1093,32 @@ const GreenCommandMintDashboardInner: React.FC = () => {
       <main className="mint-main-content">
         {/* 2.1. Top Navigation Bar */}
         <header className="mint-topbar">
-          <div
-            className="mint-search-container"
-            onClick={() => setIsCommandPaletteOpen(true)}
-            style={{ cursor: 'pointer' }}
-            title="Tekan ⌘K / Ctrl+K untuk pencarian cepat"
-          >
-            <Search size={16} className="text-muted" />
-            <input
-              type="text"
-              readOnly
-              placeholder="Cari TPS, NIK warga, nama kelurahan..."
-              className="mint-search-input"
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0, flex: '1 1 auto' }}>
+            <button
+              type="button"
+              className="mint-mobile-menu-btn"
+              aria-label="Buka menu navigasi"
+              onClick={() => setIsMobileNavOpen(true)}
+            >
+              <Menu size={18} />
+            </button>
+
+            <div
+              className="mint-search-container"
+              onClick={() => setIsCommandPaletteOpen(true)}
               style={{ cursor: 'pointer' }}
-            />
-            <span className="mint-key-badge">⌘K</span>
+              title="Tekan ⌘K / Ctrl+K untuk pencarian cepat"
+            >
+              <Search size={16} className="text-muted" />
+              <input
+                type="text"
+                readOnly
+                placeholder="Cari TPS, NIK warga, nama kelurahan..."
+                className="mint-search-input"
+                style={{ cursor: 'pointer' }}
+              />
+              <span className="mint-key-badge">⌘K</span>
+            </div>
           </div>
 
           <div className="mint-topbar-right">
@@ -1155,6 +1250,31 @@ const GreenCommandMintDashboardInner: React.FC = () => {
 
               {showProfileMenu && (
                 <div className="mint-popover-menu" style={{ width: '250px' }}>
+                  {session?.user?.email && (
+                    <div
+                      style={{
+                        padding: '0.45rem 0.7rem 0.5rem',
+                        borderBottom: '1px solid var(--mint-border)',
+                        marginBottom: '0.25rem',
+                      }}
+                    >
+                      <div style={{ fontSize: '0.68rem', color: '#64748B', fontWeight: 600 }}>
+                        Sesi Terautentikasi
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          color: '#0A5C36',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {session.user.email}
+                      </div>
+                    </div>
+                  )}
                   <button
                     type="button"
                     className="mint-popover-item"
@@ -1218,24 +1338,38 @@ const GreenCommandMintDashboardInner: React.FC = () => {
           </div>
         </header>
 
-        {activeTab === 'dapil' ? (
-          <DapilTpsView initialCity={selectedRegion} />
-        ) : activeTab === 'sainte' ? (
-          <SainteLagueSimulatorView />
-        ) : activeTab === 'voter' ? (
-          <VoterDatabaseView />
-        ) : activeTab === 'warung' ? (
-          <WarungMitraView />
-        ) : activeTab === 'rival' ? (
-          <RivalIntelligenceView />
-        ) : activeTab === 'relasi' ? (
-          <RelationshipGraphView />
-        ) : activeTab === 'analytics' ? (
-          <AnalyticsEngineView />
-        ) : activeTab === 'help' ? (
-          <SopHelpView />
-        ) : activeTab === 'settings' ? (
-          <CommandSettingsView />
+        {activeTab !== 'overview' ? (
+          <Suspense
+            fallback={
+              <div className="mint-view-skeleton">
+                <div className="mint-skeleton-pulse" />
+                <span>Memuat modul komando...</span>
+              </div>
+            }
+          >
+            {activeTab === 'dapil' ? (
+              <DapilTpsView initialCity={selectedRegion} />
+            ) : activeTab === 'sainte' ? (
+              <SainteLagueSimulatorView />
+            ) : activeTab === 'voter' ? (
+              <VoterDatabaseView />
+            ) : activeTab === 'warung' ? (
+              <WarungMitraView />
+            ) : activeTab === 'rival' ? (
+              <RivalIntelligenceView />
+            ) : activeTab === 'relasi' ? (
+              <RelationshipGraphView />
+            ) : activeTab === 'analytics' ? (
+              <AnalyticsEngineView />
+            ) : activeTab === 'help' ? (
+              <SopHelpView />
+            ) : (
+              <CommandSettingsView
+                isLiveSynced={isLiveSynced}
+                userEmail={session?.user?.email}
+              />
+            )}
+          </Suspense>
         ) : (
           <>
             {/* 2.2. Executive Overview Header */}
@@ -1892,6 +2026,7 @@ const GreenCommandMintDashboardInner: React.FC = () => {
                 </div>
               </div>
 
+              <div className="mint-table-scroll">
               <table className="mint-data-table">
                 <thead>
                   <tr>
@@ -1958,6 +2093,7 @@ const GreenCommandMintDashboardInner: React.FC = () => {
                   )}
                 </tbody>
               </table>
+              </div>
 
               <Pagination
                 currentPage={tablePage}
@@ -2468,8 +2604,15 @@ const GreenCommandMintDashboardInner: React.FC = () => {
                 type="button"
                 className="mint-btn-primary"
                 style={{ background: '#DC2626' }}
-                onClick={() => {
+                onClick={async () => {
                   setIsLogoutModalOpen(false);
+                  if (session && client) {
+                    try {
+                      await client.auth.signOut();
+                    } catch {
+                      // Fall through to toast
+                    }
+                  }
                   showToast('Sesi Pusat Komando Green OS telah ditutup dengan aman.', 'info', 'Keluar Akun');
                 }}
               >
@@ -2483,8 +2626,13 @@ const GreenCommandMintDashboardInner: React.FC = () => {
   );
 };
 
-export const GreenCommandMintDashboard: React.FC = () => (
+export const GreenCommandMintDashboard: React.FC<GreenCommandMintDashboardProps> = ({
+  session,
+  authReady = true,
+}) => (
   <GreenToastProvider>
-    <GreenCommandMintDashboardInner />
+    <GreenAuthGate session={session} authReady={authReady}>
+      <GreenCommandMintDashboardInner session={session} />
+    </GreenAuthGate>
   </GreenToastProvider>
 );

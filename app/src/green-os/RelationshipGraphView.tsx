@@ -59,6 +59,35 @@ export interface EntityRelation {
   influenceWeight: number; // 1 - 5
 }
 
+const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
+  INDIVIDU: 'Individu',
+  ORGANISASI: 'Organisasi',
+  LEMBAGA: 'Lembaga',
+};
+
+const AFFINITY_LABELS: Record<AffinityLevel, string> = {
+  LOYAL_INTI: 'Loyal Inti',
+  SIMPATISAN: 'Simpatisan',
+  MITRA_TAKTIK: 'Mitra Taktik',
+  SWING_POTENSIAL: 'Swing Potensial',
+  OPOSISI: 'Oposisi',
+};
+
+const RELATION_TYPE_LABELS: Record<string, string> = {
+  JEJARING_KNPI_PEMUDA: 'Jejaring Pemuda & KNPI',
+  KULTURAL_NU_PESANTREN: 'Kultural NU & Pesantren',
+  ADVOKASI_HUKUM_KOMISI_III: 'Advokasi Hukum Komisi III',
+  JARINGAN_WARUNG_EKONOMI: 'Jaringan Warung & UMKM',
+  KEKERABATAN_KELUARGA: 'Keluarga & Kekerabatan',
+  ALIANSI_TAKTIK_POLITIK: 'Aliansi Taktik Politik',
+};
+
+function formatThreatLevel(lvl: string): string {
+  if (lvl === 'KRITIS') return 'Kritis';
+  if (lvl === 'SEDANG') return 'Sedang';
+  return 'Aman';
+}
+
 const STORAGE_ENTITIES_KEY = 'green_os_network_entities_v1';
 const STORAGE_RELATIONS_KEY = 'green_os_network_relations_v1';
 
@@ -571,6 +600,7 @@ export const RelationshipGraphView: React.FC = () => {
         </div>
 
         {/* Tabel Data Entitas & Jejaring */}
+        <div className="mint-table-scroll">
         <table className="sim-data-table">
           <thead>
             <tr>
@@ -645,9 +675,10 @@ export const RelationshipGraphView: React.FC = () => {
                               ? '#92400E'
                               : '#166534',
                           fontSize: '0.7rem',
+                          textTransform: 'none',
                         }}
                       >
-                        {entity.type}
+                        {ENTITY_TYPE_LABELS[entity.type] || entity.type}
                       </span>
                     </td>
                     <td>
@@ -687,9 +718,10 @@ export const RelationshipGraphView: React.FC = () => {
                               ? '#1E40AF'
                               : '#B45309',
                           fontSize: '0.7rem',
+                          textTransform: 'none',
                         }}
                       >
-                        {entity.affinity.replace('_', ' ')}
+                        {AFFINITY_LABELS[entity.affinity] || entity.affinity}
                       </span>
                     </td>
                     <td style={{ textAlign: 'center' }}>
@@ -724,6 +756,7 @@ export const RelationshipGraphView: React.FC = () => {
             )}
           </tbody>
         </table>
+        </div>
 
         {/* Pagination Anti-Slop */}
         <Pagination
@@ -745,8 +778,8 @@ export const RelationshipGraphView: React.FC = () => {
                 <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--mint-text-main)' }}>
                   Peta Relasi: {selectedEntity.name}
                 </h3>
-                <span className="status-pill" style={{ background: '#E8F5EE', color: '#0A5C36' }}>
-                  {selectedEntity.type}
+                <span className="status-pill" style={{ background: '#E8F5EE', color: '#0A5C36', textTransform: 'none' }}>
+                  {ENTITY_TYPE_LABELS[selectedEntity.type] || selectedEntity.type}
                 </span>
               </div>
               <p style={{ margin: '0.35rem 0 0', fontSize: '0.825rem', color: 'var(--mint-text-muted)' }}>
@@ -783,8 +816,8 @@ export const RelationshipGraphView: React.FC = () => {
                     : '#78350F',
               }}
             >
-              <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>⚡ RADAR TEKANAN OPOSISI:</span>
+              <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <span>⚡ Radar Tekanan Oposisi:</span>
                 <span>{selectedEntity.oppositionPressure.rivalName}</span>
                 <span
                   className="status-pill"
@@ -795,9 +828,10 @@ export const RelationshipGraphView: React.FC = () => {
                         : '#D97706',
                     color: '#FFF',
                     fontSize: '0.625rem',
+                    textTransform: 'none',
                   }}
                 >
-                  {selectedEntity.oppositionPressure.threatLevel}
+                  {formatThreatLevel(selectedEntity.oppositionPressure.threatLevel)}
                 </span>
               </div>
               <div style={{ marginTop: '0.25rem', lineHeight: 1.45 }}>
@@ -850,7 +884,7 @@ export const RelationshipGraphView: React.FC = () => {
                           borderRadius: '6px',
                         }}
                       >
-                        {relation.relationType.replace(/_/g, ' ')}
+                        {RELATION_TYPE_LABELS[relation.relationType] || relation.relationType.replace(/_/g, ' ')}
                       </span>
                       <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
                         Bobot Pengaruh: <strong>{'★'.repeat(relation.influenceWeight)}</strong>
@@ -1031,7 +1065,7 @@ export const RelationshipGraphView: React.FC = () => {
                   <option value="">-- Pilih Tokoh / Organisasi Asal --</option>
                   {entities.map((ent) => (
                     <option key={ent.id} value={ent.id}>
-                      {ent.name} ({ent.type} - {ent.titleOrRole})
+                      {ent.name} ({ENTITY_TYPE_LABELS[ent.type] || ent.type} - {ent.titleOrRole})
                     </option>
                   ))}
                 </select>
@@ -1048,7 +1082,7 @@ export const RelationshipGraphView: React.FC = () => {
                   <option value="">-- Pilih Tokoh / Organisasi Tujuan --</option>
                   {entities.map((ent) => (
                     <option key={ent.id} value={ent.id}>
-                      {ent.name} ({ent.type} - {ent.titleOrRole})
+                      {ent.name} ({ENTITY_TYPE_LABELS[ent.type] || ent.type} - {ent.titleOrRole})
                     </option>
                   ))}
                 </select>
