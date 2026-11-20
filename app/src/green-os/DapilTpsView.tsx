@@ -15,7 +15,11 @@ import {
   RotateCcw,
   Download,
   Printer,
-  Flame
+  Flame,
+  ChevronLeft,
+  Layers,
+  Plane,
+  Waves
 } from 'lucide-react';
 
 export interface KecamatanMapNode {
@@ -620,52 +624,2009 @@ const KECAMATAN_NODES: KecamatanMapNode[] = [
   },
 ];
 
-// Basis Data Kelurahan Prioritas Banten III (Mencakup seluruh 34 Kecamatan di peta!)
+// Basis Data Kelurahan Prioritas Banten III (Mencakup 134 Kelurahan/Desa di 34 Kecamatan)
 const INITIAL_TERRITORIES_DATA: KelurahanData[] = [
-  { id: 'B3-KAB-01', cityName: 'Kabupaten Tangerang', kecamatanName: 'Kelapa Dua', kelurahanName: 'Bojong Nangka', dpt: 48920, tpsCount: 162, opportunityScore: 0.88, zone: 'HIJAU_SERANG', quotaTarget: 14200, suaraPkb2024: 6850, rivalDominant: 'PDIP (Marinus Gea)', warungCount: 18 },
-  { id: 'B3-KAB-01B', cityName: 'Kabupaten Tangerang', kecamatanName: 'Kelapa Dua', kelurahanName: 'Bencongan Indah', dpt: 36400, tpsCount: 118, opportunityScore: 0.81, zone: 'HIJAU_SERANG', quotaTarget: 9800, suaraPkb2024: 4500, rivalDominant: 'PDIP (Marinus Gea)', warungCount: 12 },
-  { id: 'B3-TNG-01', cityName: 'Kota Tangerang', kecamatanName: 'Cipondoh', kelurahanName: 'Cipondoh Makmur', dpt: 39450, tpsCount: 138, opportunityScore: 0.82, zone: 'HIJAU_SERANG', quotaTarget: 11500, suaraPkb2024: 5920, rivalDominant: 'NasDem (Wahidin Halim)', warungCount: 14 },
-  { id: 'B3-TNG-01B', cityName: 'Kota Tangerang', kecamatanName: 'Cipondoh', kelurahanName: 'Poris Plawad Utara', dpt: 31200, tpsCount: 104, opportunityScore: 0.78, zone: 'HIJAU_SERANG', quotaTarget: 8400, suaraPkb2024: 4120, rivalDominant: 'NasDem (Wahidin Halim)', warungCount: 10 },
-  { id: 'B3-SEL-01', cityName: 'Kota Tangerang Selatan', kecamatanName: 'Pondok Aren', kelurahanName: 'Jurang Mangu Timur', dpt: 42100, tpsCount: 145, opportunityScore: 0.79, zone: 'HIJAU_SERANG', quotaTarget: 12000, suaraPkb2024: 5100, rivalDominant: 'Golkar (Airin)', warungCount: 15 },
-  { id: 'B3-SEL-01B', cityName: 'Kota Tangerang Selatan', kecamatanName: 'Pondok Aren', kelurahanName: 'Pondok Kacang Barat', dpt: 34800, tpsCount: 114, opportunityScore: 0.75, zone: 'HIJAU_SERANG', quotaTarget: 8900, suaraPkb2024: 3800, rivalDominant: 'Golkar (Airin)', warungCount: 11 },
-  { id: 'B3-KAB-02', cityName: 'Kabupaten Tangerang', kecamatanName: 'Pasar Kemis', kelurahanName: 'Kuta Bumi', dpt: 52300, tpsCount: 184, opportunityScore: 0.78, zone: 'HIJAU_SERANG', quotaTarget: 15100, suaraPkb2024: 6400, rivalDominant: 'PKS (Habib Idrus)', warungCount: 22 },
-  { id: 'B3-KAB-02B', cityName: 'Kabupaten Tangerang', kecamatanName: 'Pasar Kemis', kelurahanName: 'Sindang Sari', dpt: 41600, tpsCount: 136, opportunityScore: 0.75, zone: 'HIJAU_SERANG', quotaTarget: 11200, suaraPkb2024: 4900, rivalDominant: 'PKS (Habib Idrus)', warungCount: 14 },
-  { id: 'B3-TNG-02', cityName: 'Kota Tangerang', kecamatanName: 'Pinang', kelurahanName: 'Kunciran Indah', dpt: 36800, tpsCount: 122, opportunityScore: 0.68, zone: 'KUNING_INFILTRASI', quotaTarget: 8900, suaraPkb2024: 3820, rivalDominant: 'NasDem (Wahidin Halim)', warungCount: 9 },
-  { id: 'B3-SEL-02', cityName: 'Kota Tangerang Selatan', kecamatanName: 'Pamulang', kelurahanName: 'Pamulang Barat', dpt: 45600, tpsCount: 150, opportunityScore: 0.64, zone: 'KUNING_INFILTRASI', quotaTarget: 9800, suaraPkb2024: 4100, rivalDominant: 'PKS (Habib Idrus)', warungCount: 11 },
-  { id: 'B3-KAB-03', cityName: 'Kabupaten Tangerang', kecamatanName: 'Curug', kelurahanName: 'Curug Kulon', dpt: 29400, tpsCount: 98, opportunityScore: 0.61, zone: 'KUNING_INFILTRASI', quotaTarget: 7200, suaraPkb2024: 3150, rivalDominant: 'Golkar (Airin)', warungCount: 8 },
-  { id: 'B3-TNG-03', cityName: 'Kota Tangerang', kecamatanName: 'Tangerang', kelurahanName: 'Sukasari', dpt: 24500, tpsCount: 82, opportunityScore: 0.42, zone: 'MERAH_BERTAHAN', quotaTarget: 4100, suaraPkb2024: 1850, rivalDominant: 'PDIP (Rano Karno)', warungCount: 4 },
-  { id: 'B3-SEL-03', cityName: 'Kota Tangerang Selatan', kecamatanName: 'Serpong', kelurahanName: 'Lengkong Gudang', dpt: 43200, tpsCount: 124, opportunityScore: 0.76, zone: 'HIJAU_SERANG', quotaTarget: 10500, suaraPkb2024: 4800, rivalDominant: 'Golkar (Airin)', warungCount: 13 },
-  { id: 'B3-KAB-04', cityName: 'Kabupaten Tangerang', kecamatanName: 'Cikupa', kelurahanName: 'Bojong', dpt: 49500, tpsCount: 156, opportunityScore: 0.76, zone: 'HIJAU_SERANG', quotaTarget: 12800, suaraPkb2024: 5600, rivalDominant: 'PDIP (Marinus Gea)', warungCount: 17 },
-  { id: 'B3-TNG-04', cityName: 'Kota Tangerang', kecamatanName: 'Karawaci', kelurahanName: 'Nusa Jaya', dpt: 38700, tpsCount: 116, opportunityScore: 0.77, zone: 'HIJAU_SERANG', quotaTarget: 9400, suaraPkb2024: 4300, rivalDominant: 'NasDem (Wahidin Halim)', warungCount: 13 },
-  { id: 'B3-SEL-04', cityName: 'Kota Tangerang Selatan', kecamatanName: 'Ciputat', kelurahanName: 'Cipayung', dpt: 36200, tpsCount: 110, opportunityScore: 0.62, zone: 'KUNING_INFILTRASI', quotaTarget: 8400, suaraPkb2024: 3600, rivalDominant: 'Golkar (Airin)', warungCount: 10 },
-  { id: 'B3-KAB-05', cityName: 'Kabupaten Tangerang', kecamatanName: 'Kronjo & Mauk', kelurahanName: 'Mauk Timur', dpt: 35600, tpsCount: 110, opportunityScore: 0.71, zone: 'HIJAU_SERANG', quotaTarget: 8400, suaraPkb2024: 4100, rivalDominant: 'Golkar (Airin)', warungCount: 11 },
-  { id: 'B3-KAB-06', cityName: 'Kabupaten Tangerang', kecamatanName: 'Pakuhaji', kelurahanName: 'Pakuhaji Kota', dpt: 37400, tpsCount: 118, opportunityScore: 0.73, zone: 'HIJAU_SERANG', quotaTarget: 9100, suaraPkb2024: 4450, rivalDominant: 'PDIP (Marinus Gea)', warungCount: 12 },
-  { id: 'B3-KAB-07', cityName: 'Kabupaten Tangerang', kecamatanName: 'Teluknaga', kelurahanName: 'Kampung Melayu Barat', dpt: 38200, tpsCount: 118, opportunityScore: 0.75, zone: 'HIJAU_SERANG', quotaTarget: 9600, suaraPkb2024: 4650, rivalDominant: 'Golkar (Airin)', warungCount: 14 },
-  { id: 'B3-KAB-08', cityName: 'Kabupaten Tangerang', kecamatanName: 'Kosambi', kelurahanName: 'Salembaran Jaya', dpt: 34100, tpsCount: 105, opportunityScore: 0.67, zone: 'KUNING_INFILTRASI', quotaTarget: 8500, suaraPkb2024: 3700, rivalDominant: 'PDIP (Rano Karno)', warungCount: 10 },
-  { id: 'B3-KAB-09', cityName: 'Kabupaten Tangerang', kecamatanName: 'Balaraja', kelurahanName: 'Saga Balaraja', dpt: 41800, tpsCount: 130, opportunityScore: 0.65, zone: 'KUNING_INFILTRASI', quotaTarget: 10400, suaraPkb2024: 4200, rivalDominant: 'PDIP (Marinus Gea)', warungCount: 13 },
-  { id: 'B3-KAB-10', cityName: 'Kabupaten Tangerang', kecamatanName: 'Rajeg', kelurahanName: 'Sukatani Rajeg', dpt: 44500, tpsCount: 138, opportunityScore: 0.69, zone: 'KUNING_INFILTRASI', quotaTarget: 11000, suaraPkb2024: 4700, rivalDominant: 'PKS (Habib Idrus)', warungCount: 12 },
-  { id: 'B3-KAB-11', cityName: 'Kabupaten Tangerang', kecamatanName: 'Sepatan', kelurahanName: 'Kayu Agung', dpt: 36800, tpsCount: 112, opportunityScore: 0.72, zone: 'HIJAU_SERANG', quotaTarget: 8900, suaraPkb2024: 4320, rivalDominant: 'Golkar (Airin)', warungCount: 11 },
-  { id: 'B3-KAB-12', cityName: 'Kabupaten Tangerang', kecamatanName: 'Tigaraksa', kelurahanName: 'Kadu Agung', dpt: 45200, tpsCount: 142, opportunityScore: 0.70, zone: 'KUNING_INFILTRASI', quotaTarget: 11200, suaraPkb2024: 4800, rivalDominant: 'Golkar (Airin)', warungCount: 16 },
-  { id: 'B3-KAB-13', cityName: 'Kabupaten Tangerang', kecamatanName: 'Panongan', kelurahanName: 'Ciakar Panongan', dpt: 35100, tpsCount: 106, opportunityScore: 0.68, zone: 'KUNING_INFILTRASI', quotaTarget: 8600, suaraPkb2024: 3620, rivalDominant: 'Golkar (Airin)', warungCount: 10 },
-  { id: 'B3-KAB-14', cityName: 'Kabupaten Tangerang', kecamatanName: 'Legok', kelurahanName: 'Babakan Barat', dpt: 33200, tpsCount: 102, opportunityScore: 0.66, zone: 'KUNING_INFILTRASI', quotaTarget: 8200, suaraPkb2024: 3450, rivalDominant: 'Golkar (Airin)', warungCount: 9 },
-  { id: 'B3-KAB-15', cityName: 'Kabupaten Tangerang', kecamatanName: 'Cisauk', kelurahanName: 'Sampora Cisauk', dpt: 31200, tpsCount: 94, opportunityScore: 0.63, zone: 'KUNING_INFILTRASI', quotaTarget: 7800, suaraPkb2024: 3250, rivalDominant: 'PKS (Habib Idrus)', warungCount: 8 },
-  { id: 'B3-TNG-05', cityName: 'Kota Tangerang', kecamatanName: 'Benda', kelurahanName: 'Jurumudi Baru', dpt: 23800, tpsCount: 76, opportunityScore: 0.58, zone: 'KUNING_INFILTRASI', quotaTarget: 5400, suaraPkb2024: 2200, rivalDominant: 'NasDem (Wahidin Halim)', warungCount: 7 },
-  { id: 'B3-TNG-06', cityName: 'Kota Tangerang', kecamatanName: 'Neglasari', kelurahanName: 'Mekar Sari', dpt: 25400, tpsCount: 82, opportunityScore: 0.62, zone: 'KUNING_INFILTRASI', quotaTarget: 6200, suaraPkb2024: 2580, rivalDominant: 'NasDem (Wahidin Halim)', warungCount: 8 },
-  { id: 'B3-TNG-07', cityName: 'Kota Tangerang', kecamatanName: 'Batuceper', kelurahanName: 'Poris Gaga', dpt: 27900, tpsCount: 88, opportunityScore: 0.65, zone: 'KUNING_INFILTRASI', quotaTarget: 6800, suaraPkb2024: 2940, rivalDominant: 'NasDem (Wahidin Halim)', warungCount: 9 },
-  { id: 'B3-TNG-08', cityName: 'Kota Tangerang', kecamatanName: 'Periuk', kelurahanName: 'Gebang Raya', dpt: 32600, tpsCount: 96, opportunityScore: 0.75, zone: 'HIJAU_SERANG', quotaTarget: 7900, suaraPkb2024: 3910, rivalDominant: 'PDIP (Rano Karno)', warungCount: 11 },
-  { id: 'B3-TNG-09', cityName: 'Kota Tangerang', kecamatanName: 'Jatiuwung', kelurahanName: 'Manis Jaya', dpt: 26800, tpsCount: 84, opportunityScore: 0.60, zone: 'KUNING_INFILTRASI', quotaTarget: 6500, suaraPkb2024: 2700, rivalDominant: 'Golkar (Airin)', warungCount: 8 },
-  { id: 'B3-TNG-10', cityName: 'Kota Tangerang', kecamatanName: 'Karang Tengah', kelurahanName: 'Pondok Bahar', dpt: 30400, tpsCount: 92, opportunityScore: 0.59, zone: 'KUNING_INFILTRASI', quotaTarget: 7100, suaraPkb2024: 2980, rivalDominant: 'Golkar (Airin)', warungCount: 8 },
-  { id: 'B3-TNG-11', cityName: 'Kota Tangerang', kecamatanName: 'Ciledug', kelurahanName: 'Sudimara Barat', dpt: 42100, tpsCount: 128, opportunityScore: 0.64, zone: 'KUNING_INFILTRASI', quotaTarget: 10200, suaraPkb2024: 4300, rivalDominant: 'PKS (Habib Idrus)', warungCount: 12 },
-  { id: 'B3-TNG-12', cityName: 'Kota Tangerang', kecamatanName: 'Larangan', kelurahanName: 'Larangan Utara', dpt: 29500, tpsCount: 89, opportunityScore: 0.52, zone: 'MERAH_BERTAHAN', quotaTarget: 6800, suaraPkb2024: 2150, rivalDominant: 'PKS (Habib Idrus)', warungCount: 7 },
-  { id: 'B3-SEL-05', cityName: 'Kota Tangerang Selatan', kecamatanName: 'Serpong Utara', kelurahanName: 'Pondok Jagung', dpt: 35800, tpsCount: 108, opportunityScore: 0.70, zone: 'KUNING_INFILTRASI', quotaTarget: 8600, suaraPkb2024: 3900, rivalDominant: 'Golkar (Airin)', warungCount: 10 },
-  { id: 'B3-SEL-06', cityName: 'Kota Tangerang Selatan', kecamatanName: 'Setu', kelurahanName: 'Muncul & Babakan', dpt: 24600, tpsCount: 78, opportunityScore: 0.65, zone: 'KUNING_INFILTRASI', quotaTarget: 5900, suaraPkb2024: 2650, rivalDominant: 'PKS (Habib Idrus)', warungCount: 7 },
-  { id: 'B3-SEL-07', cityName: 'Kota Tangerang Selatan', kecamatanName: 'Ciputat Timur', kelurahanName: 'Pisangan & Rengas', dpt: 30800, tpsCount: 92, opportunityScore: 0.54, zone: 'MERAH_BERTAHAN', quotaTarget: 7100, suaraPkb2024: 2300, rivalDominant: 'Golkar (Airin)', warungCount: 8 },
+  {
+    "id": "KAB-KLD-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kelapa Dua",
+    "kelurahanName": "Bojong Nangka",
+    "dpt": 28400,
+    "tpsCount": 94,
+    "opportunityScore": 0.88,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 7400,
+    "suaraPkb2024": 3850,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 9
+  },
+  {
+    "id": "KAB-KLD-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kelapa Dua",
+    "kelurahanName": "Kelapa Dua",
+    "dpt": 26200,
+    "tpsCount": 86,
+    "opportunityScore": 0.84,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6800,
+    "suaraPkb2024": 3400,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 8
+  },
+  {
+    "id": "KAB-KLD-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kelapa Dua",
+    "kelurahanName": "Bencongan",
+    "dpt": 24500,
+    "tpsCount": 80,
+    "opportunityScore": 0.82,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6200,
+    "suaraPkb2024": 3100,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-KLD-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kelapa Dua",
+    "kelurahanName": "Bencongan Indah",
+    "dpt": 22100,
+    "tpsCount": 72,
+    "opportunityScore": 0.8,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5600,
+    "suaraPkb2024": 2800,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-KLD-05",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kelapa Dua",
+    "kelurahanName": "Pakulonan Barat",
+    "dpt": 19800,
+    "tpsCount": 66,
+    "opportunityScore": 0.76,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4900,
+    "suaraPkb2024": 2300,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-KLD-06",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kelapa Dua",
+    "kelurahanName": "Curug Sangereng",
+    "dpt": 16400,
+    "tpsCount": 54,
+    "opportunityScore": 0.74,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4100,
+    "suaraPkb2024": 1950,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 4
+  },
+  {
+    "id": "KAB-PSK-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pasar Kemis",
+    "kelurahanName": "Kuta Bumi",
+    "dpt": 31200,
+    "tpsCount": 102,
+    "opportunityScore": 0.82,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 8200,
+    "suaraPkb2024": 4200,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 11
+  },
+  {
+    "id": "KAB-PSK-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pasar Kemis",
+    "kelurahanName": "Sindang Sari",
+    "dpt": 27400,
+    "tpsCount": 90,
+    "opportunityScore": 0.79,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 7100,
+    "suaraPkb2024": 3600,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 9
+  },
+  {
+    "id": "KAB-PSK-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pasar Kemis",
+    "kelurahanName": "Kuta Jaya",
+    "dpt": 25100,
+    "tpsCount": 82,
+    "opportunityScore": 0.77,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6400,
+    "suaraPkb2024": 3150,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 8
+  },
+  {
+    "id": "KAB-PSK-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pasar Kemis",
+    "kelurahanName": "Kuta Baru",
+    "dpt": 23600,
+    "tpsCount": 78,
+    "opportunityScore": 0.75,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5900,
+    "suaraPkb2024": 2900,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-PSK-05",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pasar Kemis",
+    "kelurahanName": "Gelam Jaya",
+    "dpt": 28900,
+    "tpsCount": 94,
+    "opportunityScore": 0.78,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 7400,
+    "suaraPkb2024": 3700,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 9
+  },
+  {
+    "id": "KAB-PSK-06",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pasar Kemis",
+    "kelurahanName": "Desa Pasar Kemis",
+    "dpt": 21800,
+    "tpsCount": 72,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5200,
+    "suaraPkb2024": 2500,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-PSK-07",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pasar Kemis",
+    "kelurahanName": "Suka Asih",
+    "dpt": 19400,
+    "tpsCount": 64,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4800,
+    "suaraPkb2024": 2300,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-CKP-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cikupa",
+    "kelurahanName": "Bojong",
+    "dpt": 26800,
+    "tpsCount": 88,
+    "opportunityScore": 0.81,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 7000,
+    "suaraPkb2024": 3500,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 9
+  },
+  {
+    "id": "KAB-CKP-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cikupa",
+    "kelurahanName": "Bunder",
+    "dpt": 24200,
+    "tpsCount": 80,
+    "opportunityScore": 0.78,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6300,
+    "suaraPkb2024": 3100,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 8
+  },
+  {
+    "id": "KAB-CKP-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cikupa",
+    "kelurahanName": "Desa Cikupa",
+    "dpt": 22500,
+    "tpsCount": 74,
+    "opportunityScore": 0.76,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5800,
+    "suaraPkb2024": 2850,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-CKP-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cikupa",
+    "kelurahanName": "Pasir Gadung",
+    "dpt": 20400,
+    "tpsCount": 68,
+    "opportunityScore": 0.75,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5200,
+    "suaraPkb2024": 2550,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-CKP-05",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cikupa",
+    "kelurahanName": "Talaga",
+    "dpt": 18200,
+    "tpsCount": 60,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4500,
+    "suaraPkb2024": 2150,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-CKP-06",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cikupa",
+    "kelurahanName": "Bitung Jaya",
+    "dpt": 19600,
+    "tpsCount": 64,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4800,
+    "suaraPkb2024": 2350,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-CRG-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Curug",
+    "kelurahanName": "Curug Kulon",
+    "dpt": 18400,
+    "tpsCount": 60,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4500,
+    "suaraPkb2024": 2100,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-CRG-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Curug",
+    "kelurahanName": "Curug Wetan",
+    "dpt": 16800,
+    "tpsCount": 56,
+    "opportunityScore": 0.65,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4000,
+    "suaraPkb2024": 1900,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-CRG-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Curug",
+    "kelurahanName": "Sukabakti",
+    "dpt": 17200,
+    "tpsCount": 58,
+    "opportunityScore": 0.67,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4200,
+    "suaraPkb2024": 1980,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-CRG-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Curug",
+    "kelurahanName": "Kadu Jaya",
+    "dpt": 19100,
+    "tpsCount": 64,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4700,
+    "suaraPkb2024": 2250,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-KRN-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kronjo & Mauk",
+    "kelurahanName": "Mauk Timur",
+    "dpt": 19400,
+    "tpsCount": 64,
+    "opportunityScore": 0.78,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4900,
+    "suaraPkb2024": 2400,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-KRN-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kronjo & Mauk",
+    "kelurahanName": "Kronjo",
+    "dpt": 21200,
+    "tpsCount": 70,
+    "opportunityScore": 0.76,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5200,
+    "suaraPkb2024": 2600,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-KRN-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kronjo & Mauk",
+    "kelurahanName": "Pasilian",
+    "dpt": 16500,
+    "tpsCount": 54,
+    "opportunityScore": 0.71,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4000,
+    "suaraPkb2024": 1950,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-KRN-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kronjo & Mauk",
+    "kelurahanName": "Tegal Kunir Lor",
+    "dpt": 15800,
+    "tpsCount": 52,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3800,
+    "suaraPkb2024": 1800,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-PKH-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pakuhaji",
+    "kelurahanName": "Pakuhaji Kota",
+    "dpt": 20800,
+    "tpsCount": 68,
+    "opportunityScore": 0.78,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5100,
+    "suaraPkb2024": 2550,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-PKH-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pakuhaji",
+    "kelurahanName": "Kohod",
+    "dpt": 18400,
+    "tpsCount": 60,
+    "opportunityScore": 0.75,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4500,
+    "suaraPkb2024": 2200,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-PKH-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pakuhaji",
+    "kelurahanName": "Kramat",
+    "dpt": 16900,
+    "tpsCount": 56,
+    "opportunityScore": 0.72,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4100,
+    "suaraPkb2024": 2000,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-PKH-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Pakuhaji",
+    "kelurahanName": "Sukawali",
+    "dpt": 15200,
+    "tpsCount": 50,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3700,
+    "suaraPkb2024": 1780,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-TLK-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Teluknaga",
+    "kelurahanName": "Kampung Melayu Barat",
+    "dpt": 21400,
+    "tpsCount": 70,
+    "opportunityScore": 0.8,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5400,
+    "suaraPkb2024": 2700,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 8
+  },
+  {
+    "id": "KAB-TLK-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Teluknaga",
+    "kelurahanName": "Kampung Melayu Timur",
+    "dpt": 19200,
+    "tpsCount": 64,
+    "opportunityScore": 0.77,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4800,
+    "suaraPkb2024": 2350,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-TLK-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Teluknaga",
+    "kelurahanName": "Tanjung Pasir",
+    "dpt": 17800,
+    "tpsCount": 58,
+    "opportunityScore": 0.75,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4400,
+    "suaraPkb2024": 2150,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-TLK-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Teluknaga",
+    "kelurahanName": "Desa Teluknaga",
+    "dpt": 18600,
+    "tpsCount": 60,
+    "opportunityScore": 0.74,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4500,
+    "suaraPkb2024": 2200,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-KSB-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kosambi",
+    "kelurahanName": "Salembaran Jaya",
+    "dpt": 20500,
+    "tpsCount": 66,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5000,
+    "suaraPkb2024": 2300,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-KSB-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kosambi",
+    "kelurahanName": "Dadap",
+    "dpt": 24800,
+    "tpsCount": 80,
+    "opportunityScore": 0.58,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 5500,
+    "suaraPkb2024": 2100,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-KSB-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kosambi",
+    "kelurahanName": "Kosambi Barat",
+    "dpt": 17600,
+    "tpsCount": 56,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4200,
+    "suaraPkb2024": 1950,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-KSB-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Kosambi",
+    "kelurahanName": "Cengklong",
+    "dpt": 15400,
+    "tpsCount": 50,
+    "opportunityScore": 0.66,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3700,
+    "suaraPkb2024": 1700,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-BLR-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Balaraja",
+    "kelurahanName": "Saga Balaraja",
+    "dpt": 23800,
+    "tpsCount": 78,
+    "opportunityScore": 0.73,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5800,
+    "suaraPkb2024": 2700,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-BLR-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Balaraja",
+    "kelurahanName": "Desa Balaraja",
+    "dpt": 20400,
+    "tpsCount": 66,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4900,
+    "suaraPkb2024": 2250,
+    "rivalDominant": "PDIP (Marinus Gea)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-BLR-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Balaraja",
+    "kelurahanName": "Cangkudu",
+    "dpt": 19100,
+    "tpsCount": 62,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4600,
+    "suaraPkb2024": 2100,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-BLR-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Balaraja",
+    "kelurahanName": "Tobat",
+    "dpt": 17500,
+    "tpsCount": 56,
+    "opportunityScore": 0.66,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4200,
+    "suaraPkb2024": 1900,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-RJG-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Rajeg",
+    "kelurahanName": "Sukatani Rajeg",
+    "dpt": 25600,
+    "tpsCount": 82,
+    "opportunityScore": 0.75,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 6200,
+    "suaraPkb2024": 2900,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 8
+  },
+  {
+    "id": "KAB-RJG-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Rajeg",
+    "kelurahanName": "Desa Rajeg",
+    "dpt": 21800,
+    "tpsCount": 70,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5200,
+    "suaraPkb2024": 2400,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-RJG-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Rajeg",
+    "kelurahanName": "Tanjakan",
+    "dpt": 18900,
+    "tpsCount": 60,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4500,
+    "suaraPkb2024": 2050,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-RJG-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Rajeg",
+    "kelurahanName": "Mekarsari",
+    "dpt": 19400,
+    "tpsCount": 62,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4600,
+    "suaraPkb2024": 2100,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-SPT-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Sepatan",
+    "kelurahanName": "Kayu Agung",
+    "dpt": 21600,
+    "tpsCount": 70,
+    "opportunityScore": 0.78,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5300,
+    "suaraPkb2024": 2650,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-SPT-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Sepatan",
+    "kelurahanName": "Sepatan Kota",
+    "dpt": 19400,
+    "tpsCount": 62,
+    "opportunityScore": 0.75,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4700,
+    "suaraPkb2024": 2300,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-SPT-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Sepatan",
+    "kelurahanName": "Sarakan",
+    "dpt": 17800,
+    "tpsCount": 58,
+    "opportunityScore": 0.73,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4300,
+    "suaraPkb2024": 2100,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-SPT-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Sepatan",
+    "kelurahanName": "Pisangan Jaya",
+    "dpt": 19800,
+    "tpsCount": 64,
+    "opportunityScore": 0.74,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4800,
+    "suaraPkb2024": 2350,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-TGR-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Tigaraksa",
+    "kelurahanName": "Kadu Agung",
+    "dpt": 25200,
+    "tpsCount": 82,
+    "opportunityScore": 0.76,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 6100,
+    "suaraPkb2024": 2900,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 8
+  },
+  {
+    "id": "KAB-TGR-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Tigaraksa",
+    "kelurahanName": "Tigaraksa Kota",
+    "dpt": 22400,
+    "tpsCount": 72,
+    "opportunityScore": 0.73,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5400,
+    "suaraPkb2024": 2550,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-TGR-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Tigaraksa",
+    "kelurahanName": "Matagara",
+    "dpt": 19600,
+    "tpsCount": 64,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4700,
+    "suaraPkb2024": 2200,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-TGR-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Tigaraksa",
+    "kelurahanName": "Pasir Bolang",
+    "dpt": 17800,
+    "tpsCount": 58,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4300,
+    "suaraPkb2024": 2000,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-PNG-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Panongan",
+    "kelurahanName": "Ciakar Panongan",
+    "dpt": 21800,
+    "tpsCount": 70,
+    "opportunityScore": 0.74,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5200,
+    "suaraPkb2024": 2450,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "KAB-PNG-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Panongan",
+    "kelurahanName": "Panongan",
+    "dpt": 18900,
+    "tpsCount": 60,
+    "opportunityScore": 0.71,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4500,
+    "suaraPkb2024": 2100,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-PNG-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Panongan",
+    "kelurahanName": "Mekar Jaya",
+    "dpt": 17500,
+    "tpsCount": 56,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4200,
+    "suaraPkb2024": 1950,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-PNG-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Panongan",
+    "kelurahanName": "Peusar",
+    "dpt": 16200,
+    "tpsCount": 52,
+    "opportunityScore": 0.67,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3900,
+    "suaraPkb2024": 1800,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-LGK-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Legok",
+    "kelurahanName": "Babakan Barat",
+    "dpt": 20400,
+    "tpsCount": 66,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4900,
+    "suaraPkb2024": 2300,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-LGK-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Legok",
+    "kelurahanName": "Desa Legok",
+    "dpt": 18200,
+    "tpsCount": 58,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4400,
+    "suaraPkb2024": 2050,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-LGK-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Legok",
+    "kelurahanName": "Cirarab",
+    "dpt": 16500,
+    "tpsCount": 52,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3950,
+    "suaraPkb2024": 1850,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-LGK-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Legok",
+    "kelurahanName": "Bojongkamal",
+    "dpt": 15800,
+    "tpsCount": 50,
+    "opportunityScore": 0.66,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3800,
+    "suaraPkb2024": 1750,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-CSK-01",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cisauk",
+    "kelurahanName": "Sampora Cisauk",
+    "dpt": 19600,
+    "tpsCount": 62,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4700,
+    "suaraPkb2024": 2200,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 6
+  },
+  {
+    "id": "KAB-CSK-02",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cisauk",
+    "kelurahanName": "Desa Cisauk",
+    "dpt": 17800,
+    "tpsCount": 56,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4300,
+    "suaraPkb2024": 2000,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-CSK-03",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cisauk",
+    "kelurahanName": "Cibogo",
+    "dpt": 16200,
+    "tpsCount": 52,
+    "opportunityScore": 0.66,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3900,
+    "suaraPkb2024": 1800,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  },
+  {
+    "id": "KAB-CSK-04",
+    "cityName": "Kabupaten Tangerang",
+    "kecamatanName": "Cisauk",
+    "kelurahanName": "Suradita",
+    "dpt": 18400,
+    "tpsCount": 58,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4400,
+    "suaraPkb2024": 2050,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-CPD-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Cipondoh",
+    "kelurahanName": "Cipondoh Makmur",
+    "dpt": 24200,
+    "tpsCount": 80,
+    "opportunityScore": 0.85,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6800,
+    "suaraPkb2024": 3500,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 9
+  },
+  {
+    "id": "TNG-CPD-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Cipondoh",
+    "kelurahanName": "Poris Plawad Utara",
+    "dpt": 21500,
+    "tpsCount": 72,
+    "opportunityScore": 0.82,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6000,
+    "suaraPkb2024": 3100,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 8
+  },
+  {
+    "id": "TNG-CPD-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Cipondoh",
+    "kelurahanName": "Cipondoh Indah",
+    "dpt": 20800,
+    "tpsCount": 68,
+    "opportunityScore": 0.8,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5800,
+    "suaraPkb2024": 2950,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 8
+  },
+  {
+    "id": "TNG-CPD-04",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Cipondoh",
+    "kelurahanName": "Poris Plawad",
+    "dpt": 19600,
+    "tpsCount": 64,
+    "opportunityScore": 0.78,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5400,
+    "suaraPkb2024": 2750,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-CPD-05",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Cipondoh",
+    "kelurahanName": "Kenanga",
+    "dpt": 18200,
+    "tpsCount": 60,
+    "opportunityScore": 0.76,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5000,
+    "suaraPkb2024": 2500,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-CPD-06",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Cipondoh",
+    "kelurahanName": "Petir",
+    "dpt": 19400,
+    "tpsCount": 62,
+    "opportunityScore": 0.79,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5300,
+    "suaraPkb2024": 2680,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-PNG-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Pinang",
+    "kelurahanName": "Kunciran Indah",
+    "dpt": 23400,
+    "tpsCount": 76,
+    "opportunityScore": 0.74,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5700,
+    "suaraPkb2024": 2700,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-PNG-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Pinang",
+    "kelurahanName": "Kunciran Jaya",
+    "dpt": 20800,
+    "tpsCount": 68,
+    "opportunityScore": 0.71,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5000,
+    "suaraPkb2024": 2350,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-PNG-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Pinang",
+    "kelurahanName": "Pinang",
+    "dpt": 19500,
+    "tpsCount": 64,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4700,
+    "suaraPkb2024": 2200,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-PNG-04",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Pinang",
+    "kelurahanName": "Nerogtog",
+    "dpt": 18200,
+    "tpsCount": 60,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4400,
+    "suaraPkb2024": 2050,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-KRW-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Karawaci",
+    "kelurahanName": "Nusa Jaya",
+    "dpt": 22800,
+    "tpsCount": 74,
+    "opportunityScore": 0.81,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6200,
+    "suaraPkb2024": 3100,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 8
+  },
+  {
+    "id": "TNG-KRW-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Karawaci",
+    "kelurahanName": "Karawaci Baru",
+    "dpt": 20500,
+    "tpsCount": 66,
+    "opportunityScore": 0.79,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5500,
+    "suaraPkb2024": 2750,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-KRW-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Karawaci",
+    "kelurahanName": "Cimone",
+    "dpt": 19800,
+    "tpsCount": 64,
+    "opportunityScore": 0.77,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5300,
+    "suaraPkb2024": 2600,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-KRW-04",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Karawaci",
+    "kelurahanName": "Bojong Jaya",
+    "dpt": 18400,
+    "tpsCount": 60,
+    "opportunityScore": 0.75,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 4900,
+    "suaraPkb2024": 2400,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-TGR-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Tangerang",
+    "kelurahanName": "Sukasari",
+    "dpt": 18200,
+    "tpsCount": 60,
+    "opportunityScore": 0.48,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 3500,
+    "suaraPkb2024": 1500,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 4
+  },
+  {
+    "id": "TNG-TGR-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Tangerang",
+    "kelurahanName": "Babakan",
+    "dpt": 16900,
+    "tpsCount": 56,
+    "opportunityScore": 0.45,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 3200,
+    "suaraPkb2024": 1350,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 4
+  },
+  {
+    "id": "TNG-TGR-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Tangerang",
+    "kelurahanName": "Cikokol",
+    "dpt": 21400,
+    "tpsCount": 70,
+    "opportunityScore": 0.52,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 4200,
+    "suaraPkb2024": 1800,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-TGR-04",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Tangerang",
+    "kelurahanName": "Tanah Tinggi",
+    "dpt": 19800,
+    "tpsCount": 64,
+    "opportunityScore": 0.5,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 3800,
+    "suaraPkb2024": 1650,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-BND-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Benda",
+    "kelurahanName": "Jurumudi Baru",
+    "dpt": 17800,
+    "tpsCount": 58,
+    "opportunityScore": 0.65,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4100,
+    "suaraPkb2024": 1850,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-BND-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Benda",
+    "kelurahanName": "Benda",
+    "dpt": 16200,
+    "tpsCount": 52,
+    "opportunityScore": 0.62,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3700,
+    "suaraPkb2024": 1650,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-BND-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Benda",
+    "kelurahanName": "Belendung",
+    "dpt": 15400,
+    "tpsCount": 50,
+    "opportunityScore": 0.6,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3500,
+    "suaraPkb2024": 1550,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 4
+  },
+  {
+    "id": "TNG-NGL-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Neglasari",
+    "kelurahanName": "Mekar Sari",
+    "dpt": 19400,
+    "tpsCount": 64,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4700,
+    "suaraPkb2024": 2150,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-NGL-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Neglasari",
+    "kelurahanName": "Karangsari",
+    "dpt": 17800,
+    "tpsCount": 58,
+    "opportunityScore": 0.65,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4250,
+    "suaraPkb2024": 1950,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-NGL-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Neglasari",
+    "kelurahanName": "Selapajang Jaya",
+    "dpt": 16500,
+    "tpsCount": 54,
+    "opportunityScore": 0.63,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3900,
+    "suaraPkb2024": 1800,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-BTC-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Batuceper",
+    "kelurahanName": "Poris Gaga",
+    "dpt": 20800,
+    "tpsCount": 68,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5100,
+    "suaraPkb2024": 2350,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-BTC-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Batuceper",
+    "kelurahanName": "Batuceper",
+    "dpt": 18600,
+    "tpsCount": 60,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4500,
+    "suaraPkb2024": 2050,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-BTC-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Batuceper",
+    "kelurahanName": "Kebon Besar",
+    "dpt": 17400,
+    "tpsCount": 56,
+    "opportunityScore": 0.67,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4200,
+    "suaraPkb2024": 1900,
+    "rivalDominant": "NasDem (Wahidin Halim)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-PRK-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Periuk",
+    "kelurahanName": "Gebang Raya",
+    "dpt": 23500,
+    "tpsCount": 76,
+    "opportunityScore": 0.81,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6200,
+    "suaraPkb2024": 3050,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 8
+  },
+  {
+    "id": "TNG-PRK-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Periuk",
+    "kelurahanName": "Periuk Jaya",
+    "dpt": 20400,
+    "tpsCount": 66,
+    "opportunityScore": 0.78,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5300,
+    "suaraPkb2024": 2600,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-PRK-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Periuk",
+    "kelurahanName": "Sangiang Jaya",
+    "dpt": 21800,
+    "tpsCount": 70,
+    "opportunityScore": 0.79,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5700,
+    "suaraPkb2024": 2800,
+    "rivalDominant": "PDIP (Rano Karno)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-JTW-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Jatiuwung",
+    "kelurahanName": "Manis Jaya",
+    "dpt": 19800,
+    "tpsCount": 64,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4800,
+    "suaraPkb2024": 2200,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-JTW-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Jatiuwung",
+    "kelurahanName": "Jatake",
+    "dpt": 18500,
+    "tpsCount": 60,
+    "opportunityScore": 0.66,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4500,
+    "suaraPkb2024": 2050,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-JTW-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Jatiuwung",
+    "kelurahanName": "Pasir Jaya",
+    "dpt": 17200,
+    "tpsCount": 56,
+    "opportunityScore": 0.64,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4100,
+    "suaraPkb2024": 1900,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-KRT-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Karang Tengah",
+    "kelurahanName": "Pondok Bahar",
+    "dpt": 21800,
+    "tpsCount": 70,
+    "opportunityScore": 0.66,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5200,
+    "suaraPkb2024": 2400,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-KRT-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Karang Tengah",
+    "kelurahanName": "Karang Tengah",
+    "dpt": 19400,
+    "tpsCount": 62,
+    "opportunityScore": 0.64,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4600,
+    "suaraPkb2024": 2100,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "TNG-KRT-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Karang Tengah",
+    "kelurahanName": "Pedurenan",
+    "dpt": 18600,
+    "tpsCount": 60,
+    "opportunityScore": 0.63,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4400,
+    "suaraPkb2024": 2000,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-CLD-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Ciledug",
+    "kelurahanName": "Sudimara Barat",
+    "dpt": 25800,
+    "tpsCount": 84,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 6300,
+    "suaraPkb2024": 2900,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 8
+  },
+  {
+    "id": "TNG-CLD-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Ciledug",
+    "kelurahanName": "Paninggilan",
+    "dpt": 23600,
+    "tpsCount": 76,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5700,
+    "suaraPkb2024": 2600,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-CLD-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Ciledug",
+    "kelurahanName": "Sudimara Timur",
+    "dpt": 21900,
+    "tpsCount": 70,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5300,
+    "suaraPkb2024": 2400,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 7
+  },
+  {
+    "id": "TNG-LRG-01",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Larangan",
+    "kelurahanName": "Larangan Utara",
+    "dpt": 20500,
+    "tpsCount": 66,
+    "opportunityScore": 0.58,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 4600,
+    "suaraPkb2024": 1900,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-LRG-02",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Larangan",
+    "kelurahanName": "Kreo",
+    "dpt": 19200,
+    "tpsCount": 62,
+    "opportunityScore": 0.55,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 4300,
+    "suaraPkb2024": 1750,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  },
+  {
+    "id": "TNG-LRG-03",
+    "cityName": "Kota Tangerang",
+    "kecamatanName": "Larangan",
+    "kelurahanName": "Cipadu",
+    "dpt": 18400,
+    "tpsCount": 60,
+    "opportunityScore": 0.54,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 4100,
+    "suaraPkb2024": 1700,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  },
+  {
+    "id": "SEL-PAR-01",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pondok Aren",
+    "kelurahanName": "Jurang Mangu Timur",
+    "dpt": 27200,
+    "tpsCount": 88,
+    "opportunityScore": 0.84,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 7200,
+    "suaraPkb2024": 3600,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 9
+  },
+  {
+    "id": "SEL-PAR-02",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pondok Aren",
+    "kelurahanName": "Pondok Kacang Barat",
+    "dpt": 23800,
+    "tpsCount": 78,
+    "opportunityScore": 0.81,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6200,
+    "suaraPkb2024": 3050,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 8
+  },
+  {
+    "id": "SEL-PAR-03",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pondok Aren",
+    "kelurahanName": "Bintaro",
+    "dpt": 28500,
+    "tpsCount": 92,
+    "opportunityScore": 0.76,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 6800,
+    "suaraPkb2024": 3200,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 8
+  },
+  {
+    "id": "SEL-PAR-04",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pondok Aren",
+    "kelurahanName": "Pondok Aren",
+    "dpt": 24900,
+    "tpsCount": 80,
+    "opportunityScore": 0.8,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6500,
+    "suaraPkb2024": 3150,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 8
+  },
+  {
+    "id": "SEL-PAR-05",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pondok Aren",
+    "kelurahanName": "Jurang Mangu Barat",
+    "dpt": 22400,
+    "tpsCount": 72,
+    "opportunityScore": 0.79,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5800,
+    "suaraPkb2024": 2850,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "SEL-PML-01",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pamulang",
+    "kelurahanName": "Pamulang Barat",
+    "dpt": 28900,
+    "tpsCount": 94,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 6900,
+    "suaraPkb2024": 3100,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 8
+  },
+  {
+    "id": "SEL-PML-02",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pamulang",
+    "kelurahanName": "Pamulang Timur",
+    "dpt": 26400,
+    "tpsCount": 86,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 6200,
+    "suaraPkb2024": 2800,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 7
+  },
+  {
+    "id": "SEL-PML-03",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pamulang",
+    "kelurahanName": "Pondok Benda",
+    "dpt": 27800,
+    "tpsCount": 90,
+    "opportunityScore": 0.71,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 6500,
+    "suaraPkb2024": 2950,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 8
+  },
+  {
+    "id": "SEL-PML-04",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Pamulang",
+    "kelurahanName": "Benda Baru",
+    "dpt": 24500,
+    "tpsCount": 80,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5700,
+    "suaraPkb2024": 2550,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 7
+  },
+  {
+    "id": "SEL-SRP-01",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Serpong",
+    "kelurahanName": "Lengkong Gudang",
+    "dpt": 26500,
+    "tpsCount": 86,
+    "opportunityScore": 0.82,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 7100,
+    "suaraPkb2024": 3550,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 9
+  },
+  {
+    "id": "SEL-SRP-02",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Serpong",
+    "kelurahanName": "Rawa Buntu",
+    "dpt": 25200,
+    "tpsCount": 82,
+    "opportunityScore": 0.8,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6700,
+    "suaraPkb2024": 3300,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 8
+  },
+  {
+    "id": "SEL-SRP-03",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Serpong",
+    "kelurahanName": "Serpong Kota",
+    "dpt": 23400,
+    "tpsCount": 76,
+    "opportunityScore": 0.78,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 6100,
+    "suaraPkb2024": 3000,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 8
+  },
+  {
+    "id": "SEL-SRP-04",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Serpong",
+    "kelurahanName": "Ciater",
+    "dpt": 22100,
+    "tpsCount": 72,
+    "opportunityScore": 0.76,
+    "zone": "HIJAU_SERANG",
+    "quotaTarget": 5800,
+    "suaraPkb2024": 2850,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "SEL-SRU-01",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Serpong Utara",
+    "kelurahanName": "Pondok Jagung",
+    "dpt": 24200,
+    "tpsCount": 78,
+    "opportunityScore": 0.74,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5800,
+    "suaraPkb2024": 2700,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "SEL-SRU-02",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Serpong Utara",
+    "kelurahanName": "Paku Jaya",
+    "dpt": 22800,
+    "tpsCount": 74,
+    "opportunityScore": 0.72,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5400,
+    "suaraPkb2024": 2500,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "SEL-SRU-03",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Serpong Utara",
+    "kelurahanName": "Jelupang",
+    "dpt": 21500,
+    "tpsCount": 70,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5100,
+    "suaraPkb2024": 2350,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "SEL-CPT-01",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Ciputat",
+    "kelurahanName": "Cipayung",
+    "dpt": 23500,
+    "tpsCount": 76,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5500,
+    "suaraPkb2024": 2450,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "SEL-CPT-02",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Ciputat",
+    "kelurahanName": "Jombang",
+    "dpt": 24800,
+    "tpsCount": 80,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5800,
+    "suaraPkb2024": 2600,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 7
+  },
+  {
+    "id": "SEL-CPT-03",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Ciputat",
+    "kelurahanName": "Ciputat Kota",
+    "dpt": 21900,
+    "tpsCount": 72,
+    "opportunityScore": 0.67,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 5100,
+    "suaraPkb2024": 2250,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "SEL-CPTM-01",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Ciputat Timur",
+    "kelurahanName": "Pisangan",
+    "dpt": 21500,
+    "tpsCount": 70,
+    "opportunityScore": 0.58,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 4700,
+    "suaraPkb2024": 1950,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "SEL-CPTM-02",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Ciputat Timur",
+    "kelurahanName": "Pondok Ranji",
+    "dpt": 22800,
+    "tpsCount": 74,
+    "opportunityScore": 0.56,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 5000,
+    "suaraPkb2024": 2100,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 6
+  },
+  {
+    "id": "SEL-CPTM-03",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Ciputat Timur",
+    "kelurahanName": "Cireundeu",
+    "dpt": 19800,
+    "tpsCount": 64,
+    "opportunityScore": 0.54,
+    "zone": "MERAH_BERTAHAN",
+    "quotaTarget": 4300,
+    "suaraPkb2024": 1780,
+    "rivalDominant": "Golkar (Airin)",
+    "warungCount": 5
+  },
+  {
+    "id": "SEL-STU-01",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Setu",
+    "kelurahanName": "Muncul",
+    "dpt": 17500,
+    "tpsCount": 56,
+    "opportunityScore": 0.7,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4200,
+    "suaraPkb2024": 1900,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  },
+  {
+    "id": "SEL-STU-02",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Setu",
+    "kelurahanName": "Babakan",
+    "dpt": 16200,
+    "tpsCount": 52,
+    "opportunityScore": 0.68,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 3900,
+    "suaraPkb2024": 1750,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  },
+  {
+    "id": "SEL-STU-03",
+    "cityName": "Kota Tangerang Selatan",
+    "kecamatanName": "Setu",
+    "kelurahanName": "Setu Kota",
+    "dpt": 18100,
+    "tpsCount": 58,
+    "opportunityScore": 0.69,
+    "zone": "KUNING_INFILTRASI",
+    "quotaTarget": 4350,
+    "suaraPkb2024": 1950,
+    "rivalDominant": "PKS (Habib Idrus)",
+    "warungCount": 5
+  }
 ];
+
 
 type MetricDisplay = 'TARGET' | 'TPS' | 'OPPORTUNITY';
 
 interface DapilTpsViewProps {
   initialCity?: string;
+}
+
+
+// Helper render sel peta spasial kelurahan di tingkat kecamatan
+function renderSubMapCells(
+  kelList: KelurahanData[],
+  selected: KelurahanData | null,
+  onSelect: (k: KelurahanData) => void
+) {
+  if (!kelList || kelList.length === 0) return null;
+  const n = kelList.length;
+  const cols = n <= 4 ? n : Math.ceil(n / 2);
+  const rows = n <= 4 ? 1 : 2;
+  const totalW = 820;
+  const totalH = 215;
+  const startX = 10;
+  const startY = 12;
+  const gapX = 10;
+  const gapY = 10;
+  const cellW = (totalW - gapX * (cols - 1)) / cols;
+  const cellH = rows === 1 ? totalH : (totalH - gapY) / 2;
+
+  return kelList.map((kel, idx) => {
+    const colIdx = idx % cols;
+    const rowIdx = Math.floor(idx / cols);
+    const x = startX + colIdx * (cellW + gapX);
+    const y = startY + rowIdx * (cellH + gapY);
+    const isSel = selected?.id === kel.id;
+    const zoneFill =
+      kel.zone === 'HIJAU_SERANG'
+        ? '#DCFCE7'
+        : kel.zone === 'KUNING_INFILTRASI'
+        ? '#FEF9C3'
+        : '#FEE2E2';
+    const zoneBorder = isSel
+      ? '#042F1C'
+      : kel.zone === 'HIJAU_SERANG'
+      ? '#10B981'
+      : kel.zone === 'KUNING_INFILTRASI'
+      ? '#F59E0B'
+      : '#EF4444';
+    const zoneText =
+      kel.zone === 'HIJAU_SERANG'
+        ? '#047857'
+        : kel.zone === 'KUNING_INFILTRASI'
+        ? '#B45309'
+        : '#B91C1C';
+
+    return (
+      <g
+        key={kel.id}
+        onClick={() => onSelect(kel)}
+        style={{ cursor: 'pointer', transition: 'all 0.15s ease' }}
+      >
+        <rect
+          x={x}
+          y={y}
+          width={cellW}
+          height={cellH}
+          rx={10}
+          fill={isSel ? '#ECFDF5' : zoneFill}
+          stroke={zoneBorder}
+          strokeWidth={isSel ? 2.6 : 1.2}
+          filter={isSel ? 'url(#polyActiveGlow)' : undefined}
+        />
+        <text
+          x={x + 12}
+          y={y + (rows === 1 ? 32 : 23)}
+          fill="#0F172A"
+          fontSize={rows === 1 ? 13.5 : 12}
+          fontWeight="800"
+        >
+          {kel.kelurahanName}
+        </text>
+        <text
+          x={x + 12}
+          y={y + (rows === 1 ? 52 : 42)}
+          fill="#64748B"
+          fontSize={rows === 1 ? 10.5 : 9.5}
+          fontWeight="600"
+        >
+          {kel.tpsCount} TPS · {kel.dpt.toLocaleString('id-ID')} DPT
+        </text>
+        <text
+          x={x + cellW - 12}
+          y={y + (rows === 1 ? 34 : 26)}
+          textAnchor="end"
+          fill="#0A5C36"
+          fontSize={rows === 1 ? 16 : 13.5}
+          fontWeight="800"
+          fontFamily="var(--mint-font-mono), monospace"
+        >
+          {kel.quotaTarget.toLocaleString('id-ID')}
+        </text>
+        <text
+          x={x + cellW - 12}
+          y={y + (rows === 1 ? 52 : 42)}
+          textAnchor="end"
+          fill={zoneText}
+          fontSize={rows === 1 ? 10 : 9}
+          fontWeight="700"
+        >
+          {(kel.opportunityScore * 100).toFixed(0)}% Peluang
+        </text>
+        {rows === 1 && (
+          <text
+            x={x + 12}
+            y={y + 80}
+            fill="#0F766E"
+            fontSize={10.5}
+            fontWeight="600"
+          >
+            🏪 {kel.warungCount} Warung · Rival: {kel.rivalDominant.split(' ')[0]}
+          </text>
+        )}
+      </g>
+    );
+  });
 }
 
 export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
@@ -681,6 +2642,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
   }, [initialCity]);
   const [selectedZone, setSelectedZone] = useState<string>('ALL');
   const [activeKecamatan, setActiveKecamatan] = useState<KecamatanMapNode | null>(null);
+  const [drilldownView, setDrilldownView] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [metricDisplay, setMetricDisplay] = useState<MetricDisplay>('TARGET');
   const [sortField, setSortField] = useState<keyof KelurahanData>('opportunityScore');
@@ -819,11 +2781,13 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
 
   const handleKecamatanClick = (node: KecamatanMapNode) => {
     if (didDragRef.current) return;
-    if (activeKecamatan?.id === node.id) {
+    if (activeKecamatan?.id === node.id && drilldownView) {
       setActiveKecamatan(null);
+      setDrilldownView(false);
     } else {
       setActiveKecamatan(node);
       setSelectedCity(node.cityName);
+      setDrilldownView(true);
     }
   };
 
@@ -1246,439 +3210,753 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
         </div>
 
         {/* The Broad Geographic Polygon Map Canvas (Tangerang Raya) */}
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            background: 'linear-gradient(160deg, #F6FAF8 0%, #EDF5F1 100%)',
-            border: '1px solid rgba(10, 92, 54, 0.12)',
-            borderRadius: '20px',
-            overflow: 'hidden',
-            boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.02)',
-            marginTop: '0.5rem',
-          }}
-        >
-          {/* Floating Zoom & Pan Control Pill */}
+        {drilldownView && activeKecamatan ? (
+          /* ========================================================= */
+          /* KECAMATAN SUB-DISTRICT DRILLDOWN CANVAS                  */
+          /* ========================================================= */
           <div
-            className="no-print"
             style={{
-              position: 'absolute',
-              bottom: '14px',
-              left: '14px',
-              zIndex: 12,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              background: 'rgba(255, 255, 255, 0.94)',
-              backdropFilter: 'blur(8px)',
-              border: '1px solid var(--mint-border)',
-              borderRadius: '12px',
-              padding: '4px',
-              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
-            }}
-          >
-            <button
-              type="button"
-              aria-label="Perbesar peta"
-              onClick={handleZoomIn}
-              style={{
-                width: '28px',
-                height: '28px',
-                border: 'none',
-                borderRadius: '8px',
-                background: '#F8FAF9',
-                color: '#0A5C36',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ZoomIn size={15} />
-            </button>
-            <span
-              className="num-mono"
-              style={{ fontSize: '0.7rem', fontWeight: 700, color: '#334155', padding: '0 4px' }}
-            >
-              {Math.round(mapZoom * 100)}%
-            </span>
-            <button
-              type="button"
-              aria-label="Perkecil peta"
-              onClick={handleZoomOut}
-              disabled={mapZoom <= 1}
-              style={{
-                width: '28px',
-                height: '28px',
-                border: 'none',
-                borderRadius: '8px',
-                background: '#F8FAF9',
-                color: mapZoom <= 1 ? '#CBD5E1' : '#0A5C36',
-                cursor: mapZoom <= 1 ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ZoomOut size={15} />
-            </button>
-            <button
-              type="button"
-              aria-label="Reset zoom peta"
-              onClick={handleResetView}
-              style={{
-                border: 'none',
-                borderRadius: '8px',
-                background: '#E8F5EE',
-                color: '#0A5C36',
-                cursor: 'pointer',
-                fontSize: '0.7rem',
-                fontWeight: 700,
-                padding: '0.25rem 0.5rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '3px',
-              }}
-            >
-              <RotateCcw size={12} />
-              <span>Reset</span>
-            </button>
-          </div>
-
-          <svg
-            viewBox="0 0 1000 580"
-            onPointerDown={handleMapPointerDown}
-            onPointerMove={handleMapPointerMove}
-            onPointerUp={handleMapPointerUp}
-            onPointerLeave={handleMapPointerUp}
-            style={{
+              position: 'relative',
               width: '100%',
-              height: 'auto',
-              display: 'block',
-              maxHeight: '610px',
-              cursor: mapZoom > 1 ? 'grab' : 'default',
-              touchAction: mapZoom > 1 ? 'none' : 'auto',
+              background: '#FFFFFF',
+              border: '1.5px solid rgba(10, 92, 54, 0.22)',
+              borderRadius: '20px',
+              overflow: 'hidden',
+              boxShadow: '0 10px 30px rgba(10, 92, 54, 0.08)',
+              marginTop: '0.5rem',
+              padding: '1.25rem 1.5rem',
+              animation: 'mintFadeInUp 0.25s ease both',
             }}
           >
-            <defs>
-              {/* Coastal sea gradient for Laut Jawa on the north */}
-              <linearGradient id="lautJawaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#DBEAFE" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#EFF6FF" stopOpacity="0.15" />
-              </linearGradient>
-
-              <filter id="polyShadow" x="-8%" y="-8%" width="116%" height="116%">
-                <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.08" />
-              </filter>
-              <filter id="polyActiveGlow" x="-15%" y="-15%" width="130%" height="130%">
-                <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#0A5C36" floodOpacity="0.32" />
-              </filter>
-
-              <pattern id="cartoGrid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
-                <circle cx="2" cy="2" r="1" fill="#94A3B8" opacity="0.28" />
-              </pattern>
-            </defs>
-
-            <g transform={`translate(${500 + mapPan.x}, ${290 + mapPan.y}) scale(${mapZoom}) translate(-500, -290)`}>
-
-            {/* Cartographic backdrop */}
-            <rect width="1000" height="580" fill="url(#cartoGrid)" />
-
-            {/* Soft Northern Coastline Band (Laut Jawa) */}
-            <path
-              d="M 0,0 L 1000,0 L 1000,92 Q 700,82 570,68 Q 445,56 315,72 Q 185,92 75,115 L 0,115 Z"
-              fill="url(#lautJawaGrad)"
-            />
-            <text x="340" y="34" textAnchor="middle" fill="#64748B" fontSize="11.5" fontWeight="700" letterSpacing="0.08em" opacity="0.8">
-              ~ Laut Jawa · Pesisir Pantura Tangerang ~
-            </text>
-
-            {/* Ambient neighboring province/city geographic labels outside polygons */}
-            <text x="34" y="295" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontWeight="600" transform="rotate(-90 34 295)">
-              ← Kab. Serang &amp; Lebak
-            </text>
-            <text x="955" y="295" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontWeight="600" transform="rotate(90 955 295)">
-              DKI Jakarta Timur / Barat →
-            </text>
-            <text x="640" y="562" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontWeight="600">
-              ↓ Kab. Bogor &amp; Kota Depok
-            </text>
-
-            {/* Corner sector tags outside polygons */}
-            <g transform="translate(82, 495)">
-              <rect x="0" y="0" width="142" height="24" rx="7" fill="rgba(255,255,255,0.88)" stroke="rgba(10,92,54,0.2)" />
-              <text x="71" y="15.5" textAnchor="middle" fill="#0A5C36" fontSize="10" fontWeight="700">
-                Kab. Tangerang (29 Kec)
-              </text>
-            </g>
-            <g transform="translate(740, 86)">
-              <rect x="0" y="0" width="144" height="24" rx="7" fill="rgba(255,255,255,0.88)" stroke="rgba(10,92,54,0.2)" />
-              <text x="72" y="15.5" textAnchor="middle" fill="#0A5C36" fontSize="10" fontWeight="700">
-                Kota Tangerang (13 Kec)
-              </text>
-            </g>
-            <g transform="translate(82, 526)">
-              <rect x="0" y="0" width="142" height="24" rx="7" fill="rgba(255,255,255,0.88)" stroke="rgba(16,185,129,0.25)" />
-              <text x="71" y="15.5" textAnchor="middle" fill="#0F766E" fontSize="10" fontWeight="700">
-                Tangsel (7 Kec) · Selatan
-              </text>
-            </g>
-
-            {/* Stylized Sungai Cisadane flowing South-to-North */}
-            <path
-              d="M 598,530 C 578,470 558,410 560,340 C 558,270 554,210 500,150 C 460,115 445,85 442,58"
-              fill="none"
-              stroke="#60A5FA"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-              opacity="0.45"
-              pointerEvents="none"
-            />
-            <path
-              d="M 598,530 C 578,470 558,410 560,340 C 558,270 554,210 500,150 C 460,115 445,85 442,58"
-              fill="none"
-              stroke="#93C5FD"
-              strokeWidth="1.5"
-              strokeDasharray="4 4"
-              opacity="0.7"
-              pointerEvents="none"
-            />
-
-            {/* Subtle Compass Rose in Bottom Right (away from top-right active pill) */}
-            <g transform="translate(948, 540)" opacity="0.72">
-              <circle cx="0" cy="0" r="18" fill="#FFFFFF" stroke="rgba(10,92,54,0.22)" strokeWidth="1.2" />
-              <path d="M 0,-12 L 3.8,-2 L -3.8,-2 Z" fill="#0A5C36" />
-              <path d="M 0,12 L 3.8,2 L -3.8,2 Z" fill="#CBD5E1" />
-              <text x="0" y="-14" textAnchor="middle" fill="#0A5C36" fontSize="7.5" fontWeight="800">U</text>
-            </g>
-
-            {/* Interlocking Geographic Kecamatan Polygons */}
-            <g filter="url(#polyShadow)">
-              {KECAMATAN_NODES.map((node) => {
-                const isSelected = activeKecamatan?.id === node.id;
-                const isHovered = hoveredKecamatan?.id === node.id;
-                const matchesCity = selectedCity === 'ALL' || node.cityName === selectedCity;
-                const matchesZone = selectedZone === 'ALL' || node.zone === selectedZone;
-                const isDimmed = !matchesCity || !matchesZone;
-
-                const st = getPolygonStyle(node.zone);
-                const metricVal = formatMetricVal(node);
-                const valFontSize = node.compactLabel ? '14.5' : '17';
-                const nameFontSize = node.compactLabel ? '9.3' : '10.4';
-
-                return (
-                  <g
-                    key={node.id}
-                    onClick={() => handleKecamatanClick(node)}
-                    onMouseEnter={() => setHoveredKecamatan(node)}
-                    onMouseLeave={() => setHoveredKecamatan(null)}
-                    style={{
-                      cursor: 'pointer',
-                      opacity: isDimmed ? 0.25 : 1,
-                      transition: 'opacity 0.2s ease, transform 0.2s ease',
-                    }}
-                  >
-                    <path
-                      d={node.path}
-                      fill={
-                        isSelected
-                          ? st.activeFill
-                          : isHovered
-                          ? st.hoverFill
-                          : st.fill
-                      }
-                      stroke={isSelected ? '#042F1C' : '#FFFFFF'}
-                      strokeWidth={isSelected ? '2.8' : '1.8'}
-                      strokeLinejoin="round"
-                      filter={isSelected ? 'url(#polyActiveGlow)' : undefined}
-                      style={{ transition: 'fill 0.18s ease, stroke 0.18s ease' }}
-                    />
-
-                    {/* Priority Beacon Dot (corner indicator so centered text stays sharp) */}
-                    {node.isPriorityBeacon && !isDimmed && (
-                      <g pointerEvents="none">
-                        <circle
-                          cx={node.cx + 30}
-                          cy={node.cy - 14}
-                          r="6"
-                          fill="none"
-                          stroke={isSelected ? '#A7F3D0' : '#059669'}
-                          strokeWidth="1.5"
-                          opacity="0.55"
-                        >
-                          <animate attributeName="r" values="4;11;4" dur="3s" repeatCount="indefinite" />
-                          <animate attributeName="opacity" values="0.75;0;0.75" dur="3s" repeatCount="indefinite" />
-                        </circle>
-                        <circle
-                          cx={node.cx + 30}
-                          cy={node.cy - 14}
-                          r="3"
-                          fill={isSelected ? '#A7F3D0' : '#059669'}
-                        />
-                      </g>
-                    )}
-
-                    {/* Prominent Centered Metric Number */}
-                    <text
-                      x={node.cx}
-                      y={node.cy - 1}
-                      textAnchor="middle"
-                      fill={isSelected ? '#FFFFFF' : st.text}
-                      fontSize={valFontSize}
-                      fontWeight="800"
-                      fontFamily="var(--mint-font-mono), monospace"
-                      letterSpacing="-0.02em"
-                      pointerEvents="none"
-                    >
-                      {metricVal}
-                    </text>
-
-                    {/* Kecamatan Name directly below centered number */}
-                    <text
-                      x={node.cx}
-                      y={node.cy + 15}
-                      textAnchor="middle"
-                      fill={isSelected ? '#ECFDF5' : '#334155'}
-                      fontSize={nameFontSize}
-                      fontWeight="700"
-                      fontFamily="inherit"
-                      pointerEvents="none"
-                    >
-                      {node.name}
-                    </text>
-                  </g>
-                );
-              })}
-            </g>
-
-            {/* Subtle Regional Dashed Dividers between the 3 Kota/Kabupaten */}
-            <path
-              d="M 445,58 L 440,138 L 432,218 L 325,232 L 330,310 L 448,302 L 452,375 L 468,375"
-              fill="none"
-              stroke="#0A5C36"
-              strokeWidth="1.6"
-              strokeDasharray="5 4"
-              opacity="0.42"
-              pointerEvents="none"
-            />
-            <path
-              d="M 468,375 L 590,370 L 796,368 L 905,365"
-              fill="none"
-              stroke="#0F766E"
-              strokeWidth="1.6"
-              strokeDasharray="5 4"
-              opacity="0.45"
-              pointerEvents="none"
-            />
-            </g>
-          </svg>
-
-          {/* Interactive Floating Hover Info Card / Tooltip */}
-          {hoveredKecamatan && (
+            {/* Header Breadcrumb & Controls */}
             <div
               style={{
-                position: 'absolute',
-                bottom: '16px',
-                left: '20px',
-                background: 'rgba(255, 255, 255, 0.96)',
-                backdropFilter: 'blur(8px)',
-                border: '1px solid var(--mint-border)',
-                borderRadius: '14px',
-                padding: '0.75rem 1.15rem',
-                boxShadow: '0 8px 20px rgba(0, 0, 0, 0.1)',
                 display: 'flex',
+                justifyContent: 'space-between',
                 alignItems: 'center',
-                gap: '1.25rem',
-                animation: 'mintFadeInUp 0.15s ease both',
-                pointerEvents: 'none',
-                zIndex: 10,
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                paddingBottom: '1rem',
+                borderBottom: '1px solid rgba(10, 92, 54, 0.1)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrilldownView(false);
+                    setActiveKecamatan(null);
+                  }}
+                  style={{
+                    background: '#E8F5EE',
+                    border: '1px solid rgba(10, 92, 54, 0.25)',
+                    color: '#0A5C36',
+                    borderRadius: '10px',
+                    padding: '0.4rem 0.85rem',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <ChevronLeft size={16} />
+                  <span>Peta Seluruh Banten III</span>
+                </button>
+
+                <span style={{ color: '#94A3B8', fontSize: '0.85rem' }}>/</span>
+                <span style={{ color: '#475569', fontSize: '0.825rem', fontWeight: 600 }}>{activeKecamatan.cityName}</span>
+                <span style={{ color: '#94A3B8', fontSize: '0.85rem' }}>/</span>
+                <span
+                  style={{
+                    background: '#0A5C36',
+                    color: '#FFFFFF',
+                    borderRadius: '8px',
+                    padding: '0.25rem 0.7rem',
+                    fontSize: '0.825rem',
+                    fontWeight: 800,
+                    letterSpacing: '-0.01em',
+                  }}
+                >
+                  Kecamatan {activeKecamatan.name}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setDrilldownView(false)}
+                  style={{
+                    background: '#F8FAF9',
+                    border: '1px solid var(--mint-border)',
+                    color: '#334155',
+                    borderRadius: '10px',
+                    padding: '0.35rem 0.75rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Lihat Posisi di Peta Makro ➔
+                </button>
+              </div>
+            </div>
+
+            {/* Kecamatan KPI Intelligence Strip */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
+                gap: '0.75rem',
+                margin: '1rem 0',
+                background: 'linear-gradient(145deg, #F8FAF9 0%, #E8F5EE 100%)',
+                borderRadius: '14px',
+                padding: '0.9rem 1.1rem',
+                border: '1px solid rgba(10, 92, 54, 0.12)',
               }}
             >
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0F172A' }}>
-                    Kecamatan {hoveredKecamatan.name}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '0.675rem',
-                      padding: '0.15rem 0.45rem',
-                      borderRadius: '6px',
-                      background: getPolygonStyle(hoveredKecamatan.zone).pillBg,
-                      color: getPolygonStyle(hoveredKecamatan.zone).text,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {hoveredKecamatan.zone === 'HIJAU_SERANG' ? 'Zona Hijau' : hoveredKecamatan.zone === 'KUNING_INFILTRASI' ? 'Zona Kuning' : 'Zona Merah'}
-                  </span>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>Target Kuota PKB</div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0A5C36', fontFamily: 'var(--mint-font-mono)' }}>
+                  {activeKecamatan.quotaTarget.toLocaleString('id-ID')}
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
-                  {hoveredKecamatan.cityName} · Kelurahan Unggulan: <strong>{hoveredKecamatan.keyKelurahan}</strong>
+                <div style={{ fontSize: '0.675rem', color: '#059669', fontWeight: 600 }}>Sasaran Kursi ke-2</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>Estimasi DPT</div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', fontFamily: 'var(--mint-font-mono)' }}>
+                  {activeKecamatan.dpt.toLocaleString('id-ID')}
+                </div>
+                <div style={{ fontSize: '0.675rem', color: '#64748B' }}>DPT Resmi KPU</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>Sebaran TPS</div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', fontFamily: 'var(--mint-font-mono)' }}>
+                  {activeKecamatan.tpsCount} TPS
+                </div>
+                <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Kawal C1-Plano</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>Warung Mitra DaraBaru</div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F766E', fontFamily: 'var(--mint-font-mono)' }}>
+                  {activeKecamatan.warungCount} Warung
+                </div>
+                <div style={{ fontSize: '0.675rem', color: '#0F766E' }}>Simpul Penetrasi Lapangan</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>Peluang Kemenangan</div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#056835', fontFamily: 'var(--mint-font-mono)' }}>
+                  {(activeKecamatan.opportunityScore * 100).toFixed(0)}%
+                </div>
+                <div style={{ fontSize: '0.675rem', color: '#056835', fontWeight: 600 }}>
+                  {activeKecamatan.zone === 'HIJAU_SERANG' ? 'Prioritas Serang' : activeKecamatan.zone === 'KUNING_INFILTRASI' ? 'Infiltrasi Majelis' : 'Pertahanan Basis'}
                 </div>
               </div>
-
-              <div style={{ display: 'flex', gap: '1rem', borderLeft: '1px solid #E2E8F0', paddingLeft: '1rem' }}>
-                <div>
-                  <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Target Kuota</div>
-                  <div style={{ fontWeight: 800, color: '#0A5C36', fontFamily: 'var(--mint-font-mono)', fontSize: '0.9rem' }}>
-                    {hoveredKecamatan.quotaTarget.toLocaleString('id-ID')}
-                  </div>
+              <div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>Rival Terkuat</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#DC2626', marginTop: '2px' }}>
+                  {activeKecamatan.rivalDominant}
                 </div>
-                <div>
-                  <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Sebaran TPS</div>
-                  <div style={{ fontWeight: 700, color: '#0F172A', fontFamily: 'var(--mint-font-mono)', fontSize: '0.9rem' }}>
-                    {hoveredKecamatan.tpsCount} TPS
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Peluang</div>
-                  <div style={{ fontWeight: 700, color: '#056835', fontFamily: 'var(--mint-font-mono)', fontSize: '0.9rem' }}>
-                    {(hoveredKecamatan.opportunityScore * 100).toFixed(0)}%
-                  </div>
-                </div>
+                <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Basis Lawan</div>
               </div>
             </div>
-          )}
 
-          {/* Active Kecamatan Indicator Pill */}
-          {activeKecamatan && (
+            {/* Interactive Visual Sub-District Spatial SVG Map */}
+            <div
+              style={{
+                background: '#F0FDF4',
+                border: '1px solid rgba(16, 185, 129, 0.25)',
+                borderRadius: '16px',
+                padding: '1rem',
+                position: 'relative',
+                overflow: 'hidden',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Compass size={16} color="#0A5C36" />
+                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0A5C36' }}>
+                    Peta Spasial Kelurahan &amp; Desa · Kecamatan {activeKecamatan.name} ({activeKecamatanKelurahans.length} Wilayah)
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.725rem', color: '#64748B' }}>
+                  💡 Klik salah satu kelurahan di bawah untuk membuka Brief Komando &amp; Penugasan Korlap
+                </span>
+              </div>
+
+              {/* SVG Sub-Map Grid with dynamic distribution */}
+              <svg viewBox="0 0 840 240" style={{ width: '100%', height: 'auto', maxHeight: '280px', display: 'block' }}>
+                <defs>
+                  <radialGradient id="subMapGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#D1FAE5" stopOpacity="0.6" />
+                    <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.05" />
+                  </radialGradient>
+                  <filter id="subPolyActiveGlow" x="-15%" y="-15%" width="130%" height="130%">
+                    <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor="#0A5C36" floodOpacity="0.35" />
+                  </filter>
+                </defs>
+                <rect width="840" height="240" rx="12" fill="url(#subMapGlow)" />
+                {renderSubMapCells(activeKecamatanKelurahans, selectedKelurahan, (kel) => setSelectedKelurahan(kel))}
+              </svg>
+            </div>
+
+            {/* Kelurahan Grid Cards */}
+            <div style={{ marginTop: '1.25rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0F172A' }}>
+                  Rincian Detail Kelurahan &amp; Desa di Kec. {activeKecamatan.name}
+                </span>
+                <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                  Klik kartu untuk membuka rencana aksi &amp; penugasan korlap TPS
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.85rem' }}>
+                {activeKecamatanKelurahans.map((kel) => {
+                  const isKelSelected = selectedKelurahan?.id === kel.id;
+                  return (
+                    <div
+                      key={kel.id}
+                      onClick={() => setSelectedKelurahan(kel)}
+                      style={{
+                        background: isKelSelected ? '#ECFDF5' : '#FFFFFF',
+                        border: isKelSelected ? '2px solid #0A5C36' : '1px solid var(--mint-border)',
+                        borderRadius: '14px',
+                        padding: '1rem',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.4rem',
+                        boxShadow: isKelSelected ? '0 6px 16px rgba(10, 92, 54, 0.15)' : '0 2px 6px rgba(0,0,0,0.02)',
+                        transition: 'all 0.18s ease',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                          {kel.kelurahanName.startsWith('Desa') ? 'Pemerintahan Desa' : 'Kelurahan'}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '0.675rem',
+                            fontWeight: 700,
+                            borderRadius: '6px',
+                            padding: '2px 6px',
+                            background: kel.zone === 'HIJAU_SERANG' ? '#D1FAE5' : kel.zone === 'KUNING_INFILTRASI' ? '#FEF3C7' : '#FEE2E2',
+                            color: kel.zone === 'HIJAU_SERANG' ? '#065F46' : kel.zone === 'KUNING_INFILTRASI' ? '#92400E' : '#991B1B',
+                          }}
+                        >
+                          Peluang {(kel.opportunityScore * 100).toFixed(0)}%
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A' }}>
+                        {kel.kelurahanName}
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '0.2rem' }}>
+                        <div>
+                          <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Target Suara</div>
+                          <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0A5C36', fontFamily: 'var(--mint-font-mono)' }}>
+                            {kel.quotaTarget.toLocaleString('id-ID')}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: '0.675rem', color: '#64748B' }}>{kel.tpsCount} TPS · {kel.dpt.toLocaleString('id-ID')} DPT</div>
+                          <div style={{ fontSize: '0.725rem', color: '#0F766E', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                            <Store size={12} /> {kel.warungCount} Warung
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="mint-btn-secondary"
+                        onClick={(e) => { e.stopPropagation(); setSelectedKelurahan(kel); }}
+                        style={{
+                          marginTop: '0.4rem',
+                          fontSize: '0.75rem',
+                          padding: '0.35rem',
+                          width: '100%',
+                          justifyContent: 'center',
+                          borderRadius: '8px',
+                        }}
+                      >
+                        Buka Brief Lapangan ➔
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* ========================================================= */
+          /* MACRO GEOGRAPHIC PETA BANTEN III                         */
+          /* ========================================================= */
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              background: 'linear-gradient(160deg, #F6FAF8 0%, #EDF5F1 100%)',
+              border: '1px solid rgba(10, 92, 54, 0.12)',
+              borderRadius: '20px',
+              overflow: 'hidden',
+              boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.02)',
+              marginTop: '0.5rem',
+            }}
+          >
+            {/* Top Info Strip: Prompt to click for drilldown */}
             <div
               style={{
                 position: 'absolute',
-                top: '14px',
-                right: '14px',
-                background: '#0A5C36',
-                color: '#FFFFFF',
-                borderRadius: '12px',
-                padding: '0.5rem 0.95rem',
-                fontSize: '0.8rem',
+                top: '12px',
+                left: '14px',
+                zIndex: 10,
+                background: 'rgba(255, 255, 255, 0.94)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(10, 92, 54, 0.2)',
+                borderRadius: '10px',
+                padding: '0.35rem 0.75rem',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                color: '#0A5C36',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.6rem',
-                boxShadow: '0 4px 12px rgba(10, 92, 54, 0.28)',
-                zIndex: 10,
+                gap: '6px',
+                boxShadow: '0 2px 8px rgba(10, 92, 54, 0.08)',
               }}
             >
-              <span>Klaster terpilih: <strong>Kec. {activeKecamatan.name}</strong></span>
+              <Compass size={14} color="#0A5C36" />
+              <span>Klik kecamatan mana saja untuk melihat peta detail &amp; rincian kelurahan</span>
+            </div>
+
+            {/* Floating Zoom & Pan Control Pill */}
+            <div
+              className="no-print"
+              style={{
+                position: 'absolute',
+                bottom: '14px',
+                left: '14px',
+                zIndex: 12,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                background: 'rgba(255, 255, 255, 0.94)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid var(--mint-border)',
+                borderRadius: '12px',
+                padding: '4px',
+                boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+              }}
+            >
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); setActiveKecamatan(null); }}
+                aria-label="Perbesar peta"
+                onClick={handleZoomIn}
                 style={{
-                  background: 'rgba(255,255,255,0.2)',
+                  width: '28px',
+                  height: '28px',
                   border: 'none',
-                  color: '#FFFFFF',
-                  borderRadius: '6px',
-                  padding: '2px 7px',
+                  borderRadius: '8px',
+                  background: '#F8FAF9',
+                  color: '#0A5C36',
                   cursor: 'pointer',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
-                ✕ Hapus Filter
+                <ZoomIn size={15} />
+              </button>
+              <span
+                className="num-mono"
+                style={{ fontSize: '0.7rem', fontWeight: 700, color: '#334155', padding: '0 4px' }}
+              >
+                {Math.round(mapZoom * 100)}%
+              </span>
+              <button
+                type="button"
+                aria-label="Perkecil peta"
+                onClick={handleZoomOut}
+                disabled={mapZoom <= 1}
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  border: 'none',
+                  borderRadius: '8px',
+                  background: '#F8FAF9',
+                  color: mapZoom <= 1 ? '#CBD5E1' : '#0A5C36',
+                  cursor: mapZoom <= 1 ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <ZoomOut size={15} />
+              </button>
+              <button
+                type="button"
+                aria-label="Reset zoom peta"
+                onClick={handleResetView}
+                style={{
+                  border: 'none',
+                  borderRadius: '8px',
+                  background: '#E8F5EE',
+                  color: '#0A5C36',
+                  cursor: 'pointer',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  padding: '0.25rem 0.5rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                }}
+              >
+                <RotateCcw size={12} />
+                <span>Reset</span>
               </button>
             </div>
-          )}
-        </div>
+
+            <svg
+              viewBox="0 0 1000 580"
+              onPointerDown={handleMapPointerDown}
+              onPointerMove={handleMapPointerMove}
+              onPointerUp={handleMapPointerUp}
+              onPointerLeave={handleMapPointerUp}
+              style={{
+                width: '100%',
+                height: 'auto',
+                display: 'block',
+                maxHeight: '610px',
+                cursor: mapZoom > 1 ? 'grab' : 'default',
+                touchAction: mapZoom > 1 ? 'none' : 'auto',
+              }}
+            >
+              <defs>
+                <linearGradient id="lautJawaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#DBEAFE" stopOpacity="0.88" />
+                  <stop offset="100%" stopColor="#EFF6FF" stopOpacity="0.18" />
+                </linearGradient>
+
+                <filter id="polyShadow" x="-8%" y="-8%" width="116%" height="116%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.08" />
+                </filter>
+                <filter id="polyActiveGlow" x="-15%" y="-15%" width="130%" height="130%">
+                  <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#0A5C36" floodOpacity="0.32" />
+                </filter>
+
+                <pattern id="cartoGrid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1" fill="#94A3B8" opacity="0.28" />
+                </pattern>
+              </defs>
+
+              <g transform={`translate(${500 + mapPan.x}, ${290 + mapPan.y}) scale(${mapZoom}) translate(-500, -290)`}>
+                {/* Cartographic backdrop */}
+                <rect width="1000" height="580" fill="url(#cartoGrid)" />
+
+                {/* Soft Northern Coastline Band (Laut Jawa) with natural organic curves */}
+                <path
+                  d="M 0,0 L 1000,0 L 1000,82 C 920,78 840,68 760,65 C 680,62 580,55 490,52 C 400,48 310,65 210,80 C 130,92 60,110 0,115 Z"
+                  fill="url(#lautJawaGrad)"
+                />
+                <path
+                  d="M 0,115 C 60,110 130,92 210,80 C 310,65 400,48 490,52 C 580,55 680,62 760,65 C 840,68 920,78 1000,82"
+                  fill="none"
+                  stroke="#93C5FD"
+                  strokeWidth="2"
+                  opacity="0.8"
+                />
+                <path
+                  d="M 20,95 C 120,78 260,58 390,44 C 520,38 660,50 820,58 C 910,64 970,68 1000,70"
+                  fill="none"
+                  stroke="#BFDBFE"
+                  strokeWidth="1.2"
+                  strokeDasharray="6 6"
+                  opacity="0.6"
+                />
+                <text x="350" y="32" textAnchor="middle" fill="#0369A1" fontSize="11.5" fontWeight="800" letterSpacing="0.08em" opacity="0.85">
+                  ~ Laut Jawa · Pesisir Pantura Tangerang ~
+                </text>
+
+                {/* Ambient neighboring province/city geographic labels outside polygons */}
+                <text x="34" y="295" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontWeight="600" transform="rotate(-90 34 295)">
+                  ← Kab. Serang &amp; Lebak
+                </text>
+                <text x="955" y="295" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontWeight="600" transform="rotate(90 955 295)">
+                  DKI Jakarta Timur / Barat →
+                </text>
+                <text x="640" y="562" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontWeight="600">
+                  ↓ Kab. Bogor &amp; Kota Depok
+                </text>
+
+                {/* Corner sector tags outside polygons */}
+                <g transform="translate(82, 495)">
+                  <rect x="0" y="0" width="142" height="24" rx="7" fill="rgba(255,255,255,0.88)" stroke="rgba(10,92,54,0.2)" />
+                  <text x="71" y="15.5" textAnchor="middle" fill="#0A5C36" fontSize="10" fontWeight="700">
+                    Kab. Tangerang (29 Kec)
+                  </text>
+                </g>
+                <g transform="translate(740, 86)">
+                  <rect x="0" y="0" width="144" height="24" rx="7" fill="rgba(255,255,255,0.88)" stroke="rgba(10,92,54,0.2)" />
+                  <text x="72" y="15.5" textAnchor="middle" fill="#0A5C36" fontSize="10" fontWeight="700">
+                    Kota Tangerang (13 Kec)
+                  </text>
+                </g>
+                <g transform="translate(82, 526)">
+                  <rect x="0" y="0" width="142" height="24" rx="7" fill="rgba(255,255,255,0.88)" stroke="rgba(16,185,129,0.25)" />
+                  <text x="71" y="15.5" textAnchor="middle" fill="#0F766E" fontSize="10" fontWeight="700">
+                    Tangsel (7 Kec) · Selatan
+                  </text>
+                </g>
+
+                {/* Landmark: Bandara Internasional Soekarno-Hatta (CGK) */}
+                <g transform="translate(615, 88)" pointerEvents="none" opacity="0.88">
+                  <rect x="-44" y="-13" width="88" height="26" rx="8" fill="rgba(255,255,255,0.92)" stroke="rgba(10,92,54,0.3)" strokeWidth="1" />
+                  <path d="M -32,-3 L -12,-3 M -32,3 L -12,3" stroke="#475569" strokeWidth="2.5" strokeDasharray="3 3" />
+                  <text x="14" y="4" textAnchor="middle" fill="#0A5C36" fontSize="8" fontWeight="800">✈ CGK</text>
+                  <text x="0" y="21" textAnchor="middle" fill="#475569" fontSize="6.5" fontWeight="700">Bandara Soekarno-Hatta</text>
+                </g>
+
+                {/* Landmark: Situ Cipondoh (Danau Cipondoh) */}
+                <g transform="translate(735, 226)" pointerEvents="none" opacity="0.85">
+                  <ellipse cx="0" cy="0" rx="14" ry="7" fill="#60A5FA" opacity="0.35" />
+                  <ellipse cx="0" cy="0" rx="10" ry="5" fill="#3B82F6" opacity="0.4" />
+                  <text x="0" y="15" textAnchor="middle" fill="#1E40AF" fontSize="6.5" fontWeight="700">Danau Cipondoh</text>
+                </g>
+
+                {/* Arteri Transportasi: Jalan Tol Jakarta - Merak */}
+                <g pointerEvents="none" opacity="0.6">
+                  <path
+                    d="M 60,285 Q 160,270 300,265 T 520,255 T 720,258 T 940,262"
+                    fill="none"
+                    stroke="#F59E0B"
+                    strokeWidth="3.2"
+                    strokeDasharray="6 4"
+                  />
+                  <text x="480" y="246" textAnchor="middle" fill="#B45309" fontSize="7.5" fontWeight="800" letterSpacing="0.05em">
+                    ═ Jalan Tol Jakarta - Merak (KM 26 - 38) ═
+                  </text>
+                </g>
+
+                {/* Stylized Sungai Cisadane flowing South-to-North */}
+                <path
+                  d="M 598,530 C 578,470 558,410 560,340 C 558,270 554,210 500,150 C 460,115 445,85 442,58"
+                  fill="none"
+                  stroke="#60A5FA"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  opacity="0.45"
+                  pointerEvents="none"
+                />
+                <path
+                  d="M 598,530 C 578,470 558,410 560,340 C 558,270 554,210 500,150 C 460,115 445,85 442,58"
+                  fill="none"
+                  stroke="#93C5FD"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 4"
+                  opacity="0.7"
+                  pointerEvents="none"
+                />
+
+                {/* Subtle Compass Rose in Bottom Right */}
+                <g transform="translate(948, 540)" opacity="0.72">
+                  <circle cx="0" cy="0" r="18" fill="#FFFFFF" stroke="rgba(10,92,54,0.22)" strokeWidth="1.2" />
+                  <path d="M 0,-12 L 3.8,-2 L -3.8,-2 Z" fill="#0A5C36" />
+                  <path d="M 0,12 L 3.8,2 L -3.8,2 Z" fill="#CBD5E1" />
+                  <text x="0" y="-14" textAnchor="middle" fill="#0A5C36" fontSize="7.5" fontWeight="800">U</text>
+                </g>
+
+                {/* Interlocking Geographic Kecamatan Polygons with rounded corners */}
+                <g filter="url(#polyShadow)">
+                  {KECAMATAN_NODES.map((node) => {
+                    const isSelected = activeKecamatan?.id === node.id;
+                    const isHovered = hoveredKecamatan?.id === node.id;
+                    const matchesCity = selectedCity === 'ALL' || node.cityName === selectedCity;
+                    const matchesZone = selectedZone === 'ALL' || node.zone === selectedZone;
+                    const isDimmed = !matchesCity || !matchesZone;
+
+                    const st = getPolygonStyle(node.zone);
+                    const metricVal = formatMetricVal(node);
+                    const valFontSize = node.compactLabel ? '14.5' : '17';
+                    const nameFontSize = node.compactLabel ? '9.3' : '10.4';
+
+                    return (
+                      <g
+                        key={node.id}
+                        onClick={() => handleKecamatanClick(node)}
+                        onMouseEnter={() => setHoveredKecamatan(node)}
+                        onMouseLeave={() => setHoveredKecamatan(null)}
+                        style={{
+                          cursor: 'pointer',
+                          opacity: isDimmed ? 0.25 : 1,
+                          transition: 'opacity 0.2s ease, transform 0.2s ease',
+                        }}
+                      >
+                        <path
+                          d={node.path}
+                          fill={
+                            isSelected
+                              ? st.activeFill
+                              : isHovered
+                              ? st.hoverFill
+                              : st.fill
+                          }
+                          stroke={isSelected ? '#042F1C' : '#FFFFFF'}
+                          strokeWidth={isSelected ? '2.8' : '1.8'}
+                          strokeLinejoin="round"
+                          filter={isSelected ? 'url(#polyActiveGlow)' : undefined}
+                          style={{ transition: 'fill 0.18s ease, stroke 0.18s ease' }}
+                        />
+
+                        {/* Priority Beacon Dot */}
+                        {node.isPriorityBeacon && !isDimmed && (
+                          <g pointerEvents="none">
+                            <circle
+                              cx={node.cx + 30}
+                              cy={node.cy - 14}
+                              r="6"
+                              fill="none"
+                              stroke={isSelected ? '#A7F3D0' : '#059669'}
+                              strokeWidth="1.5"
+                              opacity="0.55"
+                            >
+                              <animate attributeName="r" values="4;11;4" dur="3s" repeatCount="indefinite" />
+                              <animate attributeName="opacity" values="0.75;0;0.75" dur="3s" repeatCount="indefinite" />
+                            </circle>
+                            <circle
+                              cx={node.cx + 30}
+                              cy={node.cy - 14}
+                              r="3"
+                              fill={isSelected ? '#A7F3D0' : '#059669'}
+                            />
+                          </g>
+                        )}
+
+                        {/* Prominent Centered Metric Number */}
+                        <text
+                          x={node.cx}
+                          y={node.cy - 1}
+                          textAnchor="middle"
+                          fill={isSelected ? '#FFFFFF' : st.text}
+                          fontSize={valFontSize}
+                          fontWeight="800"
+                          fontFamily="var(--mint-font-mono), monospace"
+                          letterSpacing="-0.02em"
+                          pointerEvents="none"
+                        >
+                          {metricVal}
+                        </text>
+
+                        {/* Kecamatan Name directly below centered number */}
+                        <text
+                          x={node.cx}
+                          y={node.cy + 15}
+                          textAnchor="middle"
+                          fill={isSelected ? '#ECFDF5' : '#334155'}
+                          fontSize={nameFontSize}
+                          fontWeight="700"
+                          fontFamily="inherit"
+                          pointerEvents="none"
+                        >
+                          {node.name}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </g>
+
+                {/* Subtle Regional Dashed Dividers between the 3 Kota/Kabupaten */}
+                <path
+                  d="M 445,58 L 440,138 L 432,218 L 325,232 L 330,310 L 448,302 L 452,375 L 468,375"
+                  fill="none"
+                  stroke="#0A5C36"
+                  strokeWidth="1.6"
+                  strokeDasharray="5 4"
+                  opacity="0.42"
+                  pointerEvents="none"
+                />
+                <path
+                  d="M 468,375 L 590,370 L 796,368 L 905,365"
+                  fill="none"
+                  stroke="#0F766E"
+                  strokeWidth="1.6"
+                  strokeDasharray="5 4"
+                  opacity="0.45"
+                  pointerEvents="none"
+                />
+              </g>
+            </svg>
+
+            {/* Interactive Floating Hover Info Card / Tooltip */}
+            {hoveredKecamatan && (
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: '16px',
+                  left: '20px',
+                  background: 'rgba(255, 255, 255, 0.96)',
+                  backdropFilter: 'blur(8px)',
+                  border: '1px solid var(--mint-border)',
+                  borderRadius: '14px',
+                  padding: '0.75rem 1.15rem',
+                  boxShadow: '0 8px 20px rgba(0, 0, 0, 0.1)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1.25rem',
+                  animation: 'mintFadeInUp 0.15s ease both',
+                  pointerEvents: 'none',
+                  zIndex: 10,
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0F172A' }}>
+                      Kecamatan {hoveredKecamatan.name}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '0.675rem',
+                        padding: '0.15rem 0.45rem',
+                        borderRadius: '6px',
+                        background: getPolygonStyle(hoveredKecamatan.zone).pillBg,
+                        color: getPolygonStyle(hoveredKecamatan.zone).text,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {hoveredKecamatan.zone === 'HIJAU_SERANG' ? 'Zona Hijau' : hoveredKecamatan.zone === 'KUNING_INFILTRASI' ? 'Zona Kuning' : 'Zona Merah'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
+                    {hoveredKecamatan.cityName} · <strong>Klik untuk rincian kelurahan &amp; TPS</strong>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '1rem', borderLeft: '1px solid #E2E8F0', paddingLeft: '1rem' }}>
+                  <div>
+                    <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Target Kuota</div>
+                    <div style={{ fontWeight: 800, color: '#0A5C36', fontFamily: 'var(--mint-font-mono)', fontSize: '0.9rem' }}>
+                      {hoveredKecamatan.quotaTarget.toLocaleString('id-ID')}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Sebaran TPS</div>
+                    <div style={{ fontWeight: 700, color: '#0F172A', fontFamily: 'var(--mint-font-mono)', fontSize: '0.9rem' }}>
+                      {hoveredKecamatan.tpsCount} TPS
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.675rem', color: '#64748B' }}>Peluang</div>
+                    <div style={{ fontWeight: 700, color: '#056835', fontFamily: 'var(--mint-font-mono)', fontSize: '0.9rem' }}>
+                      {(hoveredKecamatan.opportunityScore * 100).toFixed(0)}%
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Top 5 Prioritas Serang Quick-Jump Strip */}
         <div
@@ -1736,8 +4014,8 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
           })}
         </div>
 
-        {/* Kelurahan Drilldown Strip when a Kecamatan polygon is clicked */}
-        {activeKecamatan && activeKecamatanKelurahans.length > 0 && (
+        {/* Kelurahan Drilldown Strip when viewing Macro with selected Kecamatan */}
+        {!drilldownView && activeKecamatan && activeKecamatanKelurahans.length > 0 && (
           <div
             style={{
               marginTop: '0.85rem',
