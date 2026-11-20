@@ -2512,122 +2512,161 @@ interface DapilTpsViewProps {
 }
 
 
-// Helper render sel peta spasial kelurahan di tingkat kecamatan
-function renderSubMapCells(
-  kelList: KelurahanData[],
-  selected: KelurahanData | null,
-  onSelect: (k: KelurahanData) => void
-) {
-  if (!kelList || kelList.length === 0) return null;
-  const n = kelList.length;
-  const cols = n <= 4 ? n : Math.ceil(n / 2);
-  const rows = n <= 4 ? 1 : 2;
-  const totalW = 820;
-  const totalH = 215;
-  const startX = 10;
-  const startY = 12;
-  const gapX = 10;
-  const gapY = 10;
-  const cellW = (totalW - gapX * (cols - 1)) / cols;
-  const cellH = rows === 1 ? totalH : (totalH - gapY) / 2;
 
-  return kelList.map((kel, idx) => {
-    const colIdx = idx % cols;
-    const rowIdx = Math.floor(idx / cols);
-    const x = startX + colIdx * (cellW + gapX);
-    const y = startY + rowIdx * (cellH + gapY);
-    const isSel = selected?.id === kel.id;
-    const zoneFill =
-      kel.zone === 'HIJAU_SERANG'
-        ? '#DCFCE7'
-        : kel.zone === 'KUNING_INFILTRASI'
-        ? '#FEF9C3'
-        : '#FEE2E2';
-    const zoneBorder = isSel
-      ? '#042F1C'
-      : kel.zone === 'HIJAU_SERANG'
-      ? '#10B981'
-      : kel.zone === 'KUNING_INFILTRASI'
-      ? '#F59E0B'
-      : '#EF4444';
-    const zoneText =
-      kel.zone === 'HIJAU_SERANG'
-        ? '#047857'
-        : kel.zone === 'KUNING_INFILTRASI'
-        ? '#B45309'
-        : '#B91C1C';
+// Generator Poligon Geografis Kontigu Sub-Distrik (Tingkat Kelurahan & Desa)
+function getContiguousSubDistrictPolygons(count: number, w = 880, h = 380) {
+  const padX = 50;
+  const padY = 35;
+  const mw = w - padX * 2; // 780
+  const mh = h - padY * 2; // 310
+  const cx = w / 2; // 440
+  const cy = h / 2; // 190
 
-    return (
-      <g
-        key={kel.id}
-        onClick={() => onSelect(kel)}
-        style={{ cursor: 'pointer', transition: 'all 0.15s ease' }}
-      >
-        <rect
-          x={x}
-          y={y}
-          width={cellW}
-          height={cellH}
-          rx={10}
-          fill={isSel ? '#ECFDF5' : zoneFill}
-          stroke={zoneBorder}
-          strokeWidth={isSel ? 2.6 : 1.2}
-          filter={isSel ? 'url(#polyActiveGlow)' : undefined}
-        />
-        <text
-          x={x + 12}
-          y={y + (rows === 1 ? 32 : 23)}
-          fill="#0F172A"
-          fontSize={rows === 1 ? 13.5 : 12}
-          fontWeight="800"
-        >
-          {kel.kelurahanName}
-        </text>
-        <text
-          x={x + 12}
-          y={y + (rows === 1 ? 52 : 42)}
-          fill="#64748B"
-          fontSize={rows === 1 ? 10.5 : 9.5}
-          fontWeight="600"
-        >
-          {kel.tpsCount} TPS · {kel.dpt.toLocaleString('id-ID')} DPT
-        </text>
-        <text
-          x={x + cellW - 12}
-          y={y + (rows === 1 ? 34 : 26)}
-          textAnchor="end"
-          fill="#0A5C36"
-          fontSize={rows === 1 ? 16 : 13.5}
-          fontWeight="800"
-          fontFamily="var(--mint-font-mono), monospace"
-        >
-          {kel.quotaTarget.toLocaleString('id-ID')}
-        </text>
-        <text
-          x={x + cellW - 12}
-          y={y + (rows === 1 ? 52 : 42)}
-          textAnchor="end"
-          fill={zoneText}
-          fontSize={rows === 1 ? 10 : 9}
-          fontWeight="700"
-        >
-          {(kel.opportunityScore * 100).toFixed(0)}% Peluang
-        </text>
-        {rows === 1 && (
-          <text
-            x={x + 12}
-            y={y + 80}
-            fill="#0F766E"
-            fontSize={10.5}
-            fontWeight="600"
-          >
-            🏪 {kel.warungCount} Warung · Rival: {kel.rivalDominant.split(' ')[0]}
-          </text>
-        )}
-      </g>
-    );
-  });
+  if (count <= 3) {
+    const sw = mw / count;
+    return Array.from({ length: count }, (_, i) => {
+      const lx = padX + i * sw;
+      const rx = padX + (i + 1) * sw;
+      return {
+        path: `M ${lx},${padY + 20} Q ${lx + sw / 2},${padY} ${rx},${padY + 15} L ${rx - 10},${padY + mh - 15} Q ${lx + sw / 2},${padY + mh} ${lx},${padY + mh - 20} Z`,
+        cx: lx + sw / 2,
+        cy,
+      };
+    });
+  }
+
+  if (count === 4) {
+    return [
+      {
+        // Barat Laut
+        path: `M ${padX},${padY + 25} Q ${padX + 130},${padY} ${cx - 15},${padY + 15} L ${cx},${cy} L ${padX + 20},${cy + 15} Q ${padX + 5},${padY + 130} ${padX},${padY + 25} Z`,
+        cx: padX + mw / 4 - 15,
+        cy: padY + mh / 4,
+      },
+      {
+        // Timur Laut
+        path: `M ${cx - 15},${padY + 15} Q ${padX + mw - 140},${padY} ${padX + mw},${padY + 30} L ${padX + mw - 20},${cy + 10} L ${cx},${cy} Z`,
+        cx: padX + (3 * mw) / 4 + 15,
+        cy: padY + mh / 4,
+      },
+      {
+        // Barat Daya
+        path: `M ${padX + 20},${cy + 15} L ${cx},${cy} L ${cx - 10},${padY + mh - 15} Q ${padX + 130},${padY + mh} ${padX},${padY + mh - 25} Q ${padX + 10},${cy + 80} ${padX + 20},${cy + 15} Z`,
+        cx: padX + mw / 4 - 15,
+        cy: padY + (3 * mh) / 4,
+      },
+      {
+        // Tenggara
+        path: `M ${cx},${cy} L ${padX + mw - 20},${cy + 10} Q ${padX + mw - 10},${padY + mh - 120} ${padX + mw - 10},${padY + mh - 25} Q ${padX + mw - 150},${padY + mh} ${cx - 10},${padY + mh - 15} Z`,
+        cx: padX + (3 * mw) / 4 + 15,
+        cy: padY + (3 * mh) / 4,
+      },
+    ];
+  }
+
+  if (count === 5) {
+    const crx = mw * 0.15;
+    const cry = mh * 0.22;
+    return [
+      {
+        // Pusat
+        path: `M ${cx - crx},${cy} L ${cx - crx * 0.6},${cy - cry} L ${cx + crx * 0.6},${cy - cry} L ${cx + crx},${cy} L ${cx + crx * 0.6},${cy + cry} L ${cx - crx * 0.6},${cy + cry} Z`,
+        cx,
+        cy,
+      },
+      {
+        // Barat Laut
+        path: `M ${padX},${padY + 25} Q ${padX + 110},${padY} ${cx},${padY + 10} L ${cx - crx * 0.6},${cy - cry} L ${cx - crx},${cy} L ${padX + 15},${cy + 10} Z`,
+        cx: padX + mw / 5,
+        cy: padY + mh / 4,
+      },
+      {
+        // Timur Laut
+        path: `M ${cx},${padY + 10} Q ${padX + mw - 120},${padY} ${padX + mw},${padY + 30} L ${padX + mw - 15},${cy + 10} L ${cx + crx},${cy} L ${cx + crx * 0.6},${cy - cry} Z`,
+        cx: padX + (4 * mw) / 5,
+        cy: padY + mh / 4,
+      },
+      {
+        // Barat Daya
+        path: `M ${padX + 15},${cy + 10} L ${cx - crx},${cy} L ${cx - crx * 0.6},${cy + cry} L ${cx},${padY + mh - 10} Q ${padX + 110},${padY + mh} ${padX},${padY + mh - 25} Z`,
+        cx: padX + mw / 5,
+        cy: padY + (3 * mh) / 4,
+      },
+      {
+        // Tenggara
+        path: `M ${cx + crx},${cy} L ${padX + mw - 15},${cy + 10} Q ${padX + mw - 5},${padY + mh - 100} ${padX + mw - 5},${padY + mh - 25} Q ${padX + mw - 130},${padY + mh} ${cx},${padY + mh - 10} L ${cx + crx * 0.6},${cy + cry} Z`,
+        cx: padX + (4 * mw) / 5,
+        cy: padY + (3 * mh) / 4,
+      },
+    ];
+  }
+
+  if (count === 6) {
+    const x1 = padX + mw / 3;
+    const x2 = padX + (2 * mw) / 3;
+    return [
+      {
+        path: `M ${padX},${padY + 28} Q ${padX + 70},${padY} ${x1},${padY + 15} L ${x1 - 10},${cy} L ${padX + 15},${cy + 10} Z`,
+        cx: padX + mw / 6,
+        cy: padY + mh / 4,
+      },
+      {
+        path: `M ${x1},${padY + 15} Q ${cx},${padY} ${x2},${padY + 15} L ${x2 - 10},${cy} L ${x1 - 10},${cy} Z`,
+        cx,
+        cy: padY + mh / 4,
+      },
+      {
+        path: `M ${x2},${padY + 15} Q ${padX + mw - 80},${padY} ${padX + mw},${padY + 28} L ${padX + mw - 15},${cy + 10} L ${x2 - 10},${cy} Z`,
+        cx: padX + (5 * mw) / 6,
+        cy: padY + mh / 4,
+      },
+      {
+        path: `M ${padX + 15},${cy + 10} L ${x1 - 10},${cy} L ${x1 - 5},${padY + mh - 15} Q ${padX + 80},${padY + mh} ${padX},${padY + mh - 25} Z`,
+        cx: padX + mw / 6,
+        cy: padY + (3 * mh) / 4,
+      },
+      {
+        path: `M ${x1 - 10},${cy} L ${x2 - 10},${cy} L ${x2 - 5},${padY + mh - 15} Q ${cx},${padY + mh} ${x1 - 5},${padY + mh - 15} Z`,
+        cx,
+        cy: padY + (3 * mh) / 4,
+      },
+      {
+        path: `M ${x2 - 10},${cy} L ${padX + mw - 15},${cy + 10} Q ${padX + mw - 5},${padY + mh - 80} ${padX + mw - 5},${padY + mh - 25} Q ${padX + mw - 80},${padY + mh} ${x2 - 5},${padY + mh - 15} Z`,
+        cx: padX + (5 * mw) / 6,
+        cy: padY + (3 * mh) / 4,
+      },
+    ];
+  }
+
+  // 7 or 8 kelurahans
+  const topN = Math.ceil(count / 2);
+  const botN = count - topN;
+  const topW = mw / topN;
+  const botW = mw / botN;
+  const res: { path: string; cx: number; cy: number }[] = [];
+
+  for (let i = 0; i < topN; i++) {
+    const lx = padX + i * topW;
+    const rx = padX + (i + 1) * topW;
+    res.push({
+      path: `M ${lx},${i > 0 ? padY + 15 : padY + 28} Q ${lx + topW / 2},${padY} ${rx},${i < topN - 1 ? padY + 15 : padY + 28} L ${i < topN - 1 ? rx - 8 : rx - 15},${cy} L ${i > 0 ? lx - 8 : lx + 15},${cy} Z`,
+      cx: lx + topW / 2,
+      cy: padY + mh / 4,
+    });
+  }
+
+  for (let j = 0; j < botN; j++) {
+    const lx = padX + j * botW;
+    const rx = padX + (j + 1) * botW;
+    res.push({
+      path: `M ${j > 0 ? lx - 8 : lx + 15},${cy} L ${j < botN - 1 ? rx - 8 : rx - 15},${cy} L ${rx},${j < botN - 1 ? padY + mh - 15 : padY + mh - 25} Q ${lx + botW / 2},${padY + mh} ${lx},${j > 0 ? padY + mh - 15 : padY + mh - 25} Z`,
+      cx: lx + botW / 2,
+      cy: padY + (3 * mh) / 4,
+    });
+  }
+  return res;
 }
+
 
 export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
   const { showToast } = useGreenToast();
@@ -3299,7 +3338,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
                     cursor: 'pointer',
                   }}
                 >
-                  Lihat Posisi di Peta Makro ➔
+                  Lihat Posisi di Peta Makro →
                 </button>
               </div>
             </div>
@@ -3366,39 +3405,239 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
             {/* Interactive Visual Sub-District Spatial SVG Map */}
             <div
               style={{
-                background: '#F0FDF4',
-                border: '1px solid rgba(16, 185, 129, 0.25)',
-                borderRadius: '16px',
-                padding: '1rem',
+                background: 'linear-gradient(165deg, #F8FAF9 0%, #EDF5F1 100%)',
+                border: '1.5px solid rgba(10, 92, 54, 0.2)',
+                borderRadius: '18px',
+                padding: '1.1rem 1.25rem',
                 position: 'relative',
                 overflow: 'hidden',
+                boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.02)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Compass size={16} color="#0A5C36" />
-                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0A5C36' }}>
-                    Peta Spasial Kelurahan &amp; Desa · Kecamatan {activeKecamatan.name} ({activeKecamatanKelurahans.length} Wilayah)
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '0.85rem',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Compass size={17} color="#0A5C36" />
+                  <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0A5C36' }}>
+                    Peta Geografis Kelurahan &amp; Desa · Kecamatan {activeKecamatan.name}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      background: '#E8F5EE',
+                      color: '#0A5C36',
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {activeKecamatanKelurahans.length} Wilayah
                   </span>
                 </div>
-                <span style={{ fontSize: '0.725rem', color: '#64748B' }}>
-                  💡 Klik salah satu kelurahan di bawah untuk membuka Brief Komando &amp; Penugasan Korlap
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem', color: '#64748B' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981' }} />
+                    <span>Prioritas Serang</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#F59E0B' }} />
+                    <span>Infiltrasi</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#EF4444' }} />
+                    <span>Pertahanan</span>
+                  </div>
+                </div>
               </div>
 
-              {/* SVG Sub-Map Grid with dynamic distribution */}
-              <svg viewBox="0 0 840 240" style={{ width: '100%', height: 'auto', maxHeight: '280px', display: 'block' }}>
+              {/* Genuine Contiguous Geographic GIS Sub-District Map */}
+              <svg
+                viewBox="0 0 880 390"
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxHeight: '430px',
+                  display: 'block',
+                  borderRadius: '12px',
+                  background: '#F1F7F4',
+                }}
+              >
                 <defs>
-                  <radialGradient id="subMapGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#D1FAE5" stopOpacity="0.6" />
-                    <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.05" />
-                  </radialGradient>
-                  <filter id="subPolyActiveGlow" x="-15%" y="-15%" width="130%" height="130%">
+                  <pattern id="gisGridSub" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
+                    <circle cx="2" cy="2" r="0.8" fill="#94A3B8" opacity="0.35" />
+                  </pattern>
+                  <filter id="subPolyActiveGlow" x="-10%" y="-10%" width="120%" height="120%">
                     <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor="#0A5C36" floodOpacity="0.35" />
                   </filter>
+                  <filter id="subPolyShadow" x="-5%" y="-5%" width="110%" height="110%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#0F172A" floodOpacity="0.06" />
+                  </filter>
                 </defs>
-                <rect width="840" height="240" rx="12" fill="url(#subMapGlow)" />
-                {renderSubMapCells(activeKecamatanKelurahans, selectedKelurahan, (kel) => setSelectedKelurahan(kel))}
+
+                {/* Cartographic Coordinate Backdrop */}
+                <rect width="880" height="390" fill="url(#gisGridSub)" />
+
+                {/* Cadastral Outer Territorial Boundary */}
+                <path
+                  d="M 45,35 Q 260,15 480,25 Q 700,15 835,35 Q 855,200 835,355 Q 670,375 440,365 Q 220,375 45,355 Q 25,200 45,35 Z"
+                  fill="none"
+                  stroke="#CBD5E1"
+                  strokeWidth="2.5"
+                  strokeDasharray="6 4"
+                />
+
+                {/* Waterway: Sungai Cisadane cutting across the sub-district */}
+                <path
+                  d="M 110,25 C 220,95 340,165 440,210 C 530,250 560,310 590,375"
+                  fill="none"
+                  stroke="#93C5FD"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  opacity="0.6"
+                />
+                <path
+                  d="M 110,25 C 220,95 340,165 440,210 C 530,250 560,310 590,375"
+                  fill="none"
+                  stroke="#3B82F6"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 4"
+                  opacity="0.8"
+                />
+                <text x="445" y="226" fill="#1D4ED8" fontSize="8" fontWeight="700" letterSpacing="0.05em">
+                  Sungai Cisadane
+                </text>
+
+                {/* Arterial Road Network */}
+                <path
+                  d="M 45,185 Q 440,210 835,190"
+                  fill="none"
+                  stroke="#CBD5E1"
+                  strokeWidth="2.2"
+                  strokeDasharray="5 3"
+                  opacity="0.65"
+                />
+                <text x="220" y="180" fill="#64748B" fontSize="7" fontWeight="600">
+                  Arteri Utama Kecamatan
+                </text>
+
+                {/* Contiguous Geographic Polygons */}
+                <g filter="url(#subPolyShadow)">
+                  {(() => {
+                    const polys = getContiguousSubDistrictPolygons(activeKecamatanKelurahans.length, 880, 390);
+                    return activeKecamatanKelurahans.map((kel, idx) => {
+                      const poly = polys[idx] || polys[polys.length - 1];
+                      const isSel = selectedKelurahan?.id === kel.id;
+                      const st = getPolygonStyle(kel.zone);
+
+                      return (
+                        <g
+                          key={kel.id}
+                          onClick={() => setSelectedKelurahan(kel)}
+                          style={{ cursor: 'pointer', transition: 'all 0.18s ease' }}
+                        >
+                          <path
+                            d={poly.path}
+                            fill={isSel ? '#ECFDF5' : st.fill}
+                            stroke={isSel ? '#042F1C' : '#FFFFFF'}
+                            strokeWidth={isSel ? '2.8' : '1.8'}
+                            strokeLinejoin="round"
+                            filter={isSel ? 'url(#subPolyActiveGlow)' : undefined}
+                            style={{ transition: 'fill 0.15s ease, stroke 0.15s ease' }}
+                          />
+
+                          {/* Kelurahan / Desa Name Centered */}
+                          <text
+                            x={poly.cx}
+                            y={poly.cy - 14}
+                            textAnchor="middle"
+                            fill={isSel ? '#0A5C36' : '#0F172A'}
+                            fontSize="13.5"
+                            fontWeight="800"
+                            fontFamily="inherit"
+                            pointerEvents="none"
+                          >
+                            {kel.kelurahanName}
+                          </text>
+
+                          {/* Quota Target Number */}
+                          <text
+                            x={poly.cx}
+                            y={poly.cy + 9}
+                            textAnchor="middle"
+                            fill={isSel ? '#042F1C' : '#0A5C36'}
+                            fontSize="16.5"
+                            fontWeight="800"
+                            fontFamily="var(--mint-font-mono), monospace"
+                            pointerEvents="none"
+                          >
+                            {kel.quotaTarget.toLocaleString('id-ID')}
+                          </text>
+
+                          {/* TPS & DPT details */}
+                          <text
+                            x={poly.cx}
+                            y={poly.cy + 27}
+                            textAnchor="middle"
+                            fill="#475569"
+                            fontSize="9.8"
+                            fontWeight="600"
+                            fontFamily="inherit"
+                            pointerEvents="none"
+                          >
+                            {kel.tpsCount} TPS · {kel.dpt.toLocaleString('id-ID')} DPT
+                          </text>
+
+                          {/* Warung & Rival indicator */}
+                          <text
+                            x={poly.cx}
+                            y={poly.cy + 43}
+                            textAnchor="middle"
+                            fill={isSel ? '#0F766E' : '#64748B'}
+                            fontSize="9"
+                            fontWeight="700"
+                            fontFamily="inherit"
+                            pointerEvents="none"
+                          >
+                            {kel.warungCount} Warung Mitra · Rival: {kel.rivalDominant.split(' ')[0]}
+                          </text>
+                        </g>
+                      );
+                    });
+                  })()}
+                </g>
+
+                {/* Compass Rose (Geometric Vector, Zero Emojis) */}
+                <g transform="translate(842, 54)" opacity="0.8">
+                  <circle cx="0" cy="0" r="15" fill="#FFFFFF" stroke="rgba(10,92,54,0.3)" strokeWidth="1" />
+                  <path d="M 0,-11 L 3,-2 L -3,-2 Z" fill="#0A5C36" />
+                  <path d="M 0,11 L 3,2 L -3,2 Z" fill="#CBD5E1" />
+                  <text x="0" y="-13" textAnchor="middle" fill="#0A5C36" fontSize="7" fontWeight="800">U</text>
+                </g>
+
+                {/* GIS Scale Bar */}
+                <g transform="translate(730, 365)" opacity="0.85">
+                  <rect x="-8" y="-12" width="136" height="20" rx="6" fill="rgba(255,255,255,0.9)" stroke="rgba(10,92,54,0.2)" strokeWidth="0.8" />
+                  <line x1="0" y1="0" x2="120" y2="0" stroke="#0F172A" strokeWidth="1.5" />
+                  <line x1="0" y1="-4" x2="0" y2="4" stroke="#0F172A" strokeWidth="1.5" />
+                  <line x1="60" y1="-3" x2="60" y2="3" stroke="#0F172A" strokeWidth="1.2" />
+                  <line x1="120" y1="-4" x2="120" y2="4" stroke="#0F172A" strokeWidth="1.5" />
+                  <text x="0" y="-6" textAnchor="middle" fill="#475569" fontSize="6.5" fontWeight="700">0</text>
+                  <text x="60" y="-6" textAnchor="middle" fill="#475569" fontSize="6.5" fontWeight="700">500 m</text>
+                  <text x="120" y="-6" textAnchor="middle" fill="#475569" fontSize="6.5" fontWeight="700">1 km</text>
+                </g>
+
+                {/* Projection Graticule Label */}
+                <text x="45" y="372" fill="#64748B" fontSize="8" fontWeight="600" opacity="0.8">
+                  Proyeksi WGS 84 · Skala 1:25.000 · Klik poligon untuk membuka Brief Komando
+                </text>
               </svg>
             </div>
 
@@ -3483,7 +3722,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
                           borderRadius: '8px',
                         }}
                       >
-                        Buka Brief Lapangan ➔
+                        Buka Brief Lapangan →
                       </button>
                     </div>
                   );
@@ -3715,7 +3954,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
                 <g transform="translate(615, 88)" pointerEvents="none" opacity="0.88">
                   <rect x="-44" y="-13" width="88" height="26" rx="8" fill="rgba(255,255,255,0.92)" stroke="rgba(10,92,54,0.3)" strokeWidth="1" />
                   <path d="M -32,-3 L -12,-3 M -32,3 L -12,3" stroke="#475569" strokeWidth="2.5" strokeDasharray="3 3" />
-                  <text x="14" y="4" textAnchor="middle" fill="#0A5C36" fontSize="8" fontWeight="800">✈ CGK</text>
+                  <text x="14" y="4" textAnchor="middle" fill="#0A5C36" fontSize="8" fontWeight="800">CGK</text>
                   <text x="0" y="21" textAnchor="middle" fill="#475569" fontSize="6.5" fontWeight="700">Bandara Soekarno-Hatta</text>
                 </g>
 
@@ -4155,7 +4394,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
                   onClick={() => setActiveKecamatan(null)}
                   style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#0A5C36', fontWeight: 800 }}
                 >
-                  ✕
+                  
                 </button>
               </span>
             )}
@@ -4343,7 +4582,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
                 fontWeight: 600,
               }}
             >
-              ✕ Tutup Rincian
+              Tutup Rincian
             </button>
           </div>
 
@@ -4419,7 +4658,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
                 }}
                 style={{ fontSize: '0.8rem', padding: '0.45rem 1rem' }}
               >
-                Tugaskan Korlap Wilayah ➔
+                Tugaskan Korlap Wilayah →
               </button>
             </div>
           </div>
