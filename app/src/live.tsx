@@ -34,6 +34,7 @@ import {DonorCitizen} from './DonorCitizen';
 import {KaderVoucherScanner} from './KaderVoucherScanner';
 import {GoogleMapView} from './components/GoogleMapView';
 import {PresentationDeck} from './PresentationDeck';
+import {GreenCommandMintDashboard} from './green-os/GreenCommandMintDashboard';
 import './citizen-responsive.css';
 import './citizen-local-preview.css';
 
@@ -53,7 +54,7 @@ type Candidate = {user_id:string;email:string;display_name:string;intent:'warga'
 type QrCase = {task_id:string;registration_id:string;full_name:string;person_type:'adult'|'child';guardian_name:string|null;contact_phone:string;visit_address:string;area_code:string;referral_code?:string};
 type KaderProfile = {user_id:string;email:string;referral_code:string;total_assigned_tasks:number;total_completed_tasks:number;total_referred_warga:number};
 type Role = 'citizen'|'kader'|'admin';
-export type PortalMode = 'warga' | 'kader' | 'staff' | 'donatur' | 'hub';
+export type PortalMode = 'warga' | 'kader' | 'staff' | 'donatur' | 'hub' | 'green';
 const localCitizenPreview = import.meta.env.DEV && typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) && window.location.port === '6100';
 
 export function getPortalMode(): PortalMode {
@@ -62,12 +63,14 @@ export function getPortalMode(): PortalMode {
     if (window.name === 'portal_warga') return 'warga';
     if (window.name === 'portal_kader') return 'kader';
     if (window.name === 'portal_donatur') return 'donatur';
+    if (window.name === 'portal_green') return 'green';
     const qp = new URLSearchParams(window.location.search).get('demo_portal');
-    if (qp === 'warga' || qp === 'kader' || qp === 'staff' || qp === 'donatur') return qp;
+    if (qp === 'warga' || qp === 'kader' || qp === 'staff' || qp === 'donatur' || qp === 'green') return qp as PortalMode;
   }
   if (localCitizenPreview) return 'warga';
   const host = window.location.hostname.toLowerCase();
   const path = window.location.pathname.toLowerCase();
+  if (host.startsWith('greenos.') || host.startsWith('green.') || host.includes('greenos') || path.startsWith('/green')) return 'green';
   if (host.startsWith('donatur.') || path.startsWith('/donatur')) return 'donatur';
   if (host.startsWith('kader.') || host.includes('kader-')) return 'kader';
   if (host.startsWith('staff.') || host.startsWith('admin.') || host.includes('staff-')) return 'staff';
@@ -378,9 +381,9 @@ function Shell({children,session,roles,portal,isKader,isAdmin,tasks}:{tasks:Task
   const isAuthPage = location.pathname === '/masuk';
   const isHeaderHidden = useScrollParallax();
 
-  const isPresentation = (portal === 'hub' && location.pathname === '/') || location.pathname === '/presentasi';
+  const isPresentation = (portal === 'hub' && location.pathname === '/') || location.pathname === '/presentasi' || location.pathname.startsWith('/green') || portal === 'green';
   if (isPresentation) {
-    return <main id="content">{children}</main>;
+    return <main id="content" style={{ padding: 0, margin: 0, background: 'transparent' }}>{children}</main>;
   }
 
   const links = (() => {
@@ -3869,7 +3872,7 @@ function App(){
 
   const {data,loading,error,refresh}=useData(session);
 
-  if(!authReady) return <div className="live-loading"><div className="family-spinner"/></div>;
+  if(!authReady && !window.location.pathname.startsWith('/green') && portal !== 'green') return <div className="live-loading"><div className="family-spinner"/></div>;
 
   const isAdmin = data.roles.includes('admin');
   const isKader = data.roles.includes('kader') || isAdmin;
@@ -3886,21 +3889,33 @@ function App(){
       <Shell key={session?.user.id ?? 'guest'} tasks={data.tasks.filter(task=>task.kader_user_id===session?.user.id)} session={session} roles={data.roles} portal={portal} isKader={isKader} isAdmin={isAdmin}>
         {!client?<Alert>Konfigurasi Supabase publik belum tersedia.</Alert>:null}
         {error?<Alert>{error}</Alert>:null}
-        {loading && data.areas.length === 0 ? null : (
+        {(loading && data.areas.length === 0 && !window.location.pathname.startsWith('/green') && portal !== 'green') ? null : (
           <Routes>
-            {/* Root route: on kader portal, '/' renders KaderPage directly */}
-            <Route path="/" element={
-              portal === 'kader' ? (
-                session ? (
-                  isKader ? (
-                    <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} programs={data.programs} claims={data.claims} refresh={refresh} isKader={isKader} isAdmin={isAdmin}/>
-                  ) : <NotKaderNotice session={session}/>
-                ) : <Navigate to="/masuk" replace/>
-              ) : portal === 'donatur' ? (session && client ? <DonorPortal client={client} session={session}/> : <Navigate to="/masuk" replace/>) : portal === 'hub' ? <PresentationDeck/> : <Navigate to={defaultRoot} replace/>
-            }/>
+            {/* If accessed via Green OS portal / domain (greenos.darabaru.online), serve dashboard on all routes */}
+            {portal === 'green' ? (
+              <>
+                <Route path="/green/*" element={<GreenCommandMintDashboard/>}/>
+                <Route path="/*" element={<GreenCommandMintDashboard/>}/>
+              </>
+            ) : (
+              <>
+                {/* Root route: on kader portal, '/' renders KaderPage directly */}
+                <Route path="/" element={
+                  portal === 'kader' ? (
+                    session ? (
+                      isKader ? (
+                        <KaderPage session={session} tasks={data.tasks.filter(x=>x.kader_user_id===session.user.id)} programs={data.programs} claims={data.claims} refresh={refresh} isKader={isKader} isAdmin={isAdmin}/>
+                      ) : <NotKaderNotice session={session}/>
+                    ) : <Navigate to="/masuk" replace/>
+                  ) : portal === 'donatur' ? (session && client ? <DonorPortal client={client} session={session}/> : <Navigate to="/masuk" replace/>) : portal === 'hub' ? <PresentationDeck/> : <Navigate to={defaultRoot} replace/>
+                }/>
 
-            <Route path="/presentasi" element={<PresentationDeck/>}/>
-            <Route path="/hub" element={<PortalHub/>}/>
+                <Route path="/presentasi" element={<PresentationDeck/>}/>
+                <Route path="/hub" element={<PortalHub/>}/>
+                <Route path="/green/*" element={<GreenCommandMintDashboard/>}/>
+                <Route path="/dewan/green" element={<GreenCommandMintDashboard/>}/>
+              </>
+            )}
 
             {/* Backwards-compatible /kader redirects */}
             <Route path="/kader" element={<Navigate to="/" replace/>}/>

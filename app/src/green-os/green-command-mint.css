@@ -1,0 +1,2331 @@
+/* ==========================================================================
+   GREEN OS · MINT COMMAND EXECUTIVE DASHBOARD STYLESHEET
+   Reverse Engineered from Cazura UI Architecture
+   Palette: Light Mint, Crisp White Surface, Deep Forest PKB, High Contrast
+   ========================================================================== */
+
+:root {
+  /* Surface Tokens */
+  --mint-bg-app: #F3F6F4;
+  --mint-bg-surface: #FFFFFF;
+  --mint-bg-subtle: #F8FAF9;
+  --mint-border: rgba(14, 48, 28, 0.07);
+  --mint-border-focus: #0A5C36;
+
+  /* Hero & Accent Greens */
+  --mint-hero-bg: #E8F5EE;
+  --mint-hero-border: rgba(10, 92, 54, 0.12);
+  --mint-green-primary: #0A5C36; /* Official PKB Deep Green */
+  --mint-green-dark: #073D24;
+  --mint-green-tactical: #00B359; /* Positive / On Track Accent */
+  --mint-green-pill-bg: #E3F8EC;
+  --mint-green-pill-text: #056835;
+
+  /* Status Tokens */
+  --mint-red-accent: #EF4444;
+  --mint-red-pill-bg: #FEE8E8;
+  --mint-red-pill-text: #B91C1C;
+  --mint-amber-accent: #F59E0B;
+  --mint-amber-pill-bg: #FEF3C7;
+  --mint-blue-accent: #2563EB;
+  --mint-blue-pill-bg: #EFF6FF;
+
+  /* Typography Colors */
+  --mint-text-main: #0F172A;
+  --mint-text-muted: #64748B;
+  --mint-text-light: #94A3B8;
+
+  /* Elevation Shadows */
+  --mint-shadow-card: 0 4px 20px -2px rgba(14, 48, 28, 0.04);
+  --mint-shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.03);
+  --mint-shadow-dropdown: 0 12px 30px -4px rgba(0, 0, 0, 0.08);
+
+  /* Font Families */
+  --mint-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --mint-font-mono: 'JetBrains Mono', 'Roboto Mono', monospace;
+}
+
+/* Base Wrapper (Flush full to left edge) */
+.mint-dashboard-wrapper {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--mint-bg-app);
+  color: var(--mint-text-main);
+  font-family: var(--mint-font-sans);
+  -webkit-font-smoothing: antialiased;
+  padding: 0;
+  box-sizing: border-box;
+  gap: 0;
+  width: 100%;
+}
+
+/* ==========================================================================
+   1. SIDEBAR NAVIGATION (Docked full-height to left edge with toggle support)
+   ========================================================================== */
+.mint-sidebar {
+  width: 255px;
+  flex-shrink: 0;
+  background: var(--mint-bg-surface);
+  border-radius: 0;
+  border: none;
+  border-right: 1px solid var(--mint-border);
+  padding: 1.25rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 2px 0 16px rgba(0, 0, 0, 0.02);
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(10, 92, 54, 0.18) transparent;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              padding 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.25s ease;
+  z-index: 100;
+}
+
+/* Collapsed Mini-Rail Mode (Icon Only): 70px */
+.mint-sidebar.collapsed {
+  width: 70px;
+  min-width: 70px;
+  padding: 1.25rem 0.5rem;
+  border-right: 1px solid var(--mint-border);
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.02);
+}
+
+/* Hover-Expanded Drawer when in Collapsed Mode */
+.mint-sidebar.collapsed.hover-expanded {
+  width: 255px;
+  padding: 1.25rem 1rem;
+  box-shadow: 6px 0 28px rgba(0, 0, 0, 0.09);
+  z-index: 200;
+}
+
+.mint-sidebar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.mint-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(10, 92, 54, 0.18);
+  border-radius: 4px;
+}
+
+.mint-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mint-sidebar-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Brand Header */
+.mint-brand-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.25rem;
+}
+
+.mint-brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+  letter-spacing: -0.02em;
+}
+
+.mint-logo-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--mint-green-primary);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+}
+
+.mint-toggle-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--mint-text-light);
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.mint-toggle-btn:hover {
+  background: var(--mint-bg-subtle);
+  color: var(--mint-text-main);
+}
+
+/* AI Assistant Pill Button */
+.mint-ai-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid rgba(10, 92, 54, 0.15);
+  border-radius: 9999px;
+  color: var(--mint-green-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(10, 92, 54, 0.05);
+  transition: all 0.2s ease;
+}
+
+.mint-ai-btn:hover {
+  background: var(--mint-hero-bg);
+  border-color: var(--mint-green-primary);
+  transform: translateY(-1px);
+}
+
+/* Navigation Sections */
+.mint-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.mint-nav-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: none;
+  color: var(--mint-text-light);
+  letter-spacing: 0.05em;
+  padding: 0.35rem 0.45rem 0.15rem;
+}
+
+.mint-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  color: var(--mint-text-muted);
+  font-size: 0.825rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.mint-nav-item-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.mint-nav-item:hover {
+  background: var(--mint-bg-subtle);
+  color: var(--mint-text-main);
+}
+
+.mint-nav-item.active {
+  background: var(--mint-hero-bg);
+  color: var(--mint-green-primary);
+  font-weight: 600;
+}
+
+.mint-nav-badge {
+  background: #0F172A;
+  color: #FFFFFF;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 9999px;
+}
+
+/* Sidebar Bottom Box */
+.mint-sidebar-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.mint-phase-card {
+  background: linear-gradient(135deg, #E6F4EA 0%, #D8EDE0 100%);
+  border: 1px solid rgba(10, 92, 54, 0.15);
+  border-radius: 14px;
+  padding: 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mint-phase-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.725rem;
+  font-weight: 700;
+  color: var(--mint-green-primary);
+}
+
+.mint-phase-title {
+  font-size: 0.775rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+  line-height: 1.25;
+}
+
+.mint-phase-sub {
+  font-size: 0.675rem;
+  color: var(--mint-text-muted);
+  line-height: 1.3;
+}
+
+.mint-phase-link {
+  font-size: 0.725rem;
+  font-weight: 600;
+  color: var(--mint-green-primary);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.1rem;
+}
+
+.mint-logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  background: transparent;
+  border: none;
+  color: var(--mint-red-accent);
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+  width: 100%;
+}
+
+.mint-logout-btn:hover {
+  background: var(--mint-red-pill-bg);
+}
+
+/* ==========================================================================
+   2. MAIN CONTENT AREA
+   ========================================================================== */
+.mint-main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 0 1.75rem 2.5rem 1.75rem;
+  box-sizing: border-box;
+  transition: padding 0.25s ease;
+}
+
+/* Top Navigation Bar - Docks flush to top edge (y=0) */
+.mint-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: none;
+  border-bottom: 1px solid var(--mint-border);
+  border-radius: 0;
+  padding: 0 1.75rem;
+  margin: 0 -1.75rem 0 -1.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 48px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  box-sizing: border-box;
+}
+
+.mint-search-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 8px;
+  padding: 0.25rem 0.65rem;
+  width: 260px;
+  height: 32px;
+  box-sizing: border-box;
+  transition: all 0.15s ease;
+}
+
+.mint-search-container:focus-within {
+  border-color: var(--mint-green-primary);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(10, 92, 54, 0.08);
+}
+
+.mint-search-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 0.775rem;
+  color: var(--mint-text-main);
+  width: 100%;
+}
+
+.mint-search-input::placeholder {
+  color: var(--mint-text-light);
+}
+
+.mint-key-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  font-family: var(--mint-font-mono);
+  color: var(--mint-text-muted);
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.mint-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mint-territory-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 8px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+  cursor: pointer;
+  height: 32px;
+  box-sizing: border-box;
+}
+
+.mint-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--mint-border);
+  background: var(--mint-bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mint-text-muted);
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease;
+}
+
+.mint-icon-btn:hover {
+  background: #FFFFFF;
+  color: var(--mint-text-main);
+}
+
+.mint-notif-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  background: var(--mint-red-accent);
+  border-radius: 50%;
+  border: 1.5px solid #FFFFFF;
+}
+
+.mint-user-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0.25rem;
+  cursor: pointer;
+}
+
+.mint-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #0A5C36;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.75rem;
+  overflow: hidden;
+}
+
+.mint-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mint-user-meta {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.mint-user-name {
+  font-size: 0.775rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+  line-height: 1.15;
+}
+
+.mint-user-role {
+  font-size: 0.65rem;
+  color: var(--mint-text-muted);
+  line-height: 1.15;
+}
+
+/* ==========================================================================
+   3. EXECUTIVE OVERVIEW HEADER
+   ========================================================================== */
+.mint-overview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mint-header-titles h1 {
+  font-size: 1.625rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--mint-text-main);
+  letter-spacing: -0.02em;
+}
+
+.mint-header-titles p {
+  font-size: 0.875rem;
+  color: var(--mint-text-muted);
+  margin: 0.25rem 0 0;
+}
+
+.mint-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mint-btn-secondary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 12px;
+  padding: 0.6rem 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+  cursor: pointer;
+  box-shadow: var(--mint-shadow-subtle);
+  transition: all 0.15s ease;
+}
+
+.mint-btn-secondary:hover {
+  background: var(--mint-bg-subtle);
+}
+
+.mint-btn-primary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--mint-green-dark);
+  border: 1px solid var(--mint-green-primary);
+  border-radius: 12px;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(10, 92, 54, 0.2);
+  transition: all 0.15s ease;
+}
+
+.mint-btn-primary:hover {
+  background: var(--mint-green-primary);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   4. HERO BANNER (TOTAL SUARA TERKUNCI)
+   ========================================================================== */
+.mint-hero-banner {
+  background-color: var(--mint-hero-bg);
+  background-image: radial-gradient(rgba(10, 92, 54, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1px solid var(--mint-hero-border);
+  border-radius: 20px;
+  padding: 1.5rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--mint-shadow-subtle);
+}
+
+.mint-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mint-hero-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mint-text-muted);
+}
+
+.mint-hero-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.mint-hero-big-number {
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--mint-green-dark);
+  font-family: var(--mint-font-sans);
+}
+
+.mint-hero-target-pill {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mint-green-pill-text);
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(10, 92, 54, 0.15);
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mint-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mint-circle-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.mint-circle-btn.dark {
+  background: var(--mint-green-dark);
+  color: #FFFFFF;
+  box-shadow: 0 4px 10px rgba(10, 92, 54, 0.25);
+}
+
+.mint-circle-btn.dark:hover {
+  background: var(--mint-green-primary);
+  transform: scale(1.04);
+}
+
+.mint-circle-btn.light {
+  background: #FFFFFF;
+  color: var(--mint-green-dark);
+  border: 1px solid rgba(10, 92, 54, 0.2);
+}
+
+.mint-circle-btn.light:hover {
+  background: var(--mint-bg-subtle);
+  transform: scale(1.04);
+}
+
+/* ==========================================================================
+   5. TWO-COLUMN SPLIT GRID
+   ========================================================================== */
+.mint-dashboard-grid {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 1.25rem;
+}
+
+/* LEFT COLUMN */
+.mint-left-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Dual KPI Stat Cards Row */
+.mint-kpi-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.mint-kpi-card {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.25rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.mint-kpi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mint-kpi-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+}
+
+.mint-kpi-content {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.mint-kpi-stat-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mint-kpi-num-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.mint-kpi-number {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mint-text-main);
+  font-family: var(--mint-font-sans);
+}
+
+.mint-badge-growth {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.mint-badge-growth.up {
+  background: var(--mint-green-pill-bg);
+  color: var(--mint-green-pill-text);
+}
+
+.mint-badge-growth.down {
+  background: var(--mint-red-pill-bg);
+  color: var(--mint-red-pill-text);
+}
+
+.mint-kpi-subtext {
+  font-size: 0.775rem;
+  color: var(--mint-text-muted);
+}
+
+/* Sparklines Bar Chart */
+.mint-sparkline-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 48px;
+  padding-bottom: 2px;
+}
+
+.mint-spark-bar {
+  width: 5px;
+  border-radius: 9999px;
+  transition: height 0.3s ease;
+}
+
+.mint-spark-bar.green {
+  background: var(--mint-green-tactical);
+}
+
+.mint-spark-bar.red {
+  background: var(--mint-red-accent);
+}
+
+/* ==========================================================================
+   6. DUAL SPLINE LINE CHART CARD
+   ========================================================================== */
+.mint-chart-card {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.5rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.mint-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mint-chart-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+.mint-chart-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mint-chart-year-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 8px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+  cursor: pointer;
+}
+
+.mint-segmented-control {
+  display: flex;
+  align-items: center;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.mint-segment-btn {
+  border: none;
+  background: transparent;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.775rem;
+  font-weight: 500;
+  color: var(--mint-text-muted);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mint-segment-btn.active {
+  background: #FFFFFF;
+  color: var(--mint-text-main);
+  font-weight: 700;
+  box-shadow: var(--mint-shadow-subtle);
+}
+
+/* Interactive SVG Canvas */
+.mint-svg-container {
+  position: relative;
+  width: 100%;
+  height: 240px;
+}
+
+.mint-svg-chart {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Tooltip Card Overlays */
+.mint-chart-tooltip {
+  position: absolute;
+  background: #FFFFFF;
+  border: 1px solid var(--mint-border);
+  border-radius: 10px;
+  padding: 0.6rem 0.85rem;
+  box-shadow: var(--mint-shadow-dropdown);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  z-index: 10;
+  white-space: nowrap;
+}
+
+.mint-tooltip-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--mint-text-muted);
+}
+
+.mint-tooltip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.mint-tooltip-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+  font-family: var(--mint-font-sans);
+}
+
+.mint-tooltip-sub {
+  font-size: 0.675rem;
+  color: var(--mint-green-primary);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   7. RIGHT COLUMN (TACTICAL CARD & GAUGE)
+   ========================================================================== */
+.mint-right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* 7.1. Tactical Mandate Card */
+.mint-card-box {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.25rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mint-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mint-box-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+/* Physical Realistic Emerald Card */
+.mint-tactical-card {
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.2) 0%, rgba(4, 31, 18, 0.55) 45%, rgba(2, 20, 11, 0.94) 100%),
+              url('/assets/rano-alfath-tangerang-hero.jpg') center top / cover no-repeat;
+  border-radius: 18px;
+  padding: 1.15rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #FFFFFF;
+  box-shadow: 0 12px 28px -4px rgba(6, 78, 59, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.mint-tactical-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.mint-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mint-card-entity {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: none;
+  color: #A7F3D0;
+}
+
+.mint-card-number {
+  font-family: var(--mint-font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #F8FAFC;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.mint-card-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.mint-card-meta-wrap {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.mint-card-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mint-card-meta-label {
+  font-size: 0.55rem;
+  font-weight: 600;
+  text-transform: none;
+  color: #6EE7B7;
+}
+
+.mint-card-meta-val {
+  font-family: var(--mint-font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.mint-card-emblem {
+  width: 32px;
+  height: 22px;
+  position: relative;
+  opacity: 0.9;
+}
+
+.mint-emblem-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  position: absolute;
+}
+
+.mint-emblem-circle.one {
+  background: #34D399;
+  left: 0;
+}
+
+.mint-emblem-circle.two {
+  background: #059669;
+  right: 0;
+  opacity: 0.8;
+}
+
+/* Card Progress Bar */
+.mint-card-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.mint-card-progress-labels {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.mint-progress-title {
+  font-size: 0.8rem;
+  color: var(--mint-text-muted);
+}
+
+.mint-progress-values {
+  font-size: 0.8rem;
+}
+
+.mint-progress-used {
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+.mint-progress-total {
+  color: var(--mint-text-light);
+}
+
+.mint-progress-bar-track {
+  width: 100%;
+  height: 6px;
+  background: #E2E8F0;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.mint-progress-bar-fill {
+  height: 100%;
+  background: var(--mint-green-primary);
+  border-radius: 9999px;
+  transition: width 0.4s ease;
+}
+
+/* 7.2. Saving Goals / Sainte-Laguë Radial Gauge */
+.mint-goal-box {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.25rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mint-goal-dropdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 10px;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+  cursor: pointer;
+}
+
+.mint-goal-target-date {
+  font-size: 0.725rem;
+  color: var(--mint-text-muted);
+}
+
+/* Speedometer Arc SVG Container */
+.mint-gauge-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  padding: 0.5rem 0;
+}
+
+.mint-gauge-svg {
+  width: 220px;
+  height: 115px;
+}
+
+.mint-gauge-center-text {
+  position: absolute;
+  top: 55px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mint-gauge-sub-top {
+  font-size: 0.725rem;
+  font-weight: 600;
+  color: var(--mint-text-muted);
+}
+
+.mint-gauge-big-num {
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mint-text-main);
+  font-family: var(--mint-font-sans);
+}
+
+.mint-gauge-sub-bottom {
+  font-size: 0.725rem;
+  color: var(--mint-text-light);
+}
+
+/* AI Recommendation Box */
+.mint-ai-rec-card {
+  background: #F0FDF4;
+  border: 1px solid #DCFCE7;
+  border-radius: 12px;
+  padding: 0.75rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mint-ai-rec-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--mint-green-primary);
+}
+
+.mint-ai-rec-body {
+  font-size: 0.775rem;
+  color: #166534;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   8. RECENT ACTIVITY TABLE
+   ========================================================================== */
+.mint-table-card {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.5rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.mint-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mint-table-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+.mint-table-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mint-table-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 10px;
+  padding: 0.45rem 0.8rem;
+  width: 220px;
+}
+
+.mint-table-search input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 0.8rem;
+  color: var(--mint-text-main);
+  width: 100%;
+}
+
+.mint-table-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 10px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+  cursor: pointer;
+}
+
+/* Table DOM */
+.mint-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.mint-data-table th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mint-text-light);
+  border-bottom: 1px solid var(--mint-border);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.mint-data-table td {
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid rgba(14, 48, 28, 0.04);
+  vertical-align: middle;
+}
+
+.mint-data-table tbody tr:hover {
+  background: var(--mint-bg-subtle);
+}
+
+.mint-cell-category {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+}
+
+.mint-cat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mint-cat-icon.green {
+  background: var(--mint-green-pill-bg);
+  color: var(--mint-green-primary);
+}
+
+.mint-cat-icon.amber {
+  background: var(--mint-amber-pill-bg);
+  color: var(--mint-amber-accent);
+}
+
+.mint-cat-icon.blue {
+  background: var(--mint-blue-pill-bg);
+  color: var(--mint-blue-accent);
+}
+
+.mint-amount-cell {
+  font-weight: 700;
+  font-family: var(--mint-font-mono);
+}
+
+.mint-amount-cell.plus {
+  color: var(--mint-green-primary);
+}
+
+.mint-amount-cell.minus {
+  color: var(--mint-red-accent);
+}
+
+.mint-cell-date, .mint-cell-time {
+  color: var(--mint-text-muted);
+}
+
+.mint-cell-method {
+  color: var(--mint-text-main);
+  font-weight: 500;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1200px) {
+  .mint-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .mint-dashboard-wrapper {
+    flex-direction: column;
+    padding: 0.75rem;
+  }
+  .mint-sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+  }
+  .mint-kpi-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================================================
+   SAINTE-LAGUË SIMULATOR SUB-PAGE (ANTI-SLOP ARCHITECTURE)
+   ========================================================================== */
+
+.sainte-simulator-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.sim-header-card {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.5rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.sim-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.sim-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--mint-green-primary);
+  text-transform: none;
+  margin-bottom: 0.35rem;
+}
+
+.sim-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.sim-subtitle {
+  font-size: 0.85rem;
+  color: var(--mint-text-muted);
+  margin: 0.25rem 0 0;
+}
+
+.sim-reset-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 8px;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sim-reset-btn:hover {
+  background: #E2E8F0;
+}
+
+/* Control Box & Range Slider */
+.sim-control-box {
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 16px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sim-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sim-slider-labels {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.sim-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mint-text-main);
+}
+
+.sim-val-display {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.sim-mono-big {
+  font-family: var(--mint-font-mono);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--mint-green-primary);
+  letter-spacing: -0.03em;
+}
+
+.sim-unit {
+  font-size: 0.8rem;
+  color: var(--mint-text-muted);
+}
+
+.sim-range-input {
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: #CBD5E1;
+  outline: none;
+  accent-color: var(--mint-green-primary);
+  cursor: pointer;
+}
+
+.sim-slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--mint-text-light);
+  font-family: var(--mint-font-mono);
+}
+
+.sim-slider-ticks .tick-target {
+  color: var(--mint-green-primary);
+  font-weight: 700;
+}
+
+/* Presets */
+.sim-presets {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sim-preset-btn {
+  background: #FFFFFF;
+  border: 1px solid var(--mint-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mint-text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sim-preset-btn:hover {
+  background: var(--mint-bg-app);
+  color: var(--mint-text-main);
+}
+
+.sim-preset-btn.active {
+  background: var(--mint-hero-bg);
+  border-color: var(--mint-green-primary);
+  color: var(--mint-green-primary);
+  font-weight: 700;
+}
+
+/* Status Banner Callout */
+.sim-status-banner {
+  border-radius: 14px;
+  padding: 1.1rem 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.sim-status-banner.secured {
+  background: #E8F5EE;
+  border: 1px solid rgba(10, 92, 54, 0.2);
+}
+
+.sim-status-banner.deficit {
+  background: #FEF2F2;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.sim-status-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.sim-status-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sim-status-banner.secured .sim-status-title {
+  color: #0A5C36;
+}
+
+.sim-status-banner.deficit .sim-status-title {
+  color: #991B1B;
+}
+
+.sim-status-desc {
+  font-size: 0.785rem;
+  margin-top: 0.2rem;
+  line-height: 1.4;
+}
+
+.sim-status-banner.secured .sim-status-desc {
+  color: #166534;
+}
+
+.sim-status-banner.deficit .sim-status-desc {
+  color: #7F1D1D;
+}
+
+.sim-status-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sim-status-metric .metric-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--mint-text-muted);
+}
+
+.sim-status-metric .metric-num {
+  font-family: var(--mint-font-mono);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+/* 2. Simulation Table Card */
+.sim-table-card {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.5rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.sim-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sim-table-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--mint-text-main);
+}
+
+.sim-table-sub {
+  font-size: 0.8rem;
+  color: var(--mint-text-muted);
+  margin: 0.2rem 0 0;
+}
+
+.sim-table-badge {
+  font-size: 0.8rem;
+  background: var(--mint-bg-subtle);
+  border: 1px solid var(--mint-border);
+  border-radius: 8px;
+  padding: 0.35rem 0.65rem;
+  color: var(--mint-text-main);
+}
+
+/* Data Table */
+.sim-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.sim-data-table th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  font-size: 0.725rem;
+  font-weight: 700;
+  color: var(--mint-text-light);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--mint-border);
+}
+
+.sim-data-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(14, 48, 28, 0.04);
+  vertical-align: middle;
+}
+
+.sim-data-table tr:hover {
+  background: var(--mint-bg-subtle);
+}
+
+.sim-data-table tr.pkb-row {
+  background: rgba(10, 92, 54, 0.04);
+}
+
+.sim-data-table tr.pkb-seat2-row {
+  background: rgba(0, 179, 89, 0.09);
+  border-left: 4px solid var(--mint-green-tactical);
+}
+
+.rank-badge {
+  font-family: var(--mint-font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--mint-text-muted);
+}
+
+.rank-badge.top {
+  color: var(--mint-green-primary);
+}
+
+.party-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.party-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.party-name {
+  font-weight: 600;
+  color: var(--mint-text-main);
+}
+
+.seat-order-tag {
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: var(--mint-text-muted);
+  background: var(--mint-bg-subtle);
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+}
+
+.divisor-tag {
+  font-family: var(--mint-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+.num-mono {
+  font-family: var(--mint-font-mono);
+  font-size: 0.85rem;
+  color: var(--mint-text-muted);
+}
+
+.num-mono.bold {
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+.status-pill {
+  font-size: 0.725rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  display: inline-block;
+  letter-spacing: 0.02em;
+}
+
+.status-pill.seat-one {
+  background: #E8F5EE;
+  color: #0A5C36;
+  border: 1px solid rgba(10, 92, 54, 0.2);
+}
+
+.status-pill.seat-two {
+  background: #D1FAE5;
+  color: #065F46;
+  border: 1px solid #10B981;
+}
+
+.status-pill.regular {
+  background: var(--mint-bg-subtle);
+  color: var(--mint-text-light);
+}
+
+/* 3. Tactical Grid Bottom */
+.sim-tactical-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.tactical-sub-card {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.25rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.tactical-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+.tactical-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.tactical-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.825rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--mint-border);
+}
+
+.tactical-stat-row.highlight {
+  background: var(--mint-hero-bg);
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border-bottom: none;
+}
+
+.tactical-stat-row .label {
+  color: var(--mint-text-muted);
+}
+
+.tactical-stat-row .val-mono {
+  font-family: var(--mint-font-mono);
+  font-size: 0.85rem;
+  color: var(--mint-text-main);
+}
+
+.tactical-stat-row .val-mono.bold.green {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--mint-green-primary);
+}
+
+.tactical-note {
+  font-size: 0.725rem;
+  color: var(--mint-text-light);
+  margin: 0;
+  font-style: italic;
+}
+
+.doctrine-text {
+  font-size: 0.825rem;
+  color: var(--mint-text-main);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.math-formula-box {
+  background: var(--mint-bg-subtle);
+  border-left: 3px solid var(--mint-green-primary);
+  padding: 0.65rem 0.85rem;
+  border-radius: 0 8px 8px 0;
+}
+
+.math-formula-box code {
+  font-family: var(--mint-font-mono);
+  font-size: 0.775rem;
+  font-weight: 700;
+  color: var(--mint-green-dark);
+}
+
+@media (max-width: 900px) {
+  .sim-tactical-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================================================
+   PAGINATION STYLING (ANTI-SLOP UTILITY)
+   ========================================================================== */
+
+.mint-pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 0.5rem 0.25rem;
+  font-size: 0.8rem;
+  color: var(--mint-text-muted);
+  border-top: 1px solid var(--mint-border);
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.mint-page-info {
+  font-size: 0.775rem;
+  color: var(--mint-text-muted);
+}
+
+.mint-page-info strong {
+  color: var(--mint-text-main);
+  font-family: var(--mint-font-mono);
+}
+
+.mint-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mint-page-btn {
+  border: 1px solid var(--mint-border);
+  background: var(--mint-bg-surface);
+  color: var(--mint-text-main);
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.775rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: all 0.15s ease;
+}
+
+.mint-page-btn:hover:not(:disabled) {
+  background: var(--mint-bg-subtle);
+  border-color: #CBD5E1;
+}
+
+.mint-page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mint-page-pill {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--mint-border);
+  background: #FFFFFF;
+  color: var(--mint-text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mint-font-mono);
+  font-size: 0.775rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mint-page-pill:hover:not(.active) {
+  background: var(--mint-bg-subtle);
+}
+
+.mint-page-pill.active {
+  background: var(--mint-green-primary);
+  border-color: var(--mint-green-primary);
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   GLOBAL CLEAN FOCUS & TRANSITION RESETS
+   ========================================================================== */
+button:focus,
+input:focus,
+a:focus {
+  outline: none;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--mint-green-primary);
+  outline-offset: 1px;
+}
+
+/* ==========================================================================
+   TERRITORY BREAKDOWN CARD (BALANCES LEFT & RIGHT COLUMNS)
+   ========================================================================== */
+.mint-territory-breakdown-card {
+  background: var(--mint-bg-surface);
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  padding: 1.25rem 1.4rem;
+  box-shadow: var(--mint-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-sizing: border-box;
+}
+
+.mint-breakdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mint-breakdown-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mint-breakdown-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+  letter-spacing: -0.01em;
+}
+
+.mint-breakdown-action {
+  background: transparent;
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--mint-green-primary);
+  cursor: pointer;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.mint-breakdown-action:hover {
+  background: var(--mint-hero-bg);
+}
+
+.mint-territory-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.mint-territory-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mint-territory-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.mint-territory-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.mint-territory-name {
+  font-size: 0.825rem;
+  font-weight: 700;
+  color: var(--mint-text-main);
+}
+
+.mint-territory-tag {
+  font-size: 0.675rem;
+  color: var(--mint-text-light);
+  font-weight: 500;
+}
+
+.mint-territory-nums {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-size: 0.775rem;
+}
+
+.mint-territory-locked {
+  font-weight: 700;
+  color: var(--mint-text-main);
+  font-family: var(--mint-font-mono);
+}
+
+.mint-territory-target {
+  color: var(--mint-text-muted);
+  font-size: 0.7rem;
+}
+
+.mint-territory-pct {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  margin-left: 0.25rem;
+}
+
+.mint-territory-pct.green {
+  background: var(--mint-green-pill-bg);
+  color: var(--mint-green-pill-text);
+}
+
+.mint-territory-pct.amber {
+  background: var(--mint-amber-pill-bg);
+  color: #B45309;
+}
+
+.mint-territory-progress-track {
+  width: 100%;
+  height: 6px;
+  background: #EEF2F0;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.mint-territory-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mint-territory-progress-fill.green {
+  background: linear-gradient(90deg, #0A5C36 0%, #00B359 100%);
+}
+
+.mint-territory-progress-fill.amber {
+  background: linear-gradient(90deg, #D97706 0%, #F59E0B 100%);
+}
+
+/* ==========================================================================
+   ANIMATIONS & MICRO-INTERACTIONS
+   ========================================================================== */
+@keyframes mintFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mintDrawCurve {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mintBeaconPulse {
+  0% {
+    r: 5px;
+    opacity: 0.9;
+    stroke-width: 2px;
+  }
+  60% {
+    r: 14px;
+    opacity: 0;
+    stroke-width: 3.5px;
+  }
+  100% {
+    r: 5px;
+    opacity: 0;
+    stroke-width: 1px;
+  }
+}
+
+@keyframes mintSheenSweep {
+  0% {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+  25%, 100% {
+    transform: translateX(250%) skewX(-20deg);
+  }
+}
+
+@keyframes mintPulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(10, 92, 54, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(10, 92, 54, 0);
+  }
+}
+
+/* Staggered Entrance Animations */
+.mint-overview-header {
+  animation: mintFadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mint-hero-banner {
+  animation: mintFadeInUp 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+.mint-kpi-card:nth-child(1) {
+  animation: mintFadeInUp 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+}
+
+.mint-kpi-card:nth-child(2) {
+  animation: mintFadeInUp 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+.mint-chart-card {
+  animation: mintFadeInUp 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+}
+
+.mint-territory-breakdown-card {
+  animation: mintFadeInUp 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+.mint-card-box {
+  animation: mintFadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+.mint-goal-box {
+  animation: mintFadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
+}
+
+.mint-table-card {
+  animation: mintFadeInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
+}
+
+/* Card Hover Elevation Physics */
+.mint-kpi-card,
+.mint-chart-card,
+.mint-card-box,
+.mint-goal-box,
+.mint-territory-breakdown-card,
+.mint-table-card {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s ease;
+}
+
+.mint-kpi-card:hover,
+.mint-chart-card:hover,
+.mint-card-box:hover,
+.mint-goal-box:hover,
+.mint-territory-breakdown-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -4px rgba(10, 92, 54, 0.08);
+  border-color: rgba(10, 92, 54, 0.18);
+}
+
+/* Chart Curve SVG Animation */
+.mint-chart-curve-pkb {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: mintDrawCurve 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+}
+
+.mint-beacon-circle {
+  animation: mintBeaconPulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  transform-origin: center;
+}
+
+/* Tactical Card Shimmer Sweep */
+.mint-tactical-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.mint-tactical-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+  animation: mintSheenSweep 5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Tactile Button Press Physics */
+.mint-btn-primary,
+.mint-btn-secondary,
+.mint-circle-btn,
+.mint-icon-btn,
+.mint-ai-btn {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mint-btn-primary:active,
+.mint-btn-secondary:active,
+.mint-circle-btn:active,
+.mint-icon-btn:active,
+.mint-ai-btn:active {
+  transform: scale(0.96);
+}
+
+/* Sparkline Interactive Hover */
+.mint-spark-bar {
+  transition: height 0.3s ease, transform 0.2s ease, filter 0.2s ease;
+  transform-origin: bottom;
+}
+
+.mint-spark-bar:hover {
+  transform: scaleY(1.15);
+  filter: brightness(1.2);
+}
+
+/* Table Row Smooth Hover */
+.mint-data-table tbody tr {
+  transition: background 0.18s ease;
+}
+
+.mint-data-table tbody tr:hover {
+  background: rgba(10, 92, 54, 0.035);
+}
