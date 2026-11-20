@@ -6,6 +6,7 @@ import { GreenToastProvider, useGreenToast } from './GreenToastContext';
 import { GreenAuthGate } from './GreenAuthGate';
 import { client } from '../supabaseClient';
 import { greenService } from './greenService';
+import type { GreenElectoralTimeline } from './types';
 import ranoHeroImg from '../assets/rano-alfath-tangerang-hero.jpg';
 import logoPkb from '../assets/logo-pkb.png';
 import {
@@ -525,6 +526,8 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
   const [isLiveSynced, setIsLiveSynced] = useState<boolean>(false);
   const [realtimeConnected, setRealtimeConnected] = useState<boolean>(false);
   const [liveCommittedVotes, setLiveCommittedVotes] = useState<number | null>(null);
+  const [electoralTimeline, setElectoralTimeline] = useState<GreenElectoralTimeline[]>([]);
+  const [liveDaysToElection, setLiveDaysToElection] = useState<number | null>(null);
   const [activeRole, setActiveRole] = useState<GreenRoleCode>(() => {
     try {
       const saved = localStorage.getItem('green_os_active_role') as GreenRoleCode | null;
@@ -553,19 +556,26 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
         return;
       }
       try {
-        const [summaryRes, logsRes] = await Promise.allSettled([
+        const [summaryRes, logsRes, timelineRes] = await Promise.allSettled([
           greenService.fetchExecutiveSummary(),
           greenService.fetchOperationLogs(25),
+          greenService.fetchElectoralTimeline(),
         ]);
         if (!active) return;
         setIsLiveSynced(true);
-        if (
-          summaryRes.status === 'fulfilled' &&
-          summaryRes.value &&
-          summaryRes.value.committed_voters > 0 &&
-          summaryRes.value.committed_voters !== 286556
-        ) {
-          setLiveCommittedVotes(summaryRes.value.committed_voters);
+        if (summaryRes.status === 'fulfilled' && summaryRes.value) {
+          if (
+            summaryRes.value.committed_voters > 0 &&
+            summaryRes.value.committed_voters !== 286556
+          ) {
+            setLiveCommittedVotes(summaryRes.value.committed_voters);
+          }
+          if (summaryRes.value.sainte_lague?.days_to_election) {
+            setLiveDaysToElection(summaryRes.value.sainte_lague.days_to_election);
+          }
+        }
+        if (timelineRes.status === 'fulfilled' && timelineRes.value.length > 0) {
+          setElectoralTimeline(timelineRes.value);
         }
         if (logsRes.status === 'fulfilled' && logsRes.value.length > 0) {
           const mappedLogs: ActivityLogItem[] = logsRes.value.map((row) => {
@@ -752,6 +762,10 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
   const rivalPoints = chartData.map((d) => ({ x: d.x, y: getY(d.ambangRival) }));
   const pathPkb = generatePath(pkbPoints);
   const pathRival = generatePath(rivalPoints);
+  const areaPkb =
+    pkbPoints.length > 0
+      ? `${pathPkb} L ${pkbPoints[pkbPoints.length - 1].x} 210 L ${pkbPoints[0].x} 210 Z`
+      : '';
 
   // Derived Overview Metrics based on selectedRegion, selectedPeriod, and addedNikVotes
   const baseRegionMetric = REGION_METRICS[selectedRegion];
@@ -1744,10 +1758,43 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
               </div>
             </div>
 
-            {/* 2.3. Hero Banner (Total Suara Terkunci) */}
+            {/* 2.3. Hero Banner (Sovereign Forest Emerald Hero) */}
             <section className="mint-hero-banner">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 800 220"
+                preserveAspectRatio="none"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  opacity: 0.14,
+                  pointerEvents: 'none',
+                }}
+              >
+                <circle cx="710" cy="40" r="140" fill="none" stroke="#F2C96B" strokeWidth="1" />
+                <circle cx="710" cy="40" r="210" fill="none" stroke="#A7F3D0" strokeWidth="0.8" strokeDasharray="5 5" />
+                <path d="M 0 185 Q 240 120 480 165 T 800 130" fill="none" stroke="#A7F3D0" strokeWidth="1" />
+              </svg>
+
               <div className="mint-hero-left">
-                <span className="mint-hero-label">Total suara terkunci (Sainte-Laguë)</span>
+                <div className="mint-hero-label">
+                  <span>Total suara terkunci (Sainte-Laguë)</span>
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      color: '#042A1B',
+                      background: '#F2C96B',
+                      borderRadius: '9999px',
+                      padding: '2px 9px',
+                      fontFamily: 'var(--mint-font-mono)',
+                    }}
+                  >
+                    H-{liveDaysToElection ?? 782} Pemilu 2029
+                  </span>
+                </div>
                 <div className="mint-hero-value-row">
                   <span className="mint-hero-big-number">
                     {displayedLockedVotes.toLocaleString('id-ID')} Suara
@@ -1756,11 +1803,30 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
                     type="button"
                     onClick={() => goToTab('voter')}
                     className="mint-hero-target-pill"
-                    style={{ cursor: 'pointer', border: 'none' }}
+                    style={{ cursor: 'pointer' }}
                     title="Lihat daftar akuisisi hari ini di Data Pemilih"
                   >
                     Akuisisi hari ini: <strong>+{todayNikCount} NIK</strong> (Target: 120/hari) ➔
                   </button>
+                </div>
+
+                {/* Mandate Gold Trajectory Bar */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.25rem', maxWidth: '520px' }}>
+                  <div style={{ flex: '1 1 200px', height: '7px', background: 'rgba(255, 255, 255, 0.16)', borderRadius: '9999px', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        width: `${Math.min(100, Number(((displayedLockedVotes / baseRegionMetric.targetTotal) * 100).toFixed(1)))}%`,
+                        height: '100%',
+                        background: 'linear-gradient(90deg, #F2C96B 0%, #34D399 100%)',
+                        borderRadius: '9999px',
+                        transition: 'width 0.35s ease',
+                      }}
+                    />
+                  </div>
+                  <span className="num-mono" style={{ fontSize: '0.74rem', color: 'rgba(236, 253, 245, 0.92)', fontWeight: 600 }}>
+                    {((displayedLockedVotes / baseRegionMetric.targetTotal) * 100).toFixed(1).replace('.', ',')}% menuju Target{' '}
+                    {baseRegionMetric.targetTotal.toLocaleString('id-ID')}
+                  </span>
                 </div>
               </div>
 
@@ -1918,10 +1984,16 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
                   {/* Interactive SVG Bézier Chart */}
                   <div className="mint-svg-container">
                     <svg className="mint-svg-chart" viewBox="0 0 580 230">
+                      <defs>
+                        <linearGradient id="pkbEmeraldArea" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="rgba(16, 185, 129, 0.24)" />
+                          <stop offset="100%" stopColor="rgba(16, 185, 129, 0.01)" />
+                        </linearGradient>
+                      </defs>
                       {[30, 75, 120, 165, 210].map((y, idx) => (
                         <g key={idx}>
-                          <line x1="40" y1={y} x2="560" y2={y} stroke="#EEF2F0" strokeWidth="1" />
-                          <text x="32" y={y + 4} fill="#94A3B8" fontSize="10" textAnchor="end" fontFamily="sans-serif">
+                          <line x1="40" y1={y} x2="560" y2={y} stroke="#E2E8F0" strokeDasharray="3 4" strokeWidth="1" />
+                          <text x="34" y={y + 4} fill="#94A3B8" fontSize="10" textAnchor="end" fontFamily="var(--mint-font-mono)">
                             {`${550 - idx * 120}K`}
                           </text>
                         </g>
@@ -1935,13 +2007,14 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
                           fill="#94A3B8"
                           fontSize="11"
                           textAnchor="middle"
-                          fontFamily="sans-serif"
+                          fontFamily="var(--mint-font-sans)"
                         >
                           {d.label}
                         </text>
                       ))}
 
-                      <path d={pathPkb} fill="none" stroke="#0A5C36" strokeWidth="2.5" className="mint-chart-curve-pkb" />
+                      {areaPkb && <path d={areaPkb} fill="url(#pkbEmeraldArea)" />}
+                      <path d={pathPkb} fill="none" stroke="#0A5C36" strokeWidth="2.8" strokeLinecap="round" className="mint-chart-curve-pkb" />
                       <path d={pathRival} fill="none" stroke="#EF4444" strokeWidth="2" strokeDasharray="5,4" className="mint-chart-curve-rival" />
 
                       {/* Pulsing Beacon at Milestone Point */}
@@ -2836,26 +2909,34 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {[
-                {
-                  phase: 'Fase 1 · Infiltrasi Basis & Posyandu (2026)',
-                  desc: 'Pendataan NIK KK terenkripsi di 104 kelurahan prioritas & aktivasi 628 Warung Mitra DaraBaru.',
-                  badge: 'Sedang Berjalan',
-                  active: true,
-                },
-                {
-                  phase: 'Fase 2 · Konsolidasi Warung, NU & Pemuda (2027–2028)',
-                  desc: 'Penguncian minimal 450.000 suara berbasis rumah tangga (multiplier 2.8x) dan penguatan simpul KNPI.',
-                  badge: 'Berikutnya',
-                  active: false,
-                },
-                {
-                  phase: 'Fase 3 · Pengawalan TPS & Saksi C1 Real-Time (2029)',
-                  desc: 'Penempatan saksi terlatih di 18.240 TPS untuk mengamankan suara melampaui ambang pembagi 178.334.',
-                  badge: 'Tahap Final',
-                  active: false,
-                },
-              ].map((step) => (
+              {(electoralTimeline.length > 0
+                ? electoralTimeline.map((t) => ({
+                    phase: `Fase ${t.phase_number} · ${t.phase_name}`,
+                    desc: `${t.operational_doctrine} Target: ${t.target_cumulative_nik.toLocaleString('id-ID')} NIK, ${t.target_active_warung.toLocaleString('id-ID')} Warung, ${t.target_saksi_recruited.toLocaleString('id-ID')} Saksi.`,
+                    badge: t.is_current_phase ? 'Fase Aktif Live' : `${t.start_date.slice(0, 4)}–${t.end_date.slice(0, 4)}`,
+                    active: t.is_current_phase,
+                  }))
+                : [
+                    {
+                      phase: 'Fase 1 · Infiltrasi Basis & Posyandu (2026)',
+                      desc: 'Pendataan NIK KK terenkripsi di 104 kelurahan prioritas & aktivasi 628 Warung Mitra DaraBaru.',
+                      badge: 'Sedang Berjalan',
+                      active: true,
+                    },
+                    {
+                      phase: 'Fase 2 · Konsolidasi Warung, NU & Pemuda (2027–2028)',
+                      desc: 'Penguncian minimal 450.000 suara berbasis rumah tangga (multiplier 2.8x) dan penguatan simpul KNPI.',
+                      badge: 'Berikutnya',
+                      active: false,
+                    },
+                    {
+                      phase: 'Fase 3 · Pengawalan TPS & Saksi C1 Real-Time (2029)',
+                      desc: 'Penempatan saksi terlatih di 18.240 TPS untuk mengamankan suara melampaui ambang pembagi 178.334.',
+                      badge: 'Tahap Final',
+                      active: false,
+                    },
+                  ]
+              ).map((step) => (
                 <div
                   key={step.phase}
                   style={{

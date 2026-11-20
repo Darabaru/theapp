@@ -3,7 +3,8 @@ import { Pagination } from './Pagination';
 import { useGreenToast } from './GreenToastContext';
 import { client } from '../supabaseClient';
 import { greenService } from './greenService';
-import { Store, Search, Download, Plus, X, PackageCheck, MapPin, QrCode, Camera, CheckCircle2 } from 'lucide-react';
+import type { GreenWarungSettlement } from './types';
+import { Store, Search, Download, Plus, X, PackageCheck, MapPin, QrCode, Camera, CheckCircle2, Receipt } from 'lucide-react';
 
 interface WarungMitraViewProps {
   globalRegion?: 'ALL' | 'Kabupaten Tangerang' | 'Kota Tangerang' | 'Kota Tangerang Selatan';
@@ -100,6 +101,32 @@ export const WarungMitraView: React.FC<WarungMitraViewProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedWarung, setSelectedWarung] = useState<WarungData | null>(null);
   const [warungs, setWarungs] = useState<WarungData[]>(DEFAULT_WARUNGS);
+  const [settlements, setSettlements] = useState<GreenWarungSettlement[]>([
+    {
+      settlement_id: 'STL-WRG-001',
+      warung_id: 'WRG-001',
+      billing_period_start: '2026-11-01',
+      billing_period_end: '2026-11-15',
+      total_vouchers_claimed: 124,
+      subsidy_per_voucher: 35000,
+      total_reimbursement_amount: 4340000,
+      payment_status: 'DRAFT_REVIEW',
+      bank_name: 'BRI Simpedes',
+      bank_account_number: '****-8821',
+    },
+    {
+      settlement_id: 'STL-WRG-002',
+      warung_id: 'WRG-002',
+      billing_period_start: '2026-11-01',
+      billing_period_end: '2026-11-15',
+      total_vouchers_claimed: 98,
+      subsidy_per_voucher: 35000,
+      total_reimbursement_amount: 3430000,
+      payment_status: 'DISETUJUI_BENDAHARA',
+      bank_name: 'Mandiri Mitra',
+      bank_account_number: '****-4410',
+    },
+  ]);
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showQrModal, setShowQrModal] = useState<boolean>(false);
   const [scanWarungId, setScanWarungId] = useState<string>(DEFAULT_WARUNGS[0].id);
@@ -236,8 +263,15 @@ export const WarungMitraView: React.FC<WarungMitraViewProps> = ({
       try {
         const { data } = await client.auth.getSession();
         if (!data?.session || !active) return;
-        const rows = await greenService.fetchWarungMitra();
-        if (!active || !rows || rows.length === 0) return;
+        const [rows, stlRows] = await Promise.all([
+          greenService.fetchWarungMitra(),
+          greenService.fetchWarungSettlements(),
+        ]);
+        if (!active) return;
+        if (stlRows && stlRows.length > 0) {
+          setSettlements(stlRows);
+        }
+        if (!rows || rows.length === 0) return;
 
         const mapped: WarungData[] = rows.map((r) => {
           const remaining = Math.max(0, (r.monthly_quota || 250) - (r.distributed_vouchers_count || 0));
@@ -736,6 +770,123 @@ export const WarungMitraView: React.FC<WarungMitraViewProps> = ({
           onPageChange={setCurrentPage}
           itemLabel="Titik Warung Mitra"
         />
+      </div>
+
+      {/* Ledger Setelmen Reimbursmen Warung (H+1) */}
+      <div className="sim-table-card" style={{ padding: '1.25rem 1.35rem' }}>
+        <div className="sim-table-header" style={{ marginBottom: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Receipt size={17} color="#0A5C36" />
+            <div>
+              <h3 className="sim-table-title" style={{ margin: 0 }}>
+                Ledger Setelmen Reimbursmen Warung (H+1)
+              </h3>
+              <p className="sim-table-sub" style={{ margin: '0.15rem 0 0' }}>
+                Pencairan tagihan kupon sembako warung warga terhubung ke pembukuan bendahara.
+              </p>
+            </div>
+          </div>
+          <span className="num-mono" style={{ fontSize: '0.78rem', color: '#0A5C36', fontWeight: 700 }}>
+            {settlements.length} Batch Tagihan
+          </span>
+        </div>
+
+        <div className="mint-table-scroll">
+          <table className="sim-data-table">
+            <thead>
+              <tr>
+                <th>ID Batch &amp; Warung</th>
+                <th>Periode</th>
+                <th style={{ textAlign: 'center' }}>Kupon</th>
+                <th style={{ textAlign: 'right' }}>Total Reimbursmen</th>
+                <th style={{ textAlign: 'center' }}>Status</th>
+                <th style={{ textAlign: 'right' }}>Persetujuan H+1</th>
+              </tr>
+            </thead>
+            <tbody>
+              {settlements.map((stl) => {
+                const warungMatch = warungs.find((w) => w.id === stl.warung_id);
+                const nextStatusMap: Record<
+                  GreenWarungSettlement['payment_status'],
+                  'DISETUJUI_BENDAHARA' | 'DITRANSFER' | 'SELESAI' | null
+                > = {
+                  DRAFT_REVIEW: 'DISETUJUI_BENDAHARA',
+                  DISETUJUI_BENDAHARA: 'DITRANSFER',
+                  DITRANSFER: 'SELESAI',
+                  SELESAI: null,
+                };
+                const actionLabelMap: Record<GreenWarungSettlement['payment_status'], string> = {
+                  DRAFT_REVIEW: 'Setujui Tagihan',
+                  DISETUJUI_BENDAHARA: 'Catat Transfer',
+                  DITRANSFER: 'Tandai Selesai',
+                  SELESAI: 'Selesai',
+                };
+                const nextStatus = nextStatusMap[stl.payment_status];
+                return (
+                  <tr key={stl.settlement_id}>
+                    <td>
+                      <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.84rem' }}>
+                        {warungMatch?.name || stl.warung_id}
+                      </div>
+                      <div className="num-mono" style={{ fontSize: '0.7rem', color: '#64748B' }}>
+                        {stl.settlement_id} · {stl.bank_name || 'Rekening Mitra'} {stl.bank_account_number || ''}
+                      </div>
+                    </td>
+                    <td className="num-mono" style={{ fontSize: '0.78rem', color: '#334155' }}>
+                      {stl.billing_period_start} s/d {stl.billing_period_end}
+                    </td>
+                    <td className="num-mono bold" style={{ textAlign: 'center', color: '#0A5C36' }}>
+                      {stl.total_vouchers_claimed} Paket
+                    </td>
+                    <td className="num-mono bold" style={{ textAlign: 'right', color: '#0F172A' }}>
+                      Rp {Number(stl.total_reimbursement_amount || 0).toLocaleString('id-ID')}
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <span
+                        className="status-pill"
+                        style={{
+                          background: stl.payment_status === 'SELESAI' ? '#D1FAE5' : stl.payment_status === 'DRAFT_REVIEW' ? '#FEF3C7' : '#E8F5EE',
+                          color: stl.payment_status === 'DRAFT_REVIEW' ? '#B45309' : '#0A5C36',
+                          textTransform: 'none',
+                        }}
+                      >
+                        {stl.payment_status.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      {nextStatus ? (
+                        <button
+                          type="button"
+                          className="mint-btn-secondary"
+                          style={{ fontSize: '0.74rem', padding: '0.3rem 0.7rem' }}
+                          onClick={async () => {
+                            const res = await greenService.approveWarungSettlement(stl.settlement_id, nextStatus);
+                            setSettlements((prev) =>
+                              prev.map((row) =>
+                                row.settlement_id === stl.settlement_id ? { ...row, payment_status: nextStatus } : row
+                              )
+                            );
+                            showToast(
+                              res.persisted
+                                ? `Setelmen ${stl.settlement_id} diperbarui & tersimpan ke Supabase.`
+                                : `Status setelmen ${stl.settlement_id} maju ke tahap berikutnya.`,
+                              'success',
+                              'Setelmen Warung Diperbarui'
+                            );
+                          }}
+                        >
+                          {actionLabelMap[stl.payment_status]} ➔
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: '0.76rem', color: '#056835', fontWeight: 700 }}>✓ Lunas H+1</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* 3. Detail Drawer Box if Warung clicked */}

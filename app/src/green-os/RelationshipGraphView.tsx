@@ -530,7 +530,7 @@ export const RelationshipGraphView: React.FC = () => {
               style={{ padding: '0.55rem 1rem' }}
             >
               <Plus size={16} />
-              <span>+ Tambah Tokoh / Lembaga</span>
+              <span>Tambah Tokoh / Lembaga</span>
             </button>
           </div>
         </div>

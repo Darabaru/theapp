@@ -975,18 +975,49 @@ export const KawalTpsView: React.FC<KawalTpsViewProps> = ({ globalRegion = 'ALL'
                         {s.mandate_letter_number || 'Menunggu SK'}
                       </td>
                       <td style={{ textAlign: 'center', padding: '0.7rem 0.65rem' }}>
-                        <span
+                        <button
+                          type="button"
+                          title="Klik untuk memperbarui status kehadiran Saksi TPS"
+                          onClick={async () => {
+                            const cycle: Array<'STANDBY' | 'HADIR_DILOKASI' | 'MENYERAHKAN_C1'> = [
+                              'STANDBY',
+                              'HADIR_DILOKASI',
+                              'MENYERAHKAN_C1',
+                            ];
+                            const cur = s.dday_attendance_status === 'ABSEN' ? 'STANDBY' : s.dday_attendance_status;
+                            const next = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
+                            const res = await greenService.updateSaksiAttendance(s.saksi_id, next);
+                            setSaksiList((prev) =>
+                              prev.map((row) =>
+                                row.saksi_id === s.saksi_id ? { ...row, dday_attendance_status: next } : row
+                              )
+                            );
+                            showToast(
+                              res.persisted
+                                ? `Kehadiran ${s.full_name} diperbarui ke ${next.replace(/_/g, ' ')} (tersimpan Supabase).`
+                                : `Kehadiran ${s.full_name} diperbarui ke ${next.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}.`,
+                              'success',
+                              'Status Saksi Diperbarui'
+                            );
+                          }}
                           style={{
+                            border: '1px solid rgba(10, 92, 54, 0.2)',
+                            cursor: 'pointer',
                             fontSize: '0.72rem',
                             fontWeight: 700,
                             borderRadius: '9999px',
-                            padding: '3px 9px',
-                            background: s.dday_attendance_status === 'MENYERAHKAN_C1' ? '#D1FAE5' : '#E8F5EE',
-                            color: '#0A5C36',
+                            padding: '3px 10px',
+                            background:
+                              s.dday_attendance_status === 'MENYERAHKAN_C1'
+                                ? '#D1FAE5'
+                                : s.dday_attendance_status === 'HADIR_DILOKASI'
+                                ? '#E0F2FE'
+                                : '#E8F5EE',
+                            color: s.dday_attendance_status === 'HADIR_DILOKASI' ? '#0369A1' : '#0A5C36',
                           }}
                         >
-                          {s.dday_attendance_status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                        </span>
+                          {s.dday_attendance_status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} ↻
+                        </button>
                       </td>
                       <td style={{ textAlign: 'right', padding: '0.7rem 0.65rem', fontSize: '0.78rem', fontWeight: 600, color: '#334155' }}>
                         Rp {Number(s.honor_amount || 350000).toLocaleString('id-ID')} ·{' '}

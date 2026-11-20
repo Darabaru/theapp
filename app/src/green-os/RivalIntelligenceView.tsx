@@ -821,7 +821,7 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                     position: 'absolute',
                     top: '8px',
                     bottom: '28px',
-                    left: `calc(152px + (100% - 170px) * ${targetThresholdPct / 100})`,
+                    left: `calc(173px + (100% - 272px) * ${targetThresholdPct / 100})`,
                     borderLeft: '2px dashed #0A5C36',
                     zIndex: 4,
                     pointerEvents: 'none',
@@ -831,10 +831,10 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                     style={{
                       position: 'absolute',
                       top: '-2px',
-                      left: '4px',
+                      left: '6px',
                       background: '#0A5C36',
                       color: '#FFFFFF',
-                      padding: '0.12rem 0.45rem',
+                      padding: '0.12rem 0.5rem',
                       borderRadius: '6px',
                       fontSize: '0.64rem',
                       fontWeight: 700,
@@ -851,7 +851,7 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '0.6rem',
+                      gap: '10px',
                       background: 'rgba(16, 185, 129, 0.1)',
                       padding: '0.38rem 0.55rem',
                       borderRadius: '9px',
@@ -869,19 +869,15 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                           width: `${targetThresholdPct}%`,
                           background: 'linear-gradient(90deg, #0A5C36 0%, #10B981 100%)',
                           borderRadius: '5px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'flex-end',
-                          paddingRight: '7px',
-                          color: '#FFFFFF',
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          fontFamily: 'var(--mint-font-mono)',
                         }}
-                      >
-                        180.000
-                      </div>
+                      />
                     </div>
+                    <span
+                      className="num-mono bold"
+                      style={{ width: '66px', flexShrink: 0, textAlign: 'right', fontSize: '0.73rem', color: '#0A5C36' }}
+                    >
+                      180.000
+                    </span>
                   </div>
 
                   {/* Rival Bars */}
@@ -898,7 +894,7 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '0.6rem',
+                          gap: '10px',
                           width: '100%',
                           textAlign: 'left',
                           cursor: 'pointer',
@@ -928,7 +924,7 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                           </div>
                         </div>
 
-                        <div style={{ flex: 1, height: '19px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div style={{ flex: 1, height: '19px', display: 'flex', alignItems: 'center' }}>
                           <div
                             style={{
                               height: '100%',
@@ -939,19 +935,21 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                                 ? 'linear-gradient(90deg, #1E3A8A 0%, #3B82F6 100%)'
                                 : 'linear-gradient(90deg, #0F766E 0%, #14B8A6 100%)',
                               borderRadius: '5px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'flex-end',
-                              paddingRight: '7px',
-                              color: '#FFFFFF',
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
-                              fontFamily: 'var(--mint-font-mono)',
                             }}
-                          >
-                            {r.effectiveVotes2024.toLocaleString('id-ID')}
-                          </div>
+                          />
                         </div>
+                        <span
+                          className="num-mono bold"
+                          style={{
+                            width: '66px',
+                            flexShrink: 0,
+                            textAlign: 'right',
+                            fontSize: '0.72rem',
+                            color: isOvertaken ? '#B91C1C' : '#0F172A',
+                          }}
+                        >
+                          {r.effectiveVotes2024.toLocaleString('id-ID')}
+                        </span>
                       </button>
                     );
                   })}
@@ -1132,6 +1130,10 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                       const radius = 8 + (r.totalPartyVotes2024 / 310000) * 11;
                       const isActive = isInspectorOpen && selectedRivalId === r.id;
                       const isHovered = hoveredBubbleId === r.id;
+                      const placeBelow = r.id === 'RIV-PAN-1' || r.id === 'RIV-GERINDRA-1';
+                      const dx = r.id === 'RIV-NASDEM-1' ? -24 : r.id === 'RIV-PDIP-2' ? 20 : 0;
+                      const rectY = placeBelow ? cy + radius + 3 : cy - radius - 17;
+                      const textY = placeBelow ? cy + radius + 12.5 : cy - radius - 7.5;
 
                       return (
                         <g
@@ -1159,18 +1161,18 @@ export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
                             strokeWidth="2"
                           />
                           <rect
-                            x={cx - 32}
-                            y={cy - radius - 16}
+                            x={cx - 32 + dx}
+                            y={rectY}
                             width="64"
                             height="14"
                             rx="4"
-                            fill="rgba(255,255,255,0.92)"
-                            stroke="rgba(14,48,28,0.12)"
+                            fill="rgba(255,255,255,0.94)"
+                            stroke="rgba(14,48,28,0.14)"
                             strokeWidth="0.7"
                           />
                           <text
-                            x={cx}
-                            y={cy - radius - 6.5}
+                            x={cx + dx}
+                            y={textY}
                             textAnchor="middle"
                             fontSize="8.5"
                             fontWeight="700"

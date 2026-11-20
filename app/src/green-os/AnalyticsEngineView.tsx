@@ -203,11 +203,21 @@ function formatSegmentLabel(segment: string): string {
   return 'Warga & Komunitas Umum';
 }
 
+const PRESERVE_ACRONYMS = new Set([
+  'PSN', 'III', 'PKB', 'DPR', 'RI', 'DPRD', 'TPS', 'PPK', 'NU', 'UMKM', 'QR', 'UU', 'PDP', 'IKM', 'KTP', 'KK',
+]);
+
 function formatReadableTag(raw: string): string {
   return (raw || '')
     .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      const up = word.toUpperCase();
+      if (PRESERVE_ACRONYMS.has(up)) return up;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ');
 }
 
 export const AnalyticsEngineView: React.FC<AnalyticsEngineViewProps> = ({

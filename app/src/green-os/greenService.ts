@@ -25,6 +25,8 @@ import type {
   GreenSaksiAssignment,
   GreenC1PlanoSubmission,
   GreenMasterRole,
+  GreenElectoralTimeline,
+  GreenWarungSettlement,
   OperatorGroup,
   VoterSentiment,
 } from './types';
@@ -1178,6 +1180,95 @@ export class GreenDatabaseService {
       reason: 'Format token QR tidak dikenali. Gunakan QR Kupon Green OS yang sah.',
       persisted: false,
     };
+  }
+
+  // 32. Fetch Master Electoral Timeline (Phases 2026-2029)
+  async fetchElectoralTimeline(): Promise<GreenElectoralTimeline[]> {
+    if (this.sb) {
+      try {
+        const { data, error } = await this.sb
+          .from('green_master_electoral_timeline')
+          .select('*')
+          .order('phase_number', { ascending: true });
+        if (!error && data) return data as GreenElectoralTimeline[];
+      } catch (err) {
+        console.warn('[GreenService] Fallback electoral timeline:', err);
+      }
+    }
+    return [];
+  }
+
+  // 33. Fetch Warung Settlement Ledger (Reimbursement H+1)
+  async fetchWarungSettlements(): Promise<GreenWarungSettlement[]> {
+    if (this.sb) {
+      try {
+        const { data, error } = await this.sb
+          .from('green_warung_settlement_ledger')
+          .select('*')
+          .order('billing_period_end', { ascending: false });
+        if (!error && data) return data as GreenWarungSettlement[];
+      } catch (err) {
+        console.warn('[GreenService] Fallback warung settlements:', err);
+      }
+    }
+    return [];
+  }
+
+  // 34. WRITE: Advance Warung Settlement Payment Status
+  async approveWarungSettlement(
+    settlementId: string,
+    nextStatus: 'DISETUJUI_BENDAHARA' | 'DITRANSFER' | 'SELESAI'
+  ): Promise<GreenWriteResult> {
+    if (!(await this.isAuthenticated()) || !this.sb) {
+      return { persisted: false };
+    }
+    try {
+      const { error } = await this.sb
+        .from('green_warung_settlement_ledger')
+        .update({ payment_status: nextStatus })
+        .eq('settlement_id', settlementId);
+      if (error) return { persisted: false, error: error.message };
+
+      await this.insertOperationLog({
+        actionType: 'WARUNG_SETTLEMENT_UPDATE',
+        operatorGroup: 'KADER_FATAYAT',
+        voterSentiment: 'TERKUNCI',
+        notes: `Setelmen reimbursmen warung ${settlementId} diperbarui ke ${nextStatus.replace(/_/g, ' ')}.`,
+      });
+      return { persisted: true, id: settlementId };
+    } catch (err) {
+      return { persisted: false, error: err instanceof Error ? err.message : 'Settlement update failed' };
+    }
+  }
+
+  // 35. WRITE: Update Saksi TPS D-Day Attendance Status
+  async updateSaksiAttendance(
+    saksiId: string,
+    nextStatus: 'STANDBY' | 'HADIR_DILOKASI' | 'MENYERAHKAN_C1'
+  ): Promise<GreenWriteResult> {
+    if (!(await this.isAuthenticated()) || !this.sb) {
+      return { persisted: false };
+    }
+    try {
+      const { error } = await this.sb
+        .from('green_saksi_assignments')
+        .update({
+          dday_attendance_status: nextStatus,
+          attendance_timestamp: new Date().toISOString(),
+        })
+        .eq('saksi_id', saksiId);
+      if (error) return { persisted: false, error: error.message };
+
+      await this.insertOperationLog({
+        actionType: 'SAKSI_ATTENDANCE_UPDATE',
+        operatorGroup: 'BANSER_SATGAS',
+        voterSentiment: 'TERKUNCI',
+        notes: `Status kehadiran saksi ${saksiId} diperbarui ke ${nextStatus.replace(/_/g, ' ')}.`,
+      });
+      return { persisted: true, id: saksiId };
+    } catch (err) {
+      return { persisted: false, error: err instanceof Error ? err.message : 'Attendance update failed' };
+    }
   }
 
   // Fallback Deficit Model structure matching database schema
