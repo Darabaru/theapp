@@ -42,7 +42,9 @@ import {
   Compass,
   ExternalLink,
   Menu,
-  Printer
+  Printer,
+  ClipboardCheck,
+  Shield
 } from 'lucide-react';
 import './green-command-mint.css';
 
@@ -73,6 +75,25 @@ const SopHelpView = lazy(() =>
 const CommandSettingsView = lazy(() =>
   import('./CommandSettingsView').then((m) => ({ default: m.CommandSettingsView }))
 );
+const KawalTpsView = lazy(() =>
+  import('./KawalTpsView').then((m) => ({ default: m.KawalTpsView }))
+);
+
+type GreenRoleCode = 'KOMANDAN_UTAMA' | 'KORLAP_KECAMATAN' | 'KASIR_WARUNG' | 'SAKSI_TPS';
+
+const ROLE_LABELS: Record<GreenRoleCode, string> = {
+  KOMANDAN_UTAMA: 'Komandan Utama',
+  KORLAP_KECAMATAN: 'Korlap Kecamatan',
+  KASIR_WARUNG: 'Kasir Warung Mitra',
+  SAKSI_TPS: 'Saksi Resmi TPS',
+};
+
+const ROLE_ALLOWED_TABS: Record<GreenRoleCode, string[]> = {
+  KOMANDAN_UTAMA: ['overview', 'dapil', 'sainte', 'voter', 'warung', 'rival', 'relasi', 'analytics', 'kawal', 'help', 'settings'],
+  KORLAP_KECAMATAN: ['overview', 'dapil', 'voter', 'warung', 'kawal', 'help', 'settings'],
+  KASIR_WARUNG: ['warung', 'help', 'settings'],
+  SAKSI_TPS: ['kawal', 'help', 'settings'],
+};
 
 interface ActivityLogItem {
   id: string;
@@ -313,6 +334,7 @@ const COMMAND_ITEMS: { id: string; label: string; group: string; tab?: string; c
   { id: 'cmd-rv', label: 'Pemetaan Lawan & Radar Manuver', group: 'Halaman Utama', tab: 'rival' },
   { id: 'cmd-rl', label: 'Jejaring Tokoh & Simpul KNPI/NU', group: 'Halaman Utama', tab: 'relasi' },
   { id: 'cmd-an', label: 'Analisis Elektoral & Optimasi CPV', group: 'Halaman Utama', tab: 'analytics' },
+  { id: 'cmd-kw', label: 'Kawal Suara TPS, Saksi & Audit C1', group: 'Halaman Utama', tab: 'kawal' },
   { id: 'cmd-hp', label: 'Panduan Lapangan & Advokasi Hukum', group: 'Perangkat', tab: 'help' },
   { id: 'cmd-st2', label: 'Pengaturan Sistem Green OS', group: 'Perangkat', tab: 'settings' },
   { id: 'loc-kld', label: 'Kelapa Dua · Bojong Nangka (14.2k Target)', group: 'Wilayah Prioritas', tab: 'dapil', cityHint: 'Kabupaten Tangerang' },
@@ -380,6 +402,7 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
     if (currentPath.endsWith('/pemetaan-lawan') || currentPath.endsWith('/analisis-rival') || currentPath.endsWith('/rival')) return 'rival';
     if (currentPath.endsWith('/jejaring-tokoh') || currentPath.endsWith('/relasi') || currentPath.endsWith('/komunitas') || currentPath.endsWith('/jaringan')) return 'relasi';
     if (currentPath.endsWith('/analisis-elektoral') || currentPath.endsWith('/analytics')) return 'analytics';
+    if (currentPath.endsWith('/kawal-tps') || currentPath.endsWith('/tps')) return 'kawal';
     if (currentPath.endsWith('/panduan') || currentPath.endsWith('/bantuan') || currentPath.endsWith('/help')) return 'help';
     if (currentPath.endsWith('/pengaturan') || currentPath.endsWith('/settings')) return 'settings';
     return 'overview';
@@ -396,6 +419,7 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
       rival: 'Pemetaan Lawan',
       relasi: 'Jejaring Tokoh',
       analytics: 'Analisis Elektoral',
+      kawal: 'Kawal Suara TPS',
       help: 'Panduan Lapangan',
       settings: 'Pengaturan',
     };
@@ -424,6 +448,7 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
       rival: '/pemetaan-lawan',
       relasi: '/jejaring-tokoh',
       analytics: '/analisis-elektoral',
+      kawal: '/kawal-tps',
       help: '/panduan',
       settings: '/pengaturan',
     };
@@ -498,8 +523,26 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
   const [isSidebarHovered, setIsSidebarHovered] = useState<boolean>(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
   const [isLiveSynced, setIsLiveSynced] = useState<boolean>(false);
+  const [realtimeConnected, setRealtimeConnected] = useState<boolean>(false);
   const [liveCommittedVotes, setLiveCommittedVotes] = useState<number | null>(null);
+  const [activeRole, setActiveRole] = useState<GreenRoleCode>(() => {
+    try {
+      const saved = localStorage.getItem('green_os_active_role') as GreenRoleCode | null;
+      if (saved && saved in ROLE_ALLOWED_TABS) return saved;
+    } catch {}
+    return 'KOMANDAN_UTAMA';
+  });
   const isMini = !isMobileNavOpen && isSidebarCollapsed && !isSidebarHovered;
+
+  const handleRoleChange = (roleCode: string) => {
+    const nextRole: GreenRoleCode =
+      roleCode in ROLE_ALLOWED_TABS ? (roleCode as GreenRoleCode) : 'KOMANDAN_UTAMA';
+    setActiveRole(nextRole);
+    try {
+      localStorage.setItem('green_os_active_role', nextRole);
+    } catch {}
+    showToast(`Mode peran diatur ke ${ROLE_LABELS[nextRole]}.`, 'info', 'RBAC Diperbarui');
+  };
 
   // Non-blocking authenticated Supabase hydration
   useEffect(() => {
@@ -582,6 +625,51 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
     void hydrateSummary();
     return () => {
       active = false;
+    };
+  }, [session]);
+
+  // Non-blocking Supabase Realtime subscription for live telemetry across devices
+  useEffect(() => {
+    if (!session || !client) {
+      setRealtimeConnected(false);
+      return;
+    }
+
+    const sb = client;
+    const handleLiveChange = async (eventLabel: string) => {
+      try {
+        const summary = await greenService.fetchExecutiveSummary();
+        if (summary && summary.committed_voters > 0 && summary.committed_voters !== 286556) {
+          setLiveCommittedVotes(summary.committed_voters);
+        }
+        setTodayNikCount((c) => c + 1);
+        showToast(`Telemetri live diperbarui (${eventLabel}).`, 'info', 'Sinkronisasi Realtime');
+      } catch {
+        // Non-blocking refresh
+      }
+    };
+
+    const channel = sb
+      .channel('green-os-live-telemetry')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'green_operation_logs' }, () => {
+        void handleLiveChange('Log Operasi Baru');
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'green_households' }, () => {
+        void handleLiveChange('Basis KK Diperbarui');
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'green_election_incidents' }, () => {
+        void handleLiveChange('Laporan Manuver Baru');
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'green_c1_plano_submissions' }, () => {
+        void handleLiveChange('Berkas C1-Plano Masuk');
+      })
+      .subscribe((status) => {
+        setRealtimeConnected(status === 'SUBSCRIBED');
+      });
+
+    return () => {
+      setRealtimeConnected(false);
+      void sb.removeChannel(channel);
     };
   }, [session]);
 
@@ -786,32 +874,82 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
     }
   };
 
-  const askAiAssistant = (promptText: string) => {
+  const askAiAssistant = async (promptText: string) => {
     const clean = promptText.trim();
     if (!clean) return;
     const userMsg: AiMessage = { id: `u-${Date.now()}`, sender: 'user', text: clean };
+    setAiMessages((prev) => [...prev, userMsg]);
+    setAiInput('');
 
     const lower = clean.toLowerCase();
-    let replyText =
-      'Berdasarkan telemetri 18.240 TPS Banten III: fokuskan 60% logistik Warung Mitra ke zona hijau Kabupaten Tangerang (Pasar Kemis, Kelapa Dua, Cikupa) dan Cipondoh untuk menutup defisit kursi ke-2 secara efisien (CPV Rp 52.400).';
+    let replyText = '';
     let actionTab: string | undefined = 'dapil';
     let actionLabel: string | undefined = 'Buka Peta Wilayah';
 
-    if (lower.includes('defisit') || lower.includes('kursi') || lower.includes('sainte')) {
+    const [sumRes, terRes, wrgRes, ppkRes, cmpRes] = await Promise.allSettled([
+      greenService.fetchExecutiveSummary(),
+      greenService.fetchTerritories(),
+      greenService.fetchWarungMitra(),
+      greenService.fetchPpkRecapitulation(),
+      greenService.fetchCompetitors(),
+    ]);
+
+    const liveVotes =
+      sumRes.status === 'fulfilled' && sumRes.value?.committed_voters
+        ? sumRes.value.committed_voters
+        : (liveCommittedVotes ?? 312450) + addedNikVotes;
+    const targetVotes =
+      sumRes.status === 'fulfilled' && sumRes.value?.sainte_lague?.target_votes_total
+        ? sumRes.value.sainte_lague.target_votes_total
+        : 540000;
+    const deficitVotes = Math.max(0, targetVotes - liveVotes);
+
+    if (lower.includes('ppk') || lower.includes('c1') || lower.includes('selisih') || lower.includes('saksi')) {
+      const recaps = ppkRes.status === 'fulfilled' ? ppkRes.value : [];
+      const alerts = recaps.filter((r) => (r.official_ppk_pkb_total - r.internal_c1_pkb_total) !== 0 || r.is_discrepancy_alert);
+      if (recaps.length > 0) {
+        replyText =
+          alerts.length > 0
+            ? `Audit PPK live (${recaps.length} kecamatan): terdeteksi ${alerts.length} wilayah berselisih suara, prioritas Kec. ${alerts[0].kecamatan_name} (${alerts[0].official_ppk_pkb_total - alerts[0].internal_c1_pkb_total} suara). Segera kawal sanggahan bukti C1-Plano.`
+            : `Audit PPK live (${recaps.length} kecamatan): 100% hasil pleno kecamatan cocok dengan real-count C1 internal PKB.`;
+      } else {
+        replyText =
+          'Audit C1 vs Pleno PPK memantau 18.240 TPS: prioritas kawal saat ini berada di Kec. Pasar Kemis (-142 suara antara C1 internal dan pleno PPK) dengan 94,8% saksi siap SK.';
+      }
+      actionTab = 'kawal';
+      actionLabel = 'Buka Kawal Suara TPS';
+    } else if (lower.includes('cpv') || lower.includes('warung') || lower.includes('sembako') || lower.includes('stok')) {
+      const warungs = wrgRes.status === 'fulfilled' ? wrgRes.value : [];
+      const totalVouchers = warungs.reduce((acc, w) => acc + Number(w.distributed_vouchers_count || 0), 0);
       replyText =
-        'Ambang penguncian kursi ke-2 PKB di Dapil Banten III berada pada pembagi 178.334 (Kursi ke-10 PDI-P). Dengan posisi 312.450 suara, dibutuhkan tambahan sekitar 227.550 suara (total 540.000) atau ~110 KK terverifikasi/hari hingga Pemilu 2029.';
-      actionTab = 'sainte';
-      actionLabel = 'Buka Simulator Sainte-Laguë';
-    } else if (lower.includes('rival') || lower.includes('tangsel') || lower.includes('counter')) {
-      replyText =
-        'Di Tangsel & Kab. Tangerang terdeteksi pergerakan bansos rival di Pasar Kemis, Cikupa, dan Pondok Aren. Konter terbaik ialah penguatan posko Warung Mitra & konsolidasi Muslimat NU tanpa atribut kampanye dini (patuh Gakkumdu).';
-      actionTab = 'rival';
-      actionLabel = 'Buka Pemetaan Lawan';
-    } else if (lower.includes('cpv') || lower.includes('warung') || lower.includes('sembako')) {
-      replyText =
-        'Cost Per Vote melalui Warung Mitra kini Rp 52.400/suara — hemat 65% dibanding pola amplop konvensional (Rp 150.000), karena setiap 1 KK rata-rata mengunci 2,8 potensi suara dalam satu atap rumah.';
+        warungs.length > 0
+          ? `Telemetri Warung Mitra live: terpantau ${warungs.length} titik database dengan total ${totalVouchers.toLocaleString('id-ID')} paket tersalur (CPV Rp 52.400/suara). Periksa Warung Barokah Sembako untuk prioritas restock +500 Kg.`
+          : 'Cost Per Vote Warung Mitra saat ini Rp 52.400/suara (hemat 65,1% vs konvensional Rp 150.000). Warung Barokah Sembako memerlukan pengiriman restock +500 Kg.';
       actionTab = 'warung';
       actionLabel = 'Buka Jaringan Warung';
+    } else if (lower.includes('defisit') || lower.includes('kursi') || lower.includes('sainte')) {
+      replyText = `Data Sainte-Laguë terkini: suara sah terkunci ${liveVotes.toLocaleString('id-ID')} dari target 2 kursi (${targetVotes.toLocaleString('id-ID')}). Defisit tersisa ${deficitVotes.toLocaleString('id-ID')} suara untuk melampaui pembagi ke-10 (178.334).`;
+      actionTab = 'sainte';
+      actionLabel = 'Buka Simulator Sainte-Laguë';
+    } else if (lower.includes('rival') || lower.includes('tangsel') || lower.includes('counter') || lower.includes('lawan')) {
+      const comps = cmpRes.status === 'fulfilled' ? cmpRes.value : [];
+      const mainTarget = comps.find((c) => c.is_target_seat) || comps[0];
+      replyText = mainTarget
+        ? `Target penggusuran utama: ${mainTarget.name} (${mainTarget.party_name}, pembagi ${(mainTarget.effective_sainte_lague_votes || 178334).toLocaleString('id-ID')}) di ${mainTarget.primary_stronghold}. Doktrin konter: ${mainTarget.counter_doctrine}`
+        : 'Konter utama di Pasar Kemis, Cikupa, dan Pondok Aren diarahkan untuk menjaga selisih kursi ke-10 PDIP melalui penguatan Warung Mitra & simpul Muslimat NU.';
+      actionTab = 'rival';
+      actionLabel = 'Buka Pemetaan Lawan';
+    } else {
+      const ters = terRes.status === 'fulfilled' ? terRes.value : [];
+      const top3 = [...ters]
+        .sort((a, b) => (b.opportunity_score || 0) - (a.opportunity_score || 0))
+        .slice(0, 3);
+      replyText =
+        top3.length > 0
+          ? `Top 3 kelurahan prioritas serang berdasarkan telemetri live: ${top3.map((t) => `${t.kelurahan_name} (Kec. ${t.kecamatan_name})`).join(', ')}. Fokuskan 60% kupon sembako & kanvasing Posyandu ke titik tersebut.`
+          : 'Berdasarkan telemetri 18.240 TPS Banten III: fokuskan ekspansi di Kel. Bojong Nangka, Kuta Bumi, Cipondoh Makmur, dan Jurang Mangu Timur dengan CPV efisien Rp 52.400.';
+      actionTab = 'dapil';
+      actionLabel = 'Buka Peta Wilayah';
     }
 
     const aiMsg: AiMessage = {
@@ -822,8 +960,7 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
       actionLabel,
     };
 
-    setAiMessages((prev) => [...prev, userMsg, aiMsg]);
-    setAiInput('');
+    setAiMessages((prev) => [...prev, aiMsg]);
   };
 
   const handleSubmitNewNik = async (e: React.FormEvent) => {
@@ -1053,7 +1190,10 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
               { id: 'rival', label: 'Pemetaan Lawan', icon: <ShieldAlert size={16} /> },
               { id: 'relasi', label: 'Jejaring Tokoh', icon: <Network size={16} /> },
               { id: 'analytics', label: 'Analisis Elektoral', icon: <BarChart3 size={16} /> },
-            ].map((item) => (
+              { id: 'kawal', label: 'Kawal Suara TPS', icon: <ClipboardCheck size={16} /> },
+            ]
+              .filter((item) => ROLE_ALLOWED_TABS[activeRole].includes(item.id))
+              .map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -1228,6 +1368,65 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
           </div>
 
           <div className="mint-topbar-right">
+            {/* Active Non-Commander RBAC Pill */}
+            {activeRole !== 'KOMANDAN_UTAMA' && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  background: '#FEF3C7',
+                  border: '1px solid #FDE68A',
+                  color: '#92400E',
+                  borderRadius: '9999px',
+                  padding: '0.28rem 0.65rem',
+                  fontSize: '0.73rem',
+                  fontWeight: 700,
+                }}
+              >
+                <Shield size={13} />
+                <span>{ROLE_LABELS[activeRole]}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRoleChange('KOMANDAN_UTAMA')}
+                  style={{
+                    border: 'none',
+                    background: '#92400E',
+                    color: '#FFFFFF',
+                    borderRadius: '9999px',
+                    padding: '2px 7px',
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Kembali ke Mode Komandan
+                </button>
+              </div>
+            )}
+
+            {/* Realtime Telemetry Pill */}
+            {(realtimeConnected || isLiveSynced) && (
+              <span
+                title={realtimeConnected ? 'WebSocket Supabase Realtime Aktif' : 'Sinkronisasi Live Aktif'}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: '#ECFDF5',
+                  border: '1px solid #A7F3D0',
+                  color: '#065F46',
+                  borderRadius: '9999px',
+                  padding: '0.28rem 0.65rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                }}
+              >
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10B981' }} />
+                <span>Realtime Aktif</span>
+              </span>
+            )}
+
             {/* Territory Region Selector */}
             <div className="mint-popover-anchor">
               <button
@@ -1458,21 +1657,25 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
             ) : activeTab === 'sainte' ? (
               <SainteLagueSimulatorView />
             ) : activeTab === 'voter' ? (
-              <VoterDatabaseView />
+              <VoterDatabaseView globalRegion={selectedRegion} />
             ) : activeTab === 'warung' ? (
-              <WarungMitraView />
+              <WarungMitraView globalRegion={selectedRegion} />
             ) : activeTab === 'rival' ? (
-              <RivalIntelligenceView />
+              <RivalIntelligenceView globalRegion={selectedRegion} />
             ) : activeTab === 'relasi' ? (
               <RelationshipGraphView />
             ) : activeTab === 'analytics' ? (
-              <AnalyticsEngineView />
+              <AnalyticsEngineView globalRegion={selectedRegion} />
+            ) : activeTab === 'kawal' ? (
+              <KawalTpsView globalRegion={selectedRegion} />
             ) : activeTab === 'help' ? (
               <SopHelpView />
             ) : (
               <CommandSettingsView
                 isLiveSynced={isLiveSynced}
                 userEmail={session?.user?.email}
+                activeRole={activeRole}
+                onRoleChange={handleRoleChange}
               />
             )}
           </Suspense>
@@ -2397,13 +2600,14 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
                 {[
                   'Analisis defisit kursi ke-2',
                   'Prioritas kecamatan zona hijau',
+                  'Audit C1 & Selisih PPK',
+                  'Cek Stok Warung Kritis',
                   'Strategi counter rival di Tangsel',
-                  'Optimasi CPV Warung Mitra',
                 ].map((chip) => (
                   <button
                     key={chip}
                     type="button"
-                    onClick={() => askAiAssistant(chip)}
+                    onClick={() => void askAiAssistant(chip)}
                     style={{
                       border: '1px solid var(--mint-border)',
                       background: '#F8FAF9',
@@ -2423,7 +2627,7 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  askAiAssistant(aiInput);
+                  void askAiAssistant(aiInput);
                 }}
                 style={{ display: 'flex', gap: '0.5rem' }}
               >

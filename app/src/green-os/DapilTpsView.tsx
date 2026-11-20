@@ -672,6 +672,13 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
   const { showToast } = useGreenToast();
   const [territoriesData, setTerritoriesData] = useState<KelurahanData[]>(INITIAL_TERRITORIES_DATA);
   const [selectedCity, setSelectedCity] = useState<string>(initialCity || 'ALL');
+
+  useEffect(() => {
+    if (initialCity) {
+      setSelectedCity(initialCity);
+      setCurrentPage(1);
+    }
+  }, [initialCity]);
   const [selectedZone, setSelectedZone] = useState<string>('ALL');
   const [activeKecamatan, setActiveKecamatan] = useState<KecamatanMapNode | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');

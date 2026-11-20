@@ -1,9 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pagination } from './Pagination';
 import { useGreenToast } from './GreenToastContext';
 import { client } from '../supabaseClient';
 import { greenService } from './greenService';
-import { Store, Search, Download, Plus, X, PackageCheck, MapPin } from 'lucide-react';
+import { Store, Search, Download, Plus, X, PackageCheck, MapPin, QrCode, Camera, CheckCircle2 } from 'lucide-react';
+
+interface WarungMitraViewProps {
+  globalRegion?: 'ALL' | 'Kabupaten Tangerang' | 'Kota Tangerang' | 'Kota Tangerang Selatan';
+}
 
 interface WarungData {
   id: string;
@@ -87,7 +91,9 @@ const DEFAULT_WARUNGS: WarungData[] = [
   },
 ];
 
-export const WarungMitraView: React.FC = () => {
+export const WarungMitraView: React.FC<WarungMitraViewProps> = ({
+  globalRegion = 'ALL',
+}) => {
   const { showToast } = useGreenToast();
   const [search, setSearch] = useState<string>('');
   const [onlyRestockAlert, setOnlyRestockAlert] = useState<boolean>(false);
@@ -95,6 +101,18 @@ export const WarungMitraView: React.FC = () => {
   const [selectedWarung, setSelectedWarung] = useState<WarungData | null>(null);
   const [warungs, setWarungs] = useState<WarungData[]>(DEFAULT_WARUNGS);
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [showQrModal, setShowQrModal] = useState<boolean>(false);
+  const [scanWarungId, setScanWarungId] = useState<string>(DEFAULT_WARUNGS[0].id);
+  const [qrTokenInput, setQrTokenInput] = useState<string>('');
+  const [cameraActive, setCameraActive] = useState<boolean>(false);
+  const [cameraError, setCameraError] = useState<string>('');
+  const [scanResult, setScanResult] = useState<{
+    ok: boolean;
+    message: string;
+    recipient?: string;
+    pkg?: string;
+  } | null>(null);
+  const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void | Promise<void> } | null>(null);
   const [formName, setFormName] = useState('');
   const [formOwner, setFormOwner] = useState('');
   const [formKel, setFormKel] = useState('Bojong Nangka');
@@ -104,7 +122,111 @@ export const WarungMitraView: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, onlyRestockAlert]);
+  }, [search, onlyRestockAlert, globalRegion]);
+
+  useEffect(() => {
+    if (!showQrModal || !cameraActive) {
+      if (scannerRef.current) {
+        const s = scannerRef.current;
+        scannerRef.current = null;
+        void Promise.resolve(s.stop())
+          .then(() => s.clear())
+          .catch(() => {});
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const startCam = async () => {
+      try {
+        const { Html5Qrcode } = await import('html5-qrcode');
+        if (cancelled) return;
+        const qr = new Html5Qrcode('green-qr-reader');
+        scannerRef.current = {
+          stop: async () => {
+            if (qr.isScanning) {
+              await qr.stop();
+            }
+          },
+          clear: () => qr.clear(),
+        };
+        await qr.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 200, height: 200 } },
+          (decodedText) => {
+            setQrTokenInput(decodedText);
+            setCameraActive(false);
+            void handleValidateAndRedeemToken(decodedText);
+          },
+          () => {}
+        );
+      } catch {
+        if (!cancelled) {
+          setCameraError('Kamera tidak terdeteksi di perangkat ini. Gunakan input atau simulasi token QR di bawah.');
+          setCameraActive(false);
+        }
+      }
+    };
+    void startCam();
+
+    return () => {
+      cancelled = true;
+      if (scannerRef.current) {
+        const s = scannerRef.current;
+        scannerRef.current = null;
+        void Promise.resolve(s.stop())
+          .then(() => s.clear())
+          .catch(() => {});
+      }
+    };
+  }, [showQrModal, cameraActive]);
+
+  const handleValidateAndRedeemToken = async (rawToken?: string) => {
+    const tokenToCheck = (rawToken ?? qrTokenInput).trim();
+    const res = await greenService.validateVoucherQrToken(tokenToCheck);
+    if (!res.valid) {
+      setScanResult({
+        ok: false,
+        message: res.reason || 'Token QR kupon tidak valid.',
+      });
+      showToast(res.reason || 'Token QR tidak sah.', 'warning');
+      return;
+    }
+
+    const target = warungs.find((w) => w.id === scanWarungId) || warungs[0];
+    if (target) {
+      const nextStock = Math.max(0, target.stockBerasKg - 5);
+      const updated: WarungData = {
+        ...target,
+        stockBerasKg: nextStock,
+        redeemedCount: target.redeemedCount + 1,
+        status: nextStock < 50 ? 'MENUNGGU_RESTOCK' : 'AKTIF',
+      };
+      setWarungs((prev) => prev.map((w) => (w.id === target.id ? updated : w)));
+      if (selectedWarung?.id === target.id) {
+        setSelectedWarung(updated);
+      }
+      void greenService.upsertWarungMitra({
+        warungId: updated.id,
+        warungName: updated.name,
+        ownerName: updated.ownerName,
+        addressDetail: `Kel. ${updated.kelurahan}, Kec. ${updated.kecamatan}`,
+        kelurahanName: updated.kelurahan,
+        cityName: updated.city,
+        monthlyQuota: updated.monthlyQuota,
+        distributedVouchersCount: updated.redeemedCount,
+      });
+    }
+
+    const successMsg = `Kupon atas nama ${res.recipientLabel || 'Warga'} ditebus di ${target?.name || 'Warung Mitra'} (-5 Kg Beras).`;
+    setScanResult({
+      ok: true,
+      message: successMsg,
+      recipient: res.recipientLabel,
+      pkg: res.packageLabel,
+    });
+    showToast(successMsg, 'success', 'Kupon Sembako Ditebus');
+  };
 
   // Non-blocking authenticated Supabase hydration
   useEffect(() => {
@@ -155,6 +277,9 @@ export const WarungMitraView: React.FC = () => {
   }, []);
 
   const filtered = warungs.filter((w) => {
+    if (globalRegion !== 'ALL' && !w.city.toLowerCase().includes(globalRegion.toLowerCase().replace('kota ', ''))) {
+      return false;
+    }
     if (onlyRestockAlert && w.stockBerasKg >= 50 && w.status !== 'MENUNGGU_RESTOCK') {
       return false;
     }
@@ -282,6 +407,19 @@ export const WarungMitraView: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="mint-btn-secondary"
+              onClick={() => {
+                setScanResult(null);
+                setCameraError('');
+                setShowQrModal(true);
+              }}
+              style={{ fontSize: '0.8rem', padding: '0.45rem 0.85rem' }}
+            >
+              <QrCode size={14} />
+              <span>Scan QR Kupon</span>
+            </button>
             <button
               type="button"
               className="mint-btn-secondary"
@@ -760,6 +898,165 @@ export const WarungMitraView: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Pemindai QR Kupon Sembako */}
+      {showQrModal && (
+        <div
+          className="mint-modal-backdrop"
+          onClick={() => {
+            setCameraActive(false);
+            setShowQrModal(false);
+          }}
+        >
+          <div className="mint-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div className="sim-kicker" style={{ marginBottom: '0.15rem' }}>Validasi QR Dinamis · Potong Stok Otomatis</div>
+                <h3 style={{ margin: 0, fontSize: '1.08rem', color: '#0F172A' }}>Scan QR Kupon Sembako</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCameraActive(false);
+                  setShowQrModal(false);
+                }}
+                style={{ border: 'none', background: '#F1F5F9', borderRadius: '8px', padding: '6px', cursor: 'pointer', color: '#475569' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  Lokasi Penebusan Warung Mitra
+                </label>
+                <select
+                  className="mint-form-input"
+                  value={scanWarungId}
+                  onChange={(e) => setScanWarungId(e.target.value)}
+                >
+                  {warungs.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.stockBerasKg} Kg Tersedia)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div
+                style={{
+                  background: '#F8FAF9',
+                  border: '1px dashed rgba(10, 92, 54, 0.3)',
+                  borderRadius: '12px',
+                  padding: '0.85rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.6rem',
+                  alignItems: 'center',
+                }}
+              >
+                <div id="green-qr-reader" style={{ width: '100%', maxWidth: '280px' }} />
+                <button
+                  type="button"
+                  className="mint-btn-secondary"
+                  onClick={() => {
+                    setCameraError('');
+                    setCameraActive((v) => !v);
+                  }}
+                >
+                  <Camera size={14} />
+                  <span>{cameraActive ? 'Matikan Kamera QR' : 'Buka Kamera QR'}</span>
+                </button>
+                {cameraError && (
+                  <span style={{ fontSize: '0.73rem', color: '#B45309', textAlign: 'center' }}>
+                    {cameraError}
+                  </span>
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleValidateAndRedeemToken();
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}
+              >
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>
+                      Input Manual / Simulasi Token QR
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQrTokenInput('GREENOS|V-001|Hj. Siti Aminah|BERAS_5KG|Bojong Nangka')
+                      }
+                      style={{
+                        border: 'none',
+                        background: '#E8F5EE',
+                        color: '#0A5C36',
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        borderRadius: '6px',
+                        padding: '3px 8px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Isi Contoh Token Valid
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    className="mint-form-input"
+                    value={qrTokenInput}
+                    onChange={(e) => setQrTokenInput(e.target.value)}
+                    placeholder="GREENOS|V-001|Nama Warga|BERAS_5KG|Kelurahan"
+                  />
+                </div>
+
+                {scanResult && (
+                  <div
+                    style={{
+                      background: scanResult.ok ? '#ECFDF5' : '#FFF1F2',
+                      border: `1px solid ${scanResult.ok ? '#A7F3D0' : '#FECDD3'}`,
+                      borderRadius: '10px',
+                      padding: '0.65rem 0.85rem',
+                      fontSize: '0.78rem',
+                      color: scanResult.ok ? '#065F46' : '#9F1239',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '0.5rem',
+                    }}
+                  >
+                    {scanResult.ok && <CheckCircle2 size={16} color="#0A5C36" style={{ flexShrink: 0, marginTop: '2px' }} />}
+                    <div>
+                      <strong>{scanResult.ok ? 'Kupon Tervalidasi Sah' : 'Validasi Ditolak'}:</strong>{' '}
+                      {scanResult.message}
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    className="mint-btn-secondary"
+                    onClick={() => {
+                      setCameraActive(false);
+                      setShowQrModal(false);
+                    }}
+                  >
+                    Tutup
+                  </button>
+                  <button type="submit" className="mint-btn-primary">
+                    Validasi &amp; Tebus (-5 Kg Beras)
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}

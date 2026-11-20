@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { Pagination } from './Pagination';
 import { useGreenToast } from './GreenToastContext';
 import { greenService } from './greenService';
@@ -9,8 +10,26 @@ import {
   Download,
   X,
   PieChart,
-  MapPin
+  MapPin,
+  QrCode,
+  Copy,
+  ExternalLink,
 } from 'lucide-react';
+
+interface VoterDatabaseViewProps {
+  globalRegion?: 'ALL' | 'Kabupaten Tangerang' | 'Kota Tangerang' | 'Kota Tangerang Selatan';
+}
+
+function inferVoterCity(kecamatan: string, kelurahan: string): 'Kabupaten Tangerang' | 'Kota Tangerang' | 'Kota Tangerang Selatan' {
+  const txt = `${kecamatan} ${kelurahan}`.toLowerCase();
+  if (txt.includes('pondok aren') || txt.includes('pamulang') || txt.includes('ciputat') || txt.includes('serpong') || txt.includes('setu') || txt.includes('jurang mangu')) {
+    return 'Kota Tangerang Selatan';
+  }
+  if (txt.includes('cipondoh') || txt.includes('pinang') || txt.includes('kunciran') || txt.includes('karang tengah') || txt.includes('ciledug') || txt.includes('larangan') || txt.includes('karawaci') || txt.includes('periuk') || txt.includes('jatiuwung') || txt.includes('benda') || txt.includes('neglasari') || txt.includes('batuceper')) {
+    return 'Kota Tangerang';
+  }
+  return 'Kabupaten Tangerang';
+}
 
 interface VoterRecord {
   id: string;
@@ -128,7 +147,9 @@ const INITIAL_VOTERS: VoterRecord[] = [
   },
 ];
 
-export const VoterDatabaseView: React.FC = () => {
+export const VoterDatabaseView: React.FC<VoterDatabaseViewProps> = ({
+  globalRegion = 'ALL',
+}) => {
   const { showToast } = useGreenToast();
   const [voters, setVoters] = useState<VoterRecord[]>(INITIAL_VOTERS);
   const [search, setSearch] = useState<string>('');
@@ -136,6 +157,13 @@ export const VoterDatabaseView: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedVoter, setSelectedVoter] = useState<VoterRecord | null>(null);
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [qrVoucherModal, setQrVoucherModal] = useState<{
+    voter: VoterRecord;
+    token: string;
+    qrDataUrl: string;
+    waUrl: string;
+    synced: boolean;
+  } | null>(null);
   const [formHead, setFormHead] = useState('');
   const [formNik, setFormNik] = useState('');
   const [formKel, setFormKel] = useState('Bojong Nangka');
@@ -145,7 +173,7 @@ export const VoterDatabaseView: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, filterStatus]);
+  }, [search, filterStatus, globalRegion]);
 
   // Non-blocking authenticated Supabase hydration
   useEffect(() => {
@@ -189,6 +217,9 @@ export const VoterDatabaseView: React.FC = () => {
   }, []);
 
   const filtered = voters.filter((v) => {
+    if (globalRegion !== 'ALL' && inferVoterCity(v.kecamatan, v.kelurahan) !== globalRegion) {
+      return false;
+    }
     if (filterStatus !== 'ALL' && v.status !== filterStatus) return false;
     if (
       search &&
@@ -201,6 +232,43 @@ export const VoterDatabaseView: React.FC = () => {
     }
     return true;
   });
+
+  const handleOpenWaCouponModal = async (voter: VoterRecord) => {
+    const token = `GREENOS|${voter.id}|${voter.headOfHousehold}|BERAS_5KG|${voter.kelurahan}`;
+    let qrDataUrl = '';
+    try {
+      qrDataUrl = await QRCode.toDataURL(token, {
+        width: 220,
+        margin: 1,
+        color: { dark: '#0A5C36', light: '#FFFFFF' },
+      });
+    } catch {
+      qrDataUrl = '';
+    }
+    const msg = `Assalamu alaikum Ibu/Bapak ${voter.headOfHousehold}, berikut Kupon Sembako Beras 5 Kg Warung Mitra DaraBaru (Kel. ${voter.kelurahan}). Tunjukkan kode kupon berikut di warung terdekat: ${token}`;
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+    const res = await greenService.enqueueWaBlast({
+      recipientName: voter.headOfHousehold,
+      templateCode: 'SEMBAKO_KUPON_QR',
+      messagePayload: msg,
+    });
+
+    setQrVoucherModal({
+      voter,
+      token,
+      qrDataUrl,
+      waUrl,
+      synced: res.persisted,
+    });
+    showToast(
+      res.persisted
+        ? `Kupon QR untuk ${voter.headOfHousehold} dibuat & dicatat ke antrean WhatsApp Supabase.`
+        : `Kupon QR digital siap dikirim ke WhatsApp KK ${voter.headOfHousehold}.`,
+      'success',
+      'Kupon QR Siap'
+    );
+  };
 
   const handleExportCsv = () => {
     const header = 'ID,NIK Tersamarkan,Kepala Keluarga,RT/RW,Kelurahan,Kecamatan,Jiwa,Multiplier,P_vote,Status,Korlap Pembina\n';
@@ -719,16 +787,11 @@ export const VoterDatabaseView: React.FC = () => {
               <button
                 type="button"
                 className="mint-btn-primary"
-                onClick={() =>
-                  showToast(
-                    `Kupon sembako digital dikirim via WhatsApp ke KK ${selectedVoter.headOfHousehold}.`,
-                    'success',
-                    'Kupon WhatsApp Terkirim'
-                  )
-                }
+                onClick={() => void handleOpenWaCouponModal(selectedVoter)}
                 style={{ fontSize: '0.775rem', padding: '0.4rem 0.85rem' }}
               >
-                Kirim Kupon WhatsApp ➔
+                <QrCode size={14} />
+                <span>Kirim Kupon WhatsApp ➔</span>
               </button>
             </div>
           </div>
@@ -823,6 +886,95 @@ export const VoterDatabaseView: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Kupon QR & Kirim WhatsApp */}
+      {qrVoucherModal && (
+        <div className="mint-modal-backdrop" onClick={() => setQrVoucherModal(null)}>
+          <div className="mint-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '460px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div className="sim-kicker" style={{ marginBottom: '0.15rem' }}>
+                  Kupon Sembako Warung Mitra · {qrVoucherModal.synced ? 'Tercatat Supabase' : 'Siap Kirim'}
+                </div>
+                <h3 style={{ margin: 0, fontSize: '1.08rem', color: '#0F172A' }}>
+                  QR Kupon {qrVoucherModal.voter.headOfHousehold}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrVoucherModal(null)}
+                style={{ border: 'none', background: '#F1F5F9', borderRadius: '8px', padding: '6px', cursor: 'pointer', color: '#475569' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                background: '#F8FAF9',
+                border: '1px solid var(--mint-border)',
+                borderRadius: '14px',
+                padding: '1rem',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '0.65rem',
+                textAlign: 'center',
+              }}
+            >
+              {qrVoucherModal.qrDataUrl && (
+                <img
+                  src={qrVoucherModal.qrDataUrl}
+                  alt={`QR Kupon ${qrVoucherModal.voter.headOfHousehold}`}
+                  style={{ width: '188px', height: '188px', borderRadius: '12px', border: '1px solid #E2E8F0', background: '#FFFFFF', padding: '6px' }}
+                />
+              )}
+              <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                Paket Subsidi: <strong style={{ color: '#0A5C36' }}>Beras 5 Kg</strong> · Kel. {qrVoucherModal.voter.kelurahan}
+              </div>
+              <div
+                className="num-mono"
+                style={{
+                  width: '100%',
+                  background: '#FFFFFF',
+                  border: '1px dashed rgba(10, 92, 54, 0.35)',
+                  borderRadius: '8px',
+                  padding: '0.45rem 0.65rem',
+                  fontSize: '0.72rem',
+                  color: '#064E3B',
+                  wordBreak: 'break-all',
+                }}
+              >
+                {qrVoucherModal.token}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.55rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="mint-btn-secondary"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(qrVoucherModal.token);
+                  showToast('Token QR disalin ke clipboard.', 'success', 'Token Disalin');
+                }}
+              >
+                <Copy size={14} />
+                <span>Salin Token QR</span>
+              </button>
+              <a
+                href={qrVoucherModal.waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mint-btn-primary"
+                style={{ textDecoration: 'none' }}
+              >
+                <ExternalLink size={14} />
+                <span>Buka WhatsApp</span>
+              </a>
+            </div>
           </div>
         </div>
       )}

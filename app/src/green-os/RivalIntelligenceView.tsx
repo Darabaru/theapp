@@ -392,7 +392,13 @@ const REGIONAL_PRESSURE_RINGS = [
   },
 ];
 
-export const RivalIntelligenceView: React.FC = () => {
+interface RivalIntelligenceViewProps {
+  globalRegion?: 'ALL' | 'Kabupaten Tangerang' | 'Kota Tangerang' | 'Kota Tangerang Selatan';
+}
+
+export const RivalIntelligenceView: React.FC<RivalIntelligenceViewProps> = ({
+  globalRegion = 'ALL',
+}) => {
   const { showToast } = useGreenToast();
   const [rivals, setRivals] = useState<RivalProfile[]>(DEFAULT_RIVALS);
   const [selectedRivalId, setSelectedRivalId] = useState<string>('RIV-PDIP-2');
@@ -618,6 +624,13 @@ export const RivalIntelligenceView: React.FC = () => {
   };
 
   const filteredRecon = reconReports.filter((r) => {
+    if (
+      globalRegion !== 'ALL' &&
+      !r.cityName.toLowerCase().includes(globalRegion.toLowerCase().replace('kota ', '')) &&
+      r.cityName !== 'Tangerang Raya'
+    ) {
+      return false;
+    }
     if (filterThreat === 'ALL') return true;
     return r.threatLevel === filterThreat;
   });
