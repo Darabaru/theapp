@@ -3911,7 +3911,7 @@ function App(){
         {error?<Alert>{error}</Alert>:null}
         {(loading && data.areas.length === 0 && !window.location.pathname.startsWith('/green') && portal !== 'green') ? null : (
           <Routes>
-            {/* If accessed via Green OS portal / domain (greenos.darabaru.online), serve dashboard on all routes */}
+            {/* If accessed via Green OS portal / route (/green), serve dashboard */}
             {portal === 'green' ? (
               <>
                 <Route path="/green/*" element={greenElement}/>

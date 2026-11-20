@@ -474,7 +474,7 @@ export const GreenAuthGate: React.FC<GreenAuthGateProps> = ({
             }}
           >
             <span>Autentikasi Supabase · Protokol UU PDP</span>
-            <span>greenos.darabaru.online</span>
+            <span>Pusat Kendali Dapil Banten III</span>
           </div>
         </div>
       </div>
