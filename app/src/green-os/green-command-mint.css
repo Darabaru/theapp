@@ -2329,3 +2329,206 @@ a:focus-visible {
 .mint-data-table tbody tr:hover {
   background: rgba(10, 92, 54, 0.035);
 }
+
+/* ==========================================================================
+   MINT EXECUTIVE TOAST, MODAL, DRAWER, POPOVER & COMMAND PALETTE UTILITIES
+   ========================================================================== */
+
+.mint-toast-stack {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  z-index: 9999;
+  max-width: 390px;
+  pointer-events: none;
+}
+
+.mint-toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--mint-border);
+  border-left-width: 4px;
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  animation: mintFadeInUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mint-toast-success { border-left-color: #0A5C36; }
+.mint-toast-info { border-left-color: #0F766E; }
+.mint-toast-warning { border-left-color: #D97706; }
+.mint-toast-error { border-left-color: #DC2626; }
+
+.mint-toast-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.mint-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.mint-toast-title {
+  font-size: 0.825rem;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.25;
+}
+
+.mint-toast-message {
+  font-size: 0.775rem;
+  color: #475569;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.mint-toast-close {
+  border: none;
+  background: transparent;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mint-toast-close:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+/* Modal & Command Palette Backdrop */
+.mint-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9500;
+  padding: 1rem;
+}
+
+.mint-modal-card {
+  width: 100%;
+  max-width: 520px;
+  background: #FFFFFF;
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: mintFadeInUp 0.22s ease both;
+}
+
+.mint-command-card {
+  width: 100%;
+  max-width: 600px;
+  background: #FFFFFF;
+  border: 1px solid var(--mint-border);
+  border-radius: 20px;
+  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  animation: mintFadeInUp 0.18s ease both;
+  align-self: flex-start;
+  margin-top: 8vh;
+}
+
+/* Slide-over AI Assistant Drawer */
+.mint-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.32);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 9600;
+}
+
+.mint-ai-drawer {
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  background: #FFFFFF;
+  border-left: 1px solid var(--mint-border);
+  box-shadow: -12px 0 36px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Topbar Dropdown Popovers */
+.mint-popover-anchor {
+  position: relative;
+}
+
+.mint-popover-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 260px;
+  background: #FFFFFF;
+  border: 1px solid var(--mint-border);
+  border-radius: 14px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+  padding: 0.45rem;
+  z-index: 1200;
+  animation: mintFadeInUp 0.15s ease both;
+}
+
+.mint-popover-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mint-popover-item:hover {
+  background: #F1F6F3;
+  color: #0A5C36;
+}
+
+.mint-popover-item.active {
+  background: #E8F5EE;
+  color: #0A5C36;
+}
+
+.mint-form-input {
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: #0F172A;
+  background: #F8FAF9;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.mint-form-input:focus {
+  border-color: #0A5C36;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(10, 92, 54, 0.1);
+}

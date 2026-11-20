@@ -982,7 +982,7 @@ export function PosyanduManager({
                 <span className="gojek-mini-icon green"><Baby size={18} /></span>
                 <div>
                   <strong>Timbang Balita</strong>
-                  <span>{weighingLogs.length} tercatat · Z-Score WHO</span>
+                  <span>{weighingMembers.length} tercatat · Z-Score WHO</span>
                 </div>
               </button>
               <Link to="/formulir/kader_posyandu_ilp" className="gojek-mini-service-btn">

@@ -177,7 +177,7 @@ export function DonorExecutiveDashboard({
   error: _error,
   client,
   session,
-  onPrivacy: _onPrivacy,
+  onPrivacy,
   onOpenStudio,
   onSubmitCampaign,
 }: {

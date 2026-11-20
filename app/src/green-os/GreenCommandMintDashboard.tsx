@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SainteLagueSimulatorView } from './SainteLagueSimulatorView';
 import { DapilTpsView } from './DapilTpsView';
@@ -10,6 +10,7 @@ import { AnalyticsEngineView } from './AnalyticsEngineView';
 import { SopHelpView } from './SopHelpView';
 import { CommandSettingsView } from './CommandSettingsView';
 import { Pagination } from './Pagination';
+import { GreenToastProvider, useGreenToast } from './GreenToastContext';
 import ranoHeroImg from '../assets/rano-alfath-tangerang-hero.jpg';
 import logoPkb from '../assets/logo-pkb.png';
 import {
@@ -39,13 +40,305 @@ import {
   CheckCircle2,
   HeartHandshake,
   ShoppingBag,
-  Target
+  Target,
+  X,
+  Check,
+  Radio,
+  Compass,
+  ExternalLink
 } from 'lucide-react';
 import './green-command-mint.css';
 
-export const GreenCommandMintDashboard: React.FC = () => {
+interface ActivityLogItem {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  impact: string;
+  impactTone: 'plus' | 'minus';
+  channel: string;
+  categoryGroup: 'Posyandu' | 'Warung Mitra' | 'Kultural NU' | 'Canvassing';
+  iconKind: 'heart' | 'bag' | 'users' | 'target';
+  details: string;
+}
+
+interface AiMessage {
+  id: string;
+  sender: 'ai' | 'user';
+  text: string;
+  actionTab?: string;
+  actionLabel?: string;
+}
+
+type RegionFilter = 'ALL' | 'Kabupaten Tangerang' | 'Kota Tangerang' | 'Kota Tangerang Selatan';
+type PeriodOption = 'November 2026' | 'Oktober 2026' | 'September 2026' | 'Proyeksi Q1 2027';
+
+const INITIAL_ACTIVITY_LOGS: ActivityLogItem[] = [
+  {
+    id: 'LOG-001',
+    title: 'Verifikasi Posyandu & Timbang',
+    date: '19 November 2026',
+    time: '08:15 WIB',
+    impact: '+12 NIK KK Terkunci',
+    impactTone: 'plus',
+    channel: 'Kader Meja Posyandu Bojong Nangka',
+    categoryGroup: 'Posyandu',
+    iconKind: 'heart',
+    details:
+      'Kader posyandu berhasil mendata 12 KK ibu hamil & balita penerima program gizi DaraBaru. Komitmen suara sah terkunci sebesar 34 potensi pemilih.',
+  },
+  {
+    id: 'LOG-002',
+    title: 'Tebus Sembako Warung Mitra',
+    date: '19 November 2026',
+    time: '09:40 WIB',
+    impact: '24 Paket Beras',
+    impactTone: 'minus',
+    channel: 'Warung Berkah DaraBaru (Cipondoh)',
+    categoryGroup: 'Warung Mitra',
+    iconKind: 'bag',
+    details:
+      'Penebusan voucher sembako digital lancar menggunakan QR scanner. Rasio resiprositas warga terhadap Moh. Rano Alfath mencapai 91%.',
+  },
+  {
+    id: 'LOG-003',
+    title: 'Silaturahmi Majelis Taklim NU',
+    date: '18 November 2026',
+    time: '14:20 WIB',
+    impact: '+35 NIK Simpul',
+    impactTone: 'plus',
+    channel: 'Kultural NU & Muslimat (Pondok Aren)',
+    categoryGroup: 'Kultural NU',
+    iconKind: 'users',
+    details:
+      'Pertemuan pengajian mingguan dihadiri 45 ibu-ibu fatayat & muslimat. Mengukuhkan posko relawan berbasis masjid di RT 03/RW 04.',
+  },
+  {
+    id: 'LOG-004',
+    title: 'Canvassing Door-to-Door',
+    date: '18 November 2026',
+    time: '16:45 WIB',
+    impact: '+18 NIK Terpetakan',
+    impactTone: 'plus',
+    channel: 'Korlap Bojong Nangka',
+    categoryGroup: 'Canvassing',
+    iconKind: 'target',
+    details:
+      'Kunjungan langsung ke rumah-rumah warga buruh pabrik. Pembagian stiker hotline perlindungan tenaga kerja Komisi III DPR RI.',
+  },
+  {
+    id: 'LOG-005',
+    title: 'Distribusi Beras Pasar Kemis',
+    date: '17 November 2026',
+    time: '11:10 WIB',
+    impact: '40 Paket Beras',
+    impactTone: 'minus',
+    channel: 'Warung Amanah Kuta Bumi',
+    categoryGroup: 'Warung Mitra',
+    iconKind: 'bag',
+    details:
+      'Dropping stok tambahan 200 Kg beras ke Warung Amanah Kuta Bumi dengan penyelesaian reimbursmen H+1 terverifikasi.',
+  },
+  {
+    id: 'LOG-006',
+    title: 'Konsolidasi Pemuda KNPI Pinang',
+    date: '17 November 2026',
+    time: '19:30 WIB',
+    impact: '+28 Simpul Muda',
+    impactTone: 'plus',
+    channel: 'Kultural NU & Pemuda',
+    categoryGroup: 'Kultural NU',
+    iconKind: 'users',
+    details:
+      'Koordinasi lintas karang taruna dan pengurus KNPI Kecamatan Pinang untuk mengawal kantong suara pemilih pemula.',
+  },
+  {
+    id: 'LOG-007',
+    title: 'Posyandu Balita Jurang Mangu',
+    date: '16 November 2026',
+    time: '09:05 WIB',
+    impact: '+15 NIK KK Terkunci',
+    impactTone: 'plus',
+    channel: 'Kader Posyandu Mawar Tangsel',
+    categoryGroup: 'Posyandu',
+    iconKind: 'heart',
+    details:
+      'Penimbangan balita dan pemberian paket nutrisi keluarga dengan pendataan KK terenkripsi UU PDP.',
+  },
+  {
+    id: 'LOG-008',
+    title: 'Sapa Warga Cikupa Industri',
+    date: '16 November 2026',
+    time: '15:50 WIB',
+    impact: '+22 NIK Terpetakan',
+    impactTone: 'plus',
+    channel: 'Korlap Cikupa & Balaraja',
+    categoryGroup: 'Canvassing',
+    iconKind: 'target',
+    details:
+      'Pendataan keluarga pekerja di perbatasan Cikupa-Pasar Kemis serta pembentukan 4 posko pengawalan TPS.',
+  },
+];
+
+const REGION_METRICS: Record<
+  RegionFilter,
+  {
+    shortLabel: string;
+    lockedVotes: number;
+    verifiedVotes: number;
+    growthPct: string;
+    cpvText: string;
+    cpvDelta: string;
+    subTpsLocked: number;
+    subTpsTotal: number;
+    targetTotal: number;
+  }
+> = {
+  ALL: {
+    shortLabel: 'Dapil Banten III (Semua Wilayah)',
+    lockedVotes: 312450,
+    verifiedVotes: 241890,
+    growthPct: '10.5%',
+    cpvText: 'Rp 52.400',
+    cpvDelta: '8.35%',
+    subTpsLocked: 11856,
+    subTpsTotal: 18240,
+    targetTotal: 540000,
+  },
+  'Kabupaten Tangerang': {
+    shortLabel: 'Kabupaten Tangerang (29 Kec)',
+    lockedVotes: 138250,
+    verifiedVotes: 110420,
+    growthPct: '11.8%',
+    cpvText: 'Rp 48.900',
+    cpvDelta: '9.40%',
+    subTpsLocked: 5840,
+    subTpsTotal: 9016,
+    targetTotal: 240000,
+  },
+  'Kota Tangerang': {
+    shortLabel: 'Kota Tangerang (13 Kec)',
+    lockedVotes: 124500,
+    verifiedVotes: 94180,
+    growthPct: '9.6%',
+    cpvText: 'Rp 53.100',
+    cpvDelta: '7.15%',
+    subTpsLocked: 3560,
+    subTpsTotal: 5174,
+    targetTotal: 210000,
+  },
+  'Kota Tangerang Selatan': {
+    shortLabel: 'Kota Tangsel (7 Kec)',
+    lockedVotes: 49700,
+    verifiedVotes: 37290,
+    growthPct: '8.4%',
+    cpvText: 'Rp 56.800',
+    cpvDelta: '6.20%',
+    subTpsLocked: 2456,
+    subTpsTotal: 4050,
+    targetTotal: 90000,
+  },
+};
+
+const PERIOD_MODIFIER: Record<PeriodOption, { voteDelta: number; verifiedDelta: number; cpvLabel?: string }> = {
+  'November 2026': { voteDelta: 0, verifiedDelta: 0 },
+  'Oktober 2026': { voteDelta: -18400, verifiedDelta: -12900, cpvLabel: 'Rp 54.100' },
+  'September 2026': { voteDelta: -36200, verifiedDelta: -25100, cpvLabel: 'Rp 56.300' },
+  'Proyeksi Q1 2027': { voteDelta: 52550, verifiedDelta: 41200, cpvLabel: 'Rp 49.800' },
+};
+
+const CHART_SERIES: Record<
+  'weekly' | 'monthly' | 'yearly',
+  { label: string; suaraPkb: number; ambangRival: number; x: number }[]
+> = {
+  weekly: [
+    { label: 'Sen', suaraPkb: 298000, ambangRival: 180000, x: 50 },
+    { label: 'Sel', suaraPkb: 301200, ambangRival: 181500, x: 130 },
+    { label: 'Rab', suaraPkb: 304800, ambangRival: 179000, x: 210 },
+    { label: 'Kam', suaraPkb: 307500, ambangRival: 178500, x: 290 },
+    { label: 'Jum', suaraPkb: 309900, ambangRival: 179800, x: 370 },
+    { label: 'Sab', suaraPkb: 311200, ambangRival: 178400, x: 450 },
+    { label: 'Min', suaraPkb: 312450, ambangRival: 178334, x: 530 },
+  ],
+  monthly: [
+    { label: 'Jan', suaraPkb: 242000, ambangRival: 185000, x: 50 },
+    { label: 'Feb', suaraPkb: 278000, ambangRival: 198000, x: 130 },
+    { label: 'Mar', suaraPkb: 312450, ambangRival: 178334, x: 210 },
+    { label: 'Apr', suaraPkb: 365000, ambangRival: 192000, x: 290 },
+    { label: 'Mei', suaraPkb: 410000, ambangRival: 188000, x: 370 },
+    { label: 'Jun', suaraPkb: 468000, ambangRival: 195000, x: 450 },
+    { label: 'Jul', suaraPkb: 512000, ambangRival: 191000, x: 530 },
+  ],
+  yearly: [
+    { label: '2024', suaraPkb: 286556, ambangRival: 178334, x: 50 },
+    { label: '2025', suaraPkb: 302000, ambangRival: 181000, x: 145 },
+    { label: '2026', suaraPkb: 348000, ambangRival: 184000, x: 240 },
+    { label: '2027', suaraPkb: 425000, ambangRival: 186000, x: 335 },
+    { label: '2028', suaraPkb: 492000, ambangRival: 188000, x: 430 },
+    { label: '2029', suaraPkb: 548000, ambangRival: 178334, x: 530 },
+  ],
+};
+
+const COMMAND_ITEMS: { id: string; label: string; group: string; tab?: string; cityHint?: RegionFilter; action?: string }[] = [
+  { id: 'cmd-ov', label: 'Overview · Ringkasan Komando', group: 'Halaman Utama', tab: 'overview' },
+  { id: 'cmd-dp', label: 'Peta Wilayah & Sebaran TPS Banten III', group: 'Halaman Utama', tab: 'dapil' },
+  { id: 'cmd-st', label: 'Kekuatan Suara (Simulator Sainte-Laguë)', group: 'Halaman Utama', tab: 'sainte' },
+  { id: 'cmd-vt', label: 'Data Pemilih & Basis Keluarga KK', group: 'Halaman Utama', tab: 'voter' },
+  { id: 'cmd-wr', label: 'Jaringan Warung Mitra & Stok Sembako', group: 'Halaman Utama', tab: 'warung' },
+  { id: 'cmd-rv', label: 'Pemetaan Lawan & Radar Manuver', group: 'Halaman Utama', tab: 'rival' },
+  { id: 'cmd-rl', label: 'Jejaring Tokoh & Simpul KNPI/NU', group: 'Halaman Utama', tab: 'relasi' },
+  { id: 'cmd-an', label: 'Analisis Elektoral & Optimasi CPV', group: 'Halaman Utama', tab: 'analytics' },
+  { id: 'cmd-hp', label: 'Panduan Lapangan & Advokasi Hukum', group: 'Perangkat', tab: 'help' },
+  { id: 'cmd-st2', label: 'Pengaturan Sistem Green OS', group: 'Perangkat', tab: 'settings' },
+  { id: 'loc-kld', label: 'Kelapa Dua · Bojong Nangka (14.2k Target)', group: 'Wilayah Prioritas', tab: 'dapil', cityHint: 'Kabupaten Tangerang' },
+  { id: 'loc-pkm', label: 'Pasar Kemis · Kuta Bumi (15.1k Target)', group: 'Wilayah Prioritas', tab: 'dapil', cityHint: 'Kabupaten Tangerang' },
+  { id: 'loc-cpd', label: 'Cipondoh · Cipondoh Makmur (11.5k Target)', group: 'Wilayah Prioritas', tab: 'dapil', cityHint: 'Kota Tangerang' },
+  { id: 'loc-pna', label: 'Pondok Aren · Jurang Mangu Timur (12.0k)', group: 'Wilayah Prioritas', tab: 'dapil', cityHint: 'Kota Tangerang Selatan' },
+  { id: 'act-nik', label: 'Input Akuisisi NIK & KK Baru', group: 'Aksi Cepat', action: 'open-nik' },
+  { id: 'act-ai', label: 'Tanya Green AI Assistant', group: 'Aksi Cepat', action: 'open-ai' },
+  { id: 'act-csv', label: 'Export Ringkasan Komando (.CSV)', group: 'Aksi Cepat', action: 'export-csv' },
+  { id: 'act-road', label: 'Lihat Roadmap Pemenangan 2026–2029', group: 'Aksi Cepat', action: 'open-roadmap' },
+];
+
+const INITIAL_NOTIFS = [
+  {
+    id: 'N-1',
+    title: 'Manuver Sembako Marinus Gea (PDIP)',
+    desc: 'Terdeteksi pembagian paket di Pasar Kemis & Cikupa. Direkomendasikan respon cepat.',
+    time: '12 menit lalu',
+    unread: true,
+    tab: 'rival',
+  },
+  {
+    id: 'N-2',
+    title: 'Akuisisi Hari Ini Melampaui Target',
+    desc: '+142 NIK KK terverifikasi dari Posyandu Bojong Nangka & Cipondoh.',
+    time: '45 menit lalu',
+    unread: true,
+    tab: 'voter',
+  },
+  {
+    id: 'N-3',
+    title: 'Restock Warung Mitra Kuta Bumi',
+    desc: 'Jadwal pengiriman 500 Kg beras dari Gudang Curug siap berangkat.',
+    time: '2 jam lalu',
+    unread: true,
+    tab: 'warung',
+  },
+  {
+    id: 'N-4',
+    title: 'Simulasi Sainte-Laguë Diperbarui',
+    desc: 'Defisit penguncian kursi ke-2 mengecil setelah konsolidasi simpul NU.',
+    time: 'Kemarin',
+    unread: false,
+    tab: 'sainte',
+  },
+];
+
+const GreenCommandMintDashboardInner: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { showToast } = useGreenToast();
 
   // Active tab derived directly from current URL slash identity
   const currentPath = location.pathname.replace(/\/$/, '');
@@ -62,11 +355,29 @@ export const GreenCommandMintDashboard: React.FC = () => {
     return 'overview';
   })();
 
-  const isGreenDomain = typeof window !== 'undefined' && (
-    window.location.hostname.startsWith('greenos.') ||
-    window.location.hostname.startsWith('green.') ||
-    window.location.hostname.includes('greenos')
-  );
+  // Sync dynamic browser tab title cleanly
+  useEffect(() => {
+    const titleMap: Record<string, string> = {
+      overview: 'Overview',
+      dapil: 'Peta Wilayah',
+      sainte: 'Kekuatan Suara',
+      voter: 'Data Pemilih',
+      warung: 'Jaringan Warung',
+      rival: 'Pemetaan Lawan',
+      relasi: 'Jejaring Tokoh',
+      analytics: 'Analisis Elektoral',
+      help: 'Panduan Lapangan',
+      settings: 'Pengaturan',
+    };
+    const label = titleMap[activeTab] || 'Overview';
+    document.title = `${label} · Green OS Banten III`;
+  }, [activeTab]);
+
+  const isGreenDomain =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.startsWith('greenos.') ||
+      window.location.hostname.startsWith('green.') ||
+      window.location.hostname.includes('greenos'));
 
   const goToTab = (tab: string) => {
     const basePath = isGreenDomain
@@ -91,54 +402,133 @@ export const GreenCommandMintDashboard: React.FC = () => {
     navigate(destination);
   };
 
+  // Activity Log state, search, channel filter, pagination
+  const [activityLogs, setActivityLogs] = useState<ActivityLogItem[]>(INITIAL_ACTIVITY_LOGS);
+  const [logSearch, setLogSearch] = useState<string>('');
+  const [logChannelFilter, setLogChannelFilter] = useState<string>('ALL');
+  const [showLogFilterMenu, setShowLogFilterMenu] = useState<boolean>(false);
   const [tablePage, setTablePage] = useState<number>(1);
-  const [selectedLog, setSelectedLog] = useState<{
-    title: string;
-    date: string;
-    time: string;
-    impact: string;
-    channel: string;
-    details: string;
-  } | null>(null);
-  const [timeRange, setTimeRange] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
-  const [hoveredMonth, setHoveredMonth] = useState<number | null>(2); // Default March (index 2) like screenshot
+  const [selectedLog, setSelectedLog] = useState<ActivityLogItem | null>(null);
+  const logPageSize = 4;
 
-  // Sidebar mini-rail & hover auto-expand state
+  // Chart & Overview Period / Region state
+  const [timeRange, setTimeRange] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
+  const [hoveredMonth, setHoveredMonth] = useState<number | null>(2);
+  const [selectedRegion, setSelectedRegion] = useState<RegionFilter>('ALL');
+  const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>('November 2026');
+  const [addedNikVotes, setAddedNikVotes] = useState<number>(0);
+  const [todayNikCount, setTodayNikCount] = useState<number>(142);
+
+  // Header Dropdowns & Popovers
+  const [showRegionMenu, setShowRegionMenu] = useState<boolean>(false);
+  const [showPeriodMenu, setShowPeriodMenu] = useState<boolean>(false);
+  const [showNotifMenu, setShowNotifMenu] = useState<boolean>(false);
+  const [showProfileMenu, setShowProfileMenu] = useState<boolean>(false);
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFS);
+
+  // Modals & Slide-Over Drawers
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
+  const [commandQuery, setCommandQuery] = useState<string>('');
+  const [isAiDrawerOpen, setIsAiDrawerOpen] = useState<boolean>(false);
+  const [aiInput, setAiInput] = useState<string>('');
+  const [aiMessages, setAiMessages] = useState<AiMessage[]>([
+    {
+      id: 'ai-welcome',
+      sender: 'ai',
+      text: 'Halo Komandan. Saya memantau 18.240 TPS di Dapil Banten III. Saat ini 312.450 suara sudah terkunci dengan biaya efektif Rp 52.400/suara. Apa yang ingin kita analisis hari ini?',
+    },
+  ]);
+  const [isAddNikModalOpen, setIsAddNikModalOpen] = useState<boolean>(false);
+  const [nikFormName, setNikFormName] = useState<string>('');
+  const [nikFormDigits, setNikFormDigits] = useState<string>('');
+  const [nikFormLocation, setNikFormLocation] = useState<string>('Kel. Bojong Nangka, Kelapa Dua');
+  const [nikFormMembers, setNikFormMembers] = useState<string>('3');
+  const [nikFormChannel, setNikFormChannel] = useState<ActivityLogItem['categoryGroup']>('Posyandu');
+
+  const [isSendInstModalOpen, setIsSendInstModalOpen] = useState<boolean>(false);
+  const [instTarget, setInstTarget] = useState<string>('Kabupaten Tangerang (Pasar Kemis & Cikupa)');
+  const [instPriority, setInstPriority] = useState<string>('Prioritas Tinggi');
+  const [instBody, setInstBody] = useState<string>('');
+
+  const [isRoadmapModalOpen, setIsRoadmapModalOpen] = useState<boolean>(false);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState<boolean>(false);
+
+  const commandInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Sidebar mini-rail & hover auto-expand state (defaults collapsed on first load)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('green_os_sidebar_collapsed') === 'true';
+      const saved = localStorage.getItem('green_os_sidebar_collapsed');
+      return saved === null ? true : saved === 'true';
     } catch {
-      return false;
+      return true;
     }
   });
   const [isSidebarHovered, setIsSidebarHovered] = useState<boolean>(false);
   const isMini = isSidebarCollapsed && !isSidebarHovered;
 
-  const toggleSidebar = () => {
+  const toggleSidebarMode = () => {
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
       try {
         localStorage.setItem('green_os_sidebar_collapsed', String(next));
       } catch {}
+      showToast(
+        next ? 'Sidebar beralih ke mode Mini-Rail (hover untuk buka).' : 'Sidebar dikunci dalam mode penuh.',
+        'info'
+      );
       return next;
     });
   };
 
-  // Chart data points (Jan - Jul)
-  const chartData = [
-    { month: 'Jan', suaraPkb: 242000, ambangRival: 185000, x: 50 },
-    { month: 'Feb', suaraPkb: 278000, ambangRival: 198000, x: 130 },
-    { month: 'Mar', suaraPkb: 312450, ambangRival: 178334, x: 210 }, // Crossover Point
-    { month: 'Apr', suaraPkb: 365000, ambangRival: 192000, x: 290 },
-    { month: 'Mei', suaraPkb: 410000, ambangRival: 188000, x: 370 },
-    { month: 'Jun', suaraPkb: 468000, ambangRival: 195000, x: 450 },
-    { month: 'Jul', suaraPkb: 512000, ambangRival: 191000, x: 530 },
-  ];
+  // Global keyboard shortcuts (Cmd/Ctrl+K and Escape)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setIsCommandPaletteOpen(false);
+        setShowRegionMenu(false);
+        setShowPeriodMenu(false);
+        setShowNotifMenu(false);
+        setShowProfileMenu(false);
+        setShowLogFilterMenu(false);
+        setIsAiDrawerOpen(false);
+        setIsAddNikModalOpen(false);
+        setIsSendInstModalOpen(false);
+        setIsRoadmapModalOpen(false);
+        setIsLogoutModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
-  // Helper to map values (0 - 550,000) to SVG Y coordinates (200 down to 20)
-  const getY = (val: number) => 210 - (val / 550000) * 180;
+  useEffect(() => {
+    if (isCommandPaletteOpen) {
+      window.setTimeout(() => commandInputRef.current?.focus(), 40);
+    } else {
+      setCommandQuery('');
+    }
+  }, [isCommandPaletteOpen]);
 
-  // Generate smooth cubic bezier SVG path
+  // Reset Activity Log pagination when search/filter changes
+  useEffect(() => {
+    setTablePage(1);
+  }, [logSearch, logChannelFilter]);
+
+  // Clamp hovered index when switching timeRange
+  const chartData = CHART_SERIES[timeRange];
+  useEffect(() => {
+    setHoveredMonth((prev) => {
+      if (prev === null) return Math.min(2, chartData.length - 1);
+      return Math.min(prev, chartData.length - 1);
+    });
+  }, [timeRange, chartData.length]);
+
+  const getY = (val: number) => 210 - (val / 580000) * 180;
+
   const generatePath = (points: { x: number; y: number }[]) => {
     if (points.length === 0) return '';
     let d = `M ${points[0].x} ${points[0].y}`;
@@ -153,29 +543,39 @@ export const GreenCommandMintDashboard: React.FC = () => {
 
   const pkbPoints = chartData.map((d) => ({ x: d.x, y: getY(d.suaraPkb) }));
   const rivalPoints = chartData.map((d) => ({ x: d.x, y: getY(d.ambangRival) }));
-
   const pathPkb = generatePath(pkbPoints);
   const pathRival = generatePath(rivalPoints);
 
-  // Generate 38 tick marks for Radial Speedometer Arc
+  // Derived Overview Metrics based on selectedRegion, selectedPeriod, and addedNikVotes
+  const baseRegionMetric = REGION_METRICS[selectedRegion];
+  const periodMod = PERIOD_MODIFIER[selectedPeriod];
+  const regionScale = selectedRegion === 'ALL' ? 1 : baseRegionMetric.lockedVotes / 312450;
+  const displayedLockedVotes = Math.max(
+    12000,
+    Math.round(baseRegionMetric.lockedVotes + periodMod.voteDelta * regionScale + addedNikVotes)
+  );
+  const displayedVerifiedVotes = Math.max(
+    10000,
+    Math.round(baseRegionMetric.verifiedVotes + periodMod.verifiedDelta * regionScale + addedNikVotes)
+  );
+  const displayedCpv = periodMod.cpvLabel || baseRegionMetric.cpvText;
+  const gaugeProgress = Math.min(1, displayedLockedVotes / baseRegionMetric.targetTotal);
+
   const renderGaugeTicks = () => {
     const totalTicks = 38;
-    const filledTicks = Math.round(totalTicks * 0.578); // 57.8% filled
+    const filledTicks = Math.round(totalTicks * gaugeProgress);
     const radius = 80;
     const cx = 110;
     const cy = 100;
     const ticks = [];
 
     for (let i = 0; i < totalTicks; i++) {
-      // Angle sweeps from 180 deg (left) to 0 deg (right)
       const angleDeg = 180 - (i / (totalTicks - 1)) * 180;
       const angleRad = (angleDeg * Math.PI) / 180;
-
       const x1 = cx + (radius - 9) * Math.cos(angleRad);
       const y1 = cy - (radius - 9) * Math.sin(angleRad);
       const x2 = cx + radius * Math.cos(angleRad);
       const y2 = cy - radius * Math.sin(angleRad);
-
       const isFilled = i < filledTicks;
 
       ticks.push(
@@ -193,6 +593,207 @@ export const GreenCommandMintDashboard: React.FC = () => {
     }
     return ticks;
   };
+
+  // Filtered Activity Logs
+  const filteredLogs = useMemo(() => {
+    return activityLogs.filter((item) => {
+      if (logChannelFilter !== 'ALL' && item.categoryGroup !== logChannelFilter) return false;
+      if (logSearch.trim()) {
+        const q = logSearch.toLowerCase();
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.channel.toLowerCase().includes(q) ||
+          item.impact.toLowerCase().includes(q) ||
+          item.details.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [activityLogs, logChannelFilter, logSearch]);
+
+  const unreadCount = notifications.filter((n) => n.unread).length;
+
+  // Filtered Command Palette items
+  const filteredCommands = COMMAND_ITEMS.filter((c) => {
+    if (!commandQuery.trim()) return true;
+    const q = commandQuery.toLowerCase();
+    return c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q);
+  });
+
+  // Export Overview Summary CSV
+  const handleExportOverview = () => {
+    const lines = [
+      'Bagian,Metrik,Nilai',
+      `Ringkasan Wilayah,"Wilayah Aktif","${baseRegionMetric.shortLabel}"`,
+      `Ringkasan Wilayah,"Periode","${selectedPeriod}"`,
+      `Ringkasan Wilayah,"Total Suara Terkunci",${displayedLockedVotes}`,
+      `Ringkasan Wilayah,"Suara Terverifikasi",${displayedVerifiedVotes}`,
+      `Ringkasan Wilayah,"Cost Per Vote","${displayedCpv}"`,
+      '',
+      'Aktivitas,Tanggal,Waktu,Dampak,Kanal Lapangan',
+      ...filteredLogs.map((l) => `"${l.title}","${l.date}","${l.time}","${l.impact}","${l.channel}"`),
+    ];
+    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'green-os-banten-iii-ringkasan.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Ringkasan intelijen Dapil Banten III berhasil diekspor ke CSV.', 'success', 'Export CSV Selesai');
+  };
+
+  const handleExecuteCommand = (item: (typeof COMMAND_ITEMS)[number]) => {
+    setIsCommandPaletteOpen(false);
+    if (item.cityHint) {
+      setSelectedRegion(item.cityHint);
+    }
+    if (item.tab) {
+      goToTab(item.tab);
+      return;
+    }
+    if (item.action === 'open-nik') {
+      setIsAddNikModalOpen(true);
+    } else if (item.action === 'open-ai') {
+      setIsAiDrawerOpen(true);
+    } else if (item.action === 'export-csv') {
+      handleExportOverview();
+    } else if (item.action === 'open-roadmap') {
+      setIsRoadmapModalOpen(true);
+    }
+  };
+
+  const askAiAssistant = (promptText: string) => {
+    const clean = promptText.trim();
+    if (!clean) return;
+    const userMsg: AiMessage = { id: `u-${Date.now()}`, sender: 'user', text: clean };
+
+    const lower = clean.toLowerCase();
+    let replyText =
+      'Berdasarkan telemetri 18.240 TPS Banten III: fokuskan 60% logistik Warung Mitra ke zona hijau Kabupaten Tangerang (Pasar Kemis, Kelapa Dua, Cikupa) dan Cipondoh untuk menutup defisit kursi ke-2 secara efisien (CPV Rp 52.400).';
+    let actionTab: string | undefined = 'dapil';
+    let actionLabel: string | undefined = 'Buka Peta Wilayah';
+
+    if (lower.includes('defisit') || lower.includes('kursi') || lower.includes('sainte')) {
+      replyText =
+        'Ambang penguncian kursi ke-2 PKB di Dapil Banten III berada pada pembagi 178.334 (Kursi ke-10 PDI-P). Dengan posisi 312.450 suara, dibutuhkan tambahan sekitar 227.550 suara (total 540.000) atau ~110 KK terverifikasi/hari hingga Pemilu 2029.';
+      actionTab = 'sainte';
+      actionLabel = 'Buka Simulator Sainte-Laguë';
+    } else if (lower.includes('rival') || lower.includes('tangsel') || lower.includes('counter')) {
+      replyText =
+        'Di Tangsel & Kab. Tangerang terdeteksi pergerakan bansos rival di Pasar Kemis, Cikupa, dan Pondok Aren. Konter terbaik ialah penguatan posko Warung Mitra & konsolidasi Muslimat NU tanpa atribut kampanye dini (patuh Gakkumdu).';
+      actionTab = 'rival';
+      actionLabel = 'Buka Pemetaan Lawan';
+    } else if (lower.includes('cpv') || lower.includes('warung') || lower.includes('sembako')) {
+      replyText =
+        'Cost Per Vote melalui Warung Mitra kini Rp 52.400/suara — hemat 65% dibanding pola amplop konvensional (Rp 150.000), karena setiap 1 KK rata-rata mengunci 2,8 potensi suara dalam satu atap rumah.';
+      actionTab = 'warung';
+      actionLabel = 'Buka Jaringan Warung';
+    }
+
+    const aiMsg: AiMessage = {
+      id: `a-${Date.now() + 1}`,
+      sender: 'ai',
+      text: replyText,
+      actionTab,
+      actionLabel,
+    };
+
+    setAiMessages((prev) => [...prev, userMsg, aiMsg]);
+    setAiInput('');
+  };
+
+  const handleSubmitNewNik = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nikFormName.trim()) {
+      showToast('Nama Kepala Keluarga wajib diisi.', 'warning');
+      return;
+    }
+    const members = Math.max(1, Math.min(12, Number(nikFormMembers) || 3));
+    const iconMap: Record<ActivityLogItem['categoryGroup'], ActivityLogItem['iconKind']> = {
+      Posyandu: 'heart',
+      'Warung Mitra': 'bag',
+      'Kultural NU': 'users',
+      Canvassing: 'target',
+    };
+    const newEntry: ActivityLogItem = {
+      id: `LOG-${Date.now().toString().slice(-4)}`,
+      title: `Akuisisi KK: ${nikFormName.trim()}`,
+      date: 'Hari Ini',
+      time: 'Baru Saja',
+      impact: `+${members} Jiwa (${members} NIK)`,
+      impactTone: 'plus',
+      channel: `${nikFormChannel} · ${nikFormLocation}`,
+      categoryGroup: nikFormChannel,
+      iconKind: iconMap[nikFormChannel],
+      details: `Pendaftaran keluarga ${nikFormName.trim()} (${nikFormDigits ? 'NIK terenkripsi UU PDP' : 'NIK terverifikasi lapangan'}) di ${nikFormLocation} dengan potensi ${members} suara sah.`,
+    };
+    setActivityLogs((prev) => [newEntry, ...prev]);
+    setAddedNikVotes((v) => v + members);
+    setTodayNikCount((c) => c + 1);
+    setTablePage(1);
+    setSelectedLog(newEntry);
+    setIsAddNikModalOpen(false);
+    setNikFormName('');
+    setNikFormDigits('');
+    showToast(`KK ${nikFormName.trim()} ditambahkan (+${members} suara terkunci).`, 'success', 'Akuisisi NIK Berhasil');
+  };
+
+  const handleSendInstruction = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!instBody.trim()) {
+      showToast('Tulis isi instruksi lapangan terlebih dahulu.', 'warning');
+      return;
+    }
+    const newEntry: ActivityLogItem = {
+      id: `INST-${Date.now().toString().slice(-4)}`,
+      title: `Instruksi Komando (${instPriority})`,
+      date: 'Hari Ini',
+      time: 'Baru Saja',
+      impact: 'Disiarkan ke Korlap',
+      impactTone: 'plus',
+      channel: instTarget,
+      categoryGroup: 'Canvassing',
+      iconKind: 'target',
+      details: instBody.trim(),
+    };
+    setActivityLogs((prev) => [newEntry, ...prev]);
+    setTablePage(1);
+    setIsSendInstModalOpen(false);
+    setInstBody('');
+    showToast(`Instruksi komando disiarkan ke Korlap ${instTarget}.`, 'success', 'Siaran Instruksi Terkirim');
+  };
+
+  const renderLogIcon = (kind: ActivityLogItem['iconKind']) => {
+    if (kind === 'bag') {
+      return (
+        <div className="mint-cat-icon amber">
+          <ShoppingBag size={16} />
+        </div>
+      );
+    }
+    if (kind === 'users') {
+      return (
+        <div className="mint-cat-icon green">
+          <Users size={16} />
+        </div>
+      );
+    }
+    if (kind === 'target') {
+      return (
+        <div className="mint-cat-icon blue">
+          <Target size={16} />
+        </div>
+      );
+    }
+    return (
+      <div className="mint-cat-icon green">
+        <HeartHandshake size={16} />
+      </div>
+    );
+  };
+
+  const hoveredPoint = hoveredMonth !== null ? chartData[hoveredMonth] || chartData[0] : null;
 
   return (
     <div className="mint-dashboard-wrapper">
@@ -232,8 +833,10 @@ export const GreenCommandMintDashboard: React.FC = () => {
 
           {/* AI Intelligence Assistant Button */}
           <button
+            type="button"
             className="mint-ai-btn"
             title="Green AI Assistant"
+            onClick={() => setIsAiDrawerOpen(true)}
             style={{
               justifyContent: isMini ? 'center' : 'flex-start',
               padding: isMini ? '0.5rem 0' : '0.45rem 0.75rem',
@@ -246,197 +849,57 @@ export const GreenCommandMintDashboard: React.FC = () => {
           {/* Main Navigation Menu */}
           <div className="mint-nav-group">
             {!isMini ? (
-              <div className="mint-nav-label">MAIN MENU</div>
+              <div className="mint-nav-label">Menu Utama</div>
             ) : (
               <div style={{ height: '1px', background: 'var(--mint-border)', margin: '0.4rem 0.25rem' }} />
             )}
 
-            <button
-              className={`mint-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
-              onClick={() => goToTab('overview')}
-              title="Overview"
-              style={{
-                justifyContent: isMini ? 'center' : 'space-between',
-                padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
-              }}
-            >
-              <div
-                className="mint-nav-item-left"
+            {[
+              { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} /> },
+              { id: 'dapil', label: 'Peta Wilayah', icon: <MapPin size={16} /> },
+              { id: 'sainte', label: 'Kekuatan Suara', icon: <TrendingUp size={16} /> },
+              { id: 'voter', label: 'Data Pemilih', icon: <Users size={16} /> },
+              { id: 'warung', label: 'Jaringan Warung', icon: <Store size={16} /> },
+              { id: 'rival', label: 'Pemetaan Lawan', icon: <ShieldAlert size={16} /> },
+              { id: 'relasi', label: 'Jejaring Tokoh', icon: <Network size={16} /> },
+              { id: 'analytics', label: 'Analisis Elektoral', icon: <BarChart3 size={16} /> },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`mint-nav-item ${activeTab === item.id ? 'active' : ''}`}
+                onClick={() => goToTab(item.id)}
+                title={item.label}
                 style={{
-                  justifyContent: isMini ? 'center' : 'flex-start',
-                  gap: isMini ? 0 : '0.65rem',
-                  width: isMini ? '100%' : 'auto',
+                  justifyContent: isMini ? 'center' : 'space-between',
+                  padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
                 }}
               >
-                <LayoutDashboard size={16} />
-                {!isMini && <span>Overview</span>}
-              </div>
-            </button>
-
-            <button
-              className={`mint-nav-item ${activeTab === 'dapil' ? 'active' : ''}`}
-              onClick={() => goToTab('dapil')}
-              title="Peta Wilayah"
-              style={{
-                justifyContent: isMini ? 'center' : 'space-between',
-                padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
-              }}
-            >
-              <div
-                className="mint-nav-item-left"
-                style={{
-                  justifyContent: isMini ? 'center' : 'flex-start',
-                  gap: isMini ? 0 : '0.65rem',
-                  width: isMini ? '100%' : 'auto',
-                }}
-              >
-                <MapPin size={16} />
-                {!isMini && <span>Peta Wilayah</span>}
-              </div>
-            </button>
-
-            <button
-              className={`mint-nav-item ${activeTab === 'sainte' ? 'active' : ''}`}
-              onClick={() => goToTab('sainte')}
-              title="Kekuatan Suara"
-              style={{
-                justifyContent: isMini ? 'center' : 'space-between',
-                padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
-              }}
-            >
-              <div
-                className="mint-nav-item-left"
-                style={{
-                  justifyContent: isMini ? 'center' : 'flex-start',
-                  gap: isMini ? 0 : '0.65rem',
-                  width: isMini ? '100%' : 'auto',
-                }}
-              >
-                <TrendingUp size={16} />
-                {!isMini && <span>Kekuatan Suara</span>}
-              </div>
-            </button>
-
-            <button
-              className={`mint-nav-item ${activeTab === 'voter' ? 'active' : ''}`}
-              onClick={() => goToTab('voter')}
-              title="Data Pemilih"
-              style={{
-                justifyContent: isMini ? 'center' : 'space-between',
-                padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
-              }}
-            >
-              <div
-                className="mint-nav-item-left"
-                style={{
-                  justifyContent: isMini ? 'center' : 'flex-start',
-                  gap: isMini ? 0 : '0.65rem',
-                  width: isMini ? '100%' : 'auto',
-                }}
-              >
-                <Users size={16} />
-                {!isMini && <span>Data Pemilih</span>}
-              </div>
-            </button>
-
-            <button
-              className={`mint-nav-item ${activeTab === 'warung' ? 'active' : ''}`}
-              onClick={() => goToTab('warung')}
-              title="Jaringan Warung"
-              style={{
-                justifyContent: isMini ? 'center' : 'space-between',
-                padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
-              }}
-            >
-              <div
-                className="mint-nav-item-left"
-                style={{
-                  justifyContent: isMini ? 'center' : 'flex-start',
-                  gap: isMini ? 0 : '0.65rem',
-                  width: isMini ? '100%' : 'auto',
-                }}
-              >
-                <Store size={16} />
-                {!isMini && <span>Jaringan Warung</span>}
-              </div>
-            </button>
-
-            <button
-              className={`mint-nav-item ${activeTab === 'rival' ? 'active' : ''}`}
-              onClick={() => goToTab('rival')}
-              title="Pemetaan Lawan"
-              style={{
-                justifyContent: isMini ? 'center' : 'space-between',
-                padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
-              }}
-            >
-              <div
-                className="mint-nav-item-left"
-                style={{
-                  justifyContent: isMini ? 'center' : 'flex-start',
-                  gap: isMini ? 0 : '0.65rem',
-                  width: isMini ? '100%' : 'auto',
-                }}
-              >
-                <ShieldAlert size={16} />
-                {!isMini && <span>Pemetaan Lawan</span>}
-              </div>
-            </button>
-
-            <button
-              className={`mint-nav-item ${activeTab === 'relasi' ? 'active' : ''}`}
-              onClick={() => goToTab('relasi')}
-              title="Jejaring Tokoh"
-              style={{
-                justifyContent: isMini ? 'center' : 'space-between',
-                padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
-              }}
-            >
-              <div
-                className="mint-nav-item-left"
-                style={{
-                  justifyContent: isMini ? 'center' : 'flex-start',
-                  gap: isMini ? 0 : '0.65rem',
-                  width: isMini ? '100%' : 'auto',
-                }}
-              >
-                <Network size={16} />
-                {!isMini && <span>Jejaring Tokoh</span>}
-              </div>
-            </button>
-
-            <button
-              className={`mint-nav-item ${activeTab === 'analytics' ? 'active' : ''}`}
-              onClick={() => goToTab('analytics')}
-              title="Analisis Elektoral"
-              style={{
-                justifyContent: isMini ? 'center' : 'space-between',
-                padding: isMini ? '0.55rem 0' : '0.45rem 0.7rem',
-              }}
-            >
-              <div
-                className="mint-nav-item-left"
-                style={{
-                  justifyContent: isMini ? 'center' : 'flex-start',
-                  gap: isMini ? 0 : '0.65rem',
-                  width: isMini ? '100%' : 'auto',
-                }}
-              >
-                <BarChart3 size={16} />
-                {!isMini && <span>Analisis Elektoral</span>}
-              </div>
-            </button>
+                <div
+                  className="mint-nav-item-left"
+                  style={{
+                    justifyContent: isMini ? 'center' : 'flex-start',
+                    gap: isMini ? 0 : '0.65rem',
+                    width: isMini ? '100%' : 'auto',
+                  }}
+                >
+                  {item.icon}
+                  {!isMini && <span>{item.label}</span>}
+                </div>
+              </button>
+            ))}
           </div>
 
           {/* Tools Menu */}
           <div className="mint-nav-group">
             {!isMini ? (
-              <div className="mint-nav-label">TOOLS</div>
+              <div className="mint-nav-label">Perangkat</div>
             ) : (
               <div style={{ height: '1px', background: 'var(--mint-border)', margin: '0.4rem 0.25rem' }} />
             )}
 
             <button
+              type="button"
               className={`mint-nav-item ${activeTab === 'help' ? 'active' : ''}`}
               onClick={() => goToTab('help')}
               title="Panduan Lapangan"
@@ -459,6 +922,7 @@ export const GreenCommandMintDashboard: React.FC = () => {
             </button>
 
             <button
+              type="button"
               className={`mint-nav-item ${activeTab === 'settings' ? 'active' : ''}`}
               onClick={() => goToTab('settings')}
               title="Pengaturan"
@@ -485,9 +949,11 @@ export const GreenCommandMintDashboard: React.FC = () => {
         {/* Sidebar Bottom Box: Phase Countdown */}
         <div className="mint-sidebar-bottom">
           {isMini ? (
-            <div
+            <button
+              type="button"
+              onClick={() => setIsRoadmapModalOpen(true)}
               className="mint-phase-card"
-              title="Fase 1: Infiltrasi · 782 Hari Menuju Pemilu 2029"
+              title="Fase 1: Infiltrasi · 782 Hari Menuju Pemilu 2029 (Klik untuk Roadmap)"
               style={{
                 padding: '0.5rem 0',
                 display: 'flex',
@@ -495,11 +961,13 @@ export const GreenCommandMintDashboard: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '2px',
+                border: '1px solid rgba(10, 92, 54, 0.16)',
+                cursor: 'pointer',
               }}
             >
               <Target size={16} color="#0A5C36" />
               <span style={{ fontSize: '0.625rem', fontWeight: 800, color: '#0A5C36' }}>782h</span>
-            </div>
+            </button>
           ) : (
             <div className="mint-phase-card">
               <div className="mint-phase-badge">
@@ -508,15 +976,22 @@ export const GreenCommandMintDashboard: React.FC = () => {
               </div>
               <div className="mint-phase-title">782 Hari Menuju Pemilu 2029</div>
               <div className="mint-phase-sub">Target 2 Kursi (540.000 Suara Sah Banten III)</div>
-              <a href="#roadmap" className="mint-phase-link">
+              <button
+                type="button"
+                onClick={() => setIsRoadmapModalOpen(true)}
+                className="mint-phase-link"
+                style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}
+              >
                 Lihat roadmap ➔
-              </a>
+              </button>
             </div>
           )}
 
           <button
+            type="button"
             className="mint-logout-btn"
             title="Keluar Akun"
+            onClick={() => setIsLogoutModalOpen(true)}
             style={{
               justifyContent: isMini ? 'center' : 'flex-start',
               padding: isMini ? '0.55rem 0' : '0.45rem 0.75rem',
@@ -534,43 +1009,217 @@ export const GreenCommandMintDashboard: React.FC = () => {
       <main className="mint-main-content">
         {/* 2.1. Top Navigation Bar */}
         <header className="mint-topbar">
-          <div className="mint-search-container">
+          <div
+            className="mint-search-container"
+            onClick={() => setIsCommandPaletteOpen(true)}
+            style={{ cursor: 'pointer' }}
+            title="Tekan ⌘K / Ctrl+K untuk pencarian cepat"
+          >
             <Search size={16} className="text-muted" />
             <input
               type="text"
+              readOnly
               placeholder="Cari TPS, NIK warga, nama kelurahan..."
               className="mint-search-input"
+              style={{ cursor: 'pointer' }}
             />
             <span className="mint-key-badge">⌘K</span>
           </div>
 
           <div className="mint-topbar-right">
-            <div className="mint-territory-picker">
-              <MapPin size={15} color="#0A5C36" />
-              <span>Dapil Banten III (Semua Wilayah)</span>
-              <ChevronDown size={14} color="#64748B" />
+            {/* Territory Region Selector */}
+            <div className="mint-popover-anchor">
+              <button
+                type="button"
+                className="mint-territory-picker"
+                onClick={() => {
+                  setShowRegionMenu((v) => !v);
+                  setShowNotifMenu(false);
+                  setShowProfileMenu(false);
+                }}
+              >
+                <MapPin size={15} color="#0A5C36" />
+                <span>{baseRegionMetric.shortLabel}</span>
+                <ChevronDown size={14} color="#64748B" />
+              </button>
+
+              {showRegionMenu && (
+                <div className="mint-popover-menu">
+                  {(
+                    ['ALL', 'Kabupaten Tangerang', 'Kota Tangerang', 'Kota Tangerang Selatan'] as RegionFilter[]
+                  ).map((reg) => (
+                    <button
+                      key={reg}
+                      type="button"
+                      className={`mint-popover-item ${selectedRegion === reg ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedRegion(reg);
+                        setShowRegionMenu(false);
+                        showToast(`Fokus teritori diatur ke ${REGION_METRICS[reg].shortLabel}.`, 'info');
+                      }}
+                    >
+                      <span>{REGION_METRICS[reg].shortLabel}</span>
+                      {selectedRegion === reg && <Check size={14} />}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <button className="mint-icon-btn" title="Notifikasi Komando">
-              <Bell size={18} />
-              <span className="mint-notif-dot" />
-            </button>
+            {/* Notification Bell Popover */}
+            <div className="mint-popover-anchor">
+              <button
+                type="button"
+                className="mint-icon-btn"
+                title="Notifikasi Komando"
+                onClick={() => {
+                  setShowNotifMenu((v) => !v);
+                  setShowRegionMenu(false);
+                  setShowProfileMenu(false);
+                }}
+              >
+                <Bell size={18} />
+                {unreadCount > 0 && <span className="mint-notif-dot" />}
+              </button>
 
-            <div className="mint-user-profile">
-              <div className="mint-avatar">
-                <span>RA</span>
-              </div>
-              <div className="mint-user-meta">
-                <span className="mint-user-name">Moh. Rano Alfath, S.H.</span>
-                <span className="mint-user-role">DPR RI · Komando Banten III</span>
-              </div>
-              <ChevronDown size={14} color="#94A3B8" />
+              {showNotifMenu && (
+                <div className="mint-popover-menu" style={{ width: '340px', padding: '0.65rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.25rem 0.5rem 0.6rem', borderBottom: '1px solid var(--mint-border)' }}>
+                    <span style={{ fontSize: '0.825rem', fontWeight: 800, color: '#0F172A' }}>
+                      Notifikasi Komando ({unreadCount})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+                        showToast('Semua notifikasi ditandai sudah dibaca.', 'info');
+                      }}
+                      style={{ border: 'none', background: 'transparent', color: '#0A5C36', fontSize: '0.725rem', fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      Tandai semua dibaca
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginTop: '0.45rem' }}>
+                    {notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        className="mint-popover-item"
+                        style={{ flexDirection: 'column', alignItems: 'flex-start', padding: '0.55rem 0.65rem', gap: '2px' }}
+                        onClick={() => {
+                          setNotifications((prev) =>
+                            prev.map((x) => (x.id === n.id ? { ...x, unread: false } : x))
+                          );
+                          setShowNotifMenu(false);
+                          goToTab(n.tab);
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                          <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.785rem' }}>
+                            {n.unread ? '● ' : ''}
+                            {n.title}
+                          </span>
+                          <span style={{ fontSize: '0.675rem', color: '#94A3B8' }}>{n.time}</span>
+                        </div>
+                        <span style={{ fontSize: '0.725rem', color: '#64748B', fontWeight: 400, lineHeight: 1.35 }}>
+                          {n.desc}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* User Profile Popover */}
+            <div className="mint-popover-anchor">
+              <button
+                type="button"
+                className="mint-user-profile"
+                onClick={() => {
+                  setShowProfileMenu((v) => !v);
+                  setShowRegionMenu(false);
+                  setShowNotifMenu(false);
+                }}
+                style={{ border: 'none', background: 'transparent', textAlign: 'left' }}
+              >
+                <div className="mint-avatar">
+                  <span>RA</span>
+                </div>
+                <div className="mint-user-meta">
+                  <span className="mint-user-name">Moh. Rano Alfath, S.H.</span>
+                  <span className="mint-user-role">DPR RI · Komando Banten III</span>
+                </div>
+                <ChevronDown size={14} color="#94A3B8" />
+              </button>
+
+              {showProfileMenu && (
+                <div className="mint-popover-menu" style={{ width: '250px' }}>
+                  <button
+                    type="button"
+                    className="mint-popover-item"
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      goToTab('settings');
+                    }}
+                  >
+                    <span>Pengaturan Komando</span>
+                    <Settings size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="mint-popover-item"
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      goToTab('help');
+                    }}
+                  >
+                    <span>Panduan Lapangan</span>
+                    <HelpCircle size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="mint-popover-item"
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      toggleSidebarMode();
+                    }}
+                  >
+                    <span>{isSidebarCollapsed ? 'Kunci Sidebar Terbuka' : 'Mode Sidebar Mini-Rail'}</span>
+                    <Compass size={14} />
+                  </button>
+                  <a
+                    href="https://darabaru.online"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mint-popover-item"
+                    style={{ textDecoration: 'none' }}
+                    onClick={() => setShowProfileMenu(false)}
+                  >
+                    <span>Portal Utama DaraBaru</span>
+                    <ExternalLink size={14} />
+                  </a>
+                  <div style={{ height: '1px', background: 'var(--mint-border)', margin: '0.25rem 0' }} />
+                  <button
+                    type="button"
+                    className="mint-popover-item"
+                    style={{ color: '#DC2626' }}
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      setIsLogoutModalOpen(true);
+                    }}
+                  >
+                    <span>Keluar Akun</span>
+                    <LogOut size={14} />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
 
         {activeTab === 'dapil' ? (
-          <DapilTpsView />
+          <DapilTpsView initialCity={selectedRegion} />
         ) : activeTab === 'sainte' ? (
           <SainteLagueSimulatorView />
         ) : activeTab === 'voter' ? (
@@ -590,761 +1239,1252 @@ export const GreenCommandMintDashboard: React.FC = () => {
         ) : (
           <>
             {/* 2.2. Executive Overview Header */}
-        <div className="mint-overview-header">
-          <div className="mint-header-titles">
-            <h1>Overview</h1>
-            <p>Ringkasan intelijen elektoral & pergerakan suara Dapil Banten III</p>
-          </div>
-
-          <div className="mint-header-actions">
-            <button className="mint-btn-secondary">
-              <Calendar size={15} />
-              <span>November 2026</span>
-              <ChevronDown size={13} />
-            </button>
-
-            <button className="mint-btn-secondary">
-              <Download size={15} />
-              <span>Export</span>
-            </button>
-
-            <button className="mint-btn-primary">
-              <Plus size={16} />
-              <span>Tambah NIK Baru</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 2.3. Hero Banner (Total Suara Terkunci) */}
-        <section className="mint-hero-banner">
-          <div className="mint-hero-left">
-            <span className="mint-hero-label">Total suara terkunci (Sainte-Laguë)</span>
-            <div className="mint-hero-value-row">
-              <span className="mint-hero-big-number">312.450 Suara</span>
-              <span className="mint-hero-target-pill">
-                Akuisisi hari ini: <strong>+142 NIK</strong> (Target: 120/hari) ➔
-              </span>
-            </div>
-          </div>
-
-          <div className="mint-hero-actions">
-            <button className="mint-circle-btn dark" title="Input NIK Cepat">
-              <Plus size={20} />
-            </button>
-            <button className="mint-circle-btn light" title="Kirim Instruksi Lapangan">
-              <Send size={18} />
-            </button>
-          </div>
-        </section>
-
-        {/* 2.4. Two-Column Split Grid */}
-        <div className="mint-dashboard-grid">
-          {/* ===================== LEFT COLUMN (7-Col) ===================== */}
-          <div className="mint-left-column">
-            {/* Dual KPI Stat Cards */}
-            <div className="mint-kpi-row">
-              {/* Card 1: Suara Terverifikasi */}
-              <div className="mint-kpi-card">
-                <div className="mint-kpi-header">
-                  <div className="mint-kpi-title-wrap">
-                    <CheckCircle2 size={16} color="#0A5C36" />
-                    <span>Suara Terverifikasi</span>
-                  </div>
-                  <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
-                </div>
-
-                <div className="mint-kpi-content">
-                  <div className="mint-kpi-stat-left">
-                    <div className="mint-kpi-num-row">
-                      <span className="mint-kpi-number">241.890</span>
-                      <span className="mint-badge-growth up">
-                        <ArrowUpRight size={13} /> 10.5%
-                      </span>
-                    </div>
-                    <span className="mint-kpi-subtext">+3.480 NIK dari bulan lalu</span>
-                  </div>
-
-                  {/* Sparkline Bar Chart Hijau */}
-                  <div className="mint-sparkline-bars">
-                    {[35, 45, 30, 60, 55, 75, 90, 100].map((h, i) => (
-                      <div
-                        key={i}
-                        className="mint-spark-bar green"
-                        style={{ height: `${h}%`, opacity: 0.35 + (i / 7) * 0.65 }}
-                      />
-                    ))}
-                  </div>
-                </div>
+            <div className="mint-overview-header">
+              <div className="mint-header-titles">
+                <h1>Overview</h1>
+                <p>
+                  Ringkasan intelijen elektoral &amp; pergerakan suara{' '}
+                  {selectedRegion === 'ALL' ? 'Dapil Banten III' : selectedRegion}
+                </p>
               </div>
 
-              {/* Card 2: Cost Per Vote (CPV Efisiensi) */}
-              <div className="mint-kpi-card">
-                <div className="mint-kpi-header">
-                  <div className="mint-kpi-title-wrap">
-                    <TrendingDown size={16} color="#EF4444" />
-                    <span>Cost Per Vote (CPV)</span>
-                  </div>
-                  <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
-                </div>
-
-                <div className="mint-kpi-content">
-                  <div className="mint-kpi-stat-left">
-                    <div className="mint-kpi-num-row">
-                      <span className="mint-kpi-number">Rp 52.400</span>
-                      <span className="mint-badge-growth down">
-                        <TrendingDown size={13} /> 8.35%
-                      </span>
-                    </div>
-                    <span className="mint-kpi-subtext">-Rp 4.200 via Warung Mitra DaraBaru</span>
-                  </div>
-
-                  {/* Sparkline Bar Chart Coral/Merah */}
-                  <div className="mint-sparkline-bars">
-                    {[70, 85, 65, 90, 75, 60, 50, 42].map((h, i) => (
-                      <div
-                        key={i}
-                        className="mint-spark-bar red"
-                        style={{ height: `${h}%`, opacity: 0.35 + ((7 - i) / 7) * 0.65 }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Central Chart: Proyeksi Akumulasi Suara vs Ambang Sainte-Laguë */}
-            <div className="mint-chart-card">
-              <div className="mint-chart-header">
-                <span className="mint-chart-title">Proyeksi Akumulasi Suara</span>
-
-                <div className="mint-chart-controls">
-                  <button className="mint-chart-year-btn">
-                    <Calendar size={13} />
-                    <span>2026</span>
+              <div className="mint-header-actions">
+                {/* Period Dropdown */}
+                <div className="mint-popover-anchor">
+                  <button
+                    type="button"
+                    className="mint-btn-secondary"
+                    onClick={() => setShowPeriodMenu((v) => !v)}
+                  >
+                    <Calendar size={15} />
+                    <span>{selectedPeriod}</span>
+                    <ChevronDown size={13} />
                   </button>
 
-                  <div className="mint-segmented-control">
-                    <button
-                      className={`mint-segment-btn ${timeRange === 'weekly' ? 'active' : ''}`}
-                      onClick={() => setTimeRange('weekly')}
-                    >
-                      Mingguan
-                    </button>
-                    <button
-                      className={`mint-segment-btn ${timeRange === 'monthly' ? 'active' : ''}`}
-                      onClick={() => setTimeRange('monthly')}
-                    >
-                      Bulanan
-                    </button>
-                    <button
-                      className={`mint-segment-btn ${timeRange === 'yearly' ? 'active' : ''}`}
-                      onClick={() => setTimeRange('yearly')}
-                    >
-                      Tahunan
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Interactive SVG Bézier Chart */}
-              <div className="mint-svg-container">
-                <svg className="mint-svg-chart" viewBox="0 0 580 230">
-                  {/* Grid lines horizontal */}
-                  {[30, 75, 120, 165, 210].map((y, idx) => (
-                    <g key={idx}>
-                      <line x1="40" y1={y} x2="560" y2={y} stroke="#EEF2F0" strokeWidth="1" />
-                      <text x="32" y={y + 4} fill="#94A3B8" fontSize="10" textAnchor="end" fontFamily="sans-serif">
-                        {`${500 - idx * 100}K`}
-                      </text>
-                    </g>
-                  ))}
-
-                  {/* Month X-Axis Labels */}
-                  {chartData.map((d, i) => (
-                    <text
-                      key={i}
-                      x={d.x}
-                      y="228"
-                      fill="#94A3B8"
-                      fontSize="11"
-                      textAnchor="middle"
-                      fontFamily="sans-serif"
-                    >
-                      {d.month}
-                    </text>
-                  ))}
-
-                  {/* Dual Cubic Bézier Spline Curves */}
-                  <path d={pathPkb} fill="none" stroke="#0A5C36" strokeWidth="2.5" className="mint-chart-curve-pkb" />
-                  <path d={pathRival} fill="none" stroke="#EF4444" strokeWidth="2" strokeDasharray="5,4" className="mint-chart-curve-rival" />
-
-                  {/* Pulsing Beacon at Current Month Crossover (March) */}
-                  <g className="mint-beacon-group">
-                    <circle
-                      cx={chartData[2].x}
-                      cy={getY(chartData[2].suaraPkb)}
-                      r="7"
-                      fill="none"
-                      stroke="#0A5C36"
-                      className="mint-beacon-circle"
-                    />
-                    <circle
-                      cx={chartData[2].x}
-                      cy={getY(chartData[2].suaraPkb)}
-                      r="4.5"
-                      fill="#0A5C36"
-                      stroke="#FFFFFF"
-                      strokeWidth="2"
-                    />
-                  </g>
-
-                  {/* Interactive Cursor at hovered month */}
-                  {hoveredMonth !== null && (
-                    <g>
-                      {/* Vertical Dashed Guideline */}
-                      <line
-                        x1={chartData[hoveredMonth].x}
-                        y1="20"
-                        x2={chartData[hoveredMonth].x}
-                        y2="210"
-                        stroke="#94A3B8"
-                        strokeWidth="1.5"
-                        strokeDasharray="4,4"
-                      />
-
-                      {/* Node on Green Curve */}
-                      <circle
-                        cx={chartData[hoveredMonth].x}
-                        cy={getY(chartData[hoveredMonth].suaraPkb)}
-                        r="5"
-                        fill="#FFFFFF"
-                        stroke="#0A5C36"
-                        strokeWidth="3"
-                      />
-
-                      {/* Node on Red Curve */}
-                      <circle
-                        cx={chartData[hoveredMonth].x}
-                        cy={getY(chartData[hoveredMonth].ambangRival)}
-                        r="5"
-                        fill="#FFFFFF"
-                        stroke="#EF4444"
-                        strokeWidth="3"
-                      />
-                    </g>
+                  {showPeriodMenu && (
+                    <div className="mint-popover-menu" style={{ width: '210px' }}>
+                      {(
+                        ['November 2026', 'Oktober 2026', 'September 2026', 'Proyeksi Q1 2027'] as PeriodOption[]
+                      ).map((per) => (
+                        <button
+                          key={per}
+                          type="button"
+                          className={`mint-popover-item ${selectedPeriod === per ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedPeriod(per);
+                            setShowPeriodMenu(false);
+                            showToast(`Data snapshot dialihkan ke periode ${per}.`, 'info');
+                          }}
+                        >
+                          <span>{per}</span>
+                          {selectedPeriod === per && <Check size={14} />}
+                        </button>
+                      ))}
+                    </div>
                   )}
-                </svg>
-
-                {/* Floating Dual Tooltip on Hover Point */}
-                {hoveredMonth !== null && (
-                  <div
-                    className="mint-chart-tooltip"
-                    style={{
-                      left: `${(chartData[hoveredMonth].x / 580) * 100}%`,
-                      top: `${(getY(chartData[hoveredMonth].suaraPkb) / 230) * 100 - 15}%`,
-                    }}
-                  >
-                    <div className="mint-tooltip-badge">
-                      <span className="mint-tooltip-dot" style={{ background: '#0A5C36' }} />
-                      <span>Suara Terkunci PKB ({chartData[hoveredMonth].month})</span>
-                    </div>
-                    <span className="mint-tooltip-value">
-                      {chartData[hoveredMonth].suaraPkb.toLocaleString('id-ID')} Suara
-                    </span>
-                    <span className="mint-tooltip-sub">↗ Crossover Kursi ke-2 Terkunci</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Territory Penetration Card: Balances Left Column with Right Column */}
-            <div className="mint-territory-breakdown-card">
-              <div className="mint-breakdown-header">
-                <div className="mint-breakdown-title-wrap">
-                  <MapPin size={16} color="#0A5C36" />
-                  <span className="mint-breakdown-title">Distribusi & Penetrasi Suara 3 Wilayah</span>
                 </div>
-                <button
-                  className="mint-breakdown-action"
-                  onClick={() => goToTab('dapil')}
-                  title="Buka Peta Wilayah Selengkapnya"
-                >
-                  <span>Peta Detail ➔</span>
+
+                <button type="button" className="mint-btn-secondary" onClick={handleExportOverview}>
+                  <Download size={15} />
+                  <span>Export</span>
+                </button>
+
+                <button type="button" className="mint-btn-primary" onClick={() => setIsAddNikModalOpen(true)}>
+                  <Plus size={16} />
+                  <span>Tambah NIK Baru</span>
                 </button>
               </div>
-
-              <div className="mint-territory-bars-list">
-                {/* 1. Kab Tangerang */}
-                <div className="mint-territory-item">
-                  <div className="mint-territory-top">
-                    <div className="mint-territory-meta">
-                      <span className="mint-territory-name">Kabupaten Tangerang</span>
-                      <span className="mint-territory-tag">29 Kecamatan · 4.820 TPS Aktif</span>
-                    </div>
-                    <div className="mint-territory-nums">
-                      <span className="mint-territory-locked">138.250</span>
-                      <span className="mint-territory-target"> / 240.000</span>
-                      <span className="mint-territory-pct green">57.6%</span>
-                    </div>
-                  </div>
-                  <div className="mint-territory-progress-track">
-                    <div
-                      className="mint-territory-progress-fill green"
-                      style={{ width: '57.6%' }}
-                    />
-                  </div>
-                </div>
-
-                {/* 2. Kota Tangerang */}
-                <div className="mint-territory-item">
-                  <div className="mint-territory-top">
-                    <div className="mint-territory-meta">
-                      <span className="mint-territory-name">Kota Tangerang</span>
-                      <span className="mint-territory-tag">13 Kecamatan · 5.120 TPS Aktif</span>
-                    </div>
-                    <div className="mint-territory-nums">
-                      <span className="mint-territory-locked">124.500</span>
-                      <span className="mint-territory-target"> / 210.000</span>
-                      <span className="mint-territory-pct green">59.3%</span>
-                    </div>
-                  </div>
-                  <div className="mint-territory-progress-track">
-                    <div
-                      className="mint-territory-progress-fill green"
-                      style={{ width: '59.3%' }}
-                    />
-                  </div>
-                </div>
-
-                {/* 3. Kota Tangerang Selatan */}
-                <div className="mint-territory-item">
-                  <div className="mint-territory-top">
-                    <div className="mint-territory-meta">
-                      <span className="mint-territory-name">Kota Tangerang Selatan</span>
-                      <span className="mint-territory-tag">7 Kecamatan · 3.840 TPS Aktif</span>
-                    </div>
-                    <div className="mint-territory-nums">
-                      <span className="mint-territory-locked">49.700</span>
-                      <span className="mint-territory-target"> / 90.000</span>
-                      <span className="mint-territory-pct amber">55.2%</span>
-                    </div>
-                  </div>
-                  <div className="mint-territory-progress-track">
-                    <div
-                      className="mint-territory-progress-fill amber"
-                      style={{ width: '55.2%' }}
-                    />
-                  </div>
-                </div>
-              </div>
             </div>
-          </div>
 
-          {/* ===================== RIGHT COLUMN (5-Col) ===================== */}
-          <div className="mint-right-column">
-            {/* 7.1. Tactical Mandate Card (My Cards) */}
-            <div className="mint-card-box">
-              <div className="mint-box-header">
-                <span className="mint-box-title">Kartu Mandat Komando</span>
-                <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
+            {/* 2.3. Hero Banner (Total Suara Terkunci) */}
+            <section className="mint-hero-banner">
+              <div className="mint-hero-left">
+                <span className="mint-hero-label">Total suara terkunci (Sainte-Laguë)</span>
+                <div className="mint-hero-value-row">
+                  <span className="mint-hero-big-number">
+                    {displayedLockedVotes.toLocaleString('id-ID')} Suara
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goToTab('voter')}
+                    className="mint-hero-target-pill"
+                    style={{ cursor: 'pointer', border: 'none' }}
+                    title="Lihat daftar akuisisi hari ini di Data Pemilih"
+                  >
+                    Akuisisi hari ini: <strong>+{todayNikCount} NIK</strong> (Target: 120/hari) ➔
+                  </button>
+                </div>
               </div>
 
-              {/* Executive Statesman Hero Card: Moh. Rano Alfath & Kota Tangerang */}
-              <div
-                className="mint-tactical-card"
-                style={{
-                  backgroundImage: `linear-gradient(180deg, rgba(6, 78, 59, 0.15) 0%, rgba(4, 31, 18, 0.55) 45%, rgba(2, 20, 11, 0.94) 100%), url(${ranoHeroImg})`,
-                  backgroundPosition: 'center 20%',
-                  backgroundSize: 'cover',
-                  backgroundRepeat: 'no-repeat',
-                }}
-              >
-                <div className="mint-card-top" style={{ position: 'relative', zIndex: 2 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <span
-                      style={{
-                        background: '#00643C',
-                        color: '#FFFFFF',
-                        fontSize: '0.65rem',
-                        fontWeight: 900,
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: '6px',
-                        letterSpacing: '0.06em',
-                        border: '1px solid rgba(255, 255, 255, 0.25)',
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                      }}
-                    >
-                      PKB
-                    </span>
-                    <span className="mint-card-entity" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>
-                      DAPIL BANTEN III · TIM KOMANDO
-                    </span>
+              <div className="mint-hero-actions">
+                <button
+                  type="button"
+                  className="mint-circle-btn dark"
+                  title="Input NIK Cepat"
+                  onClick={() => setIsAddNikModalOpen(true)}
+                >
+                  <Plus size={20} />
+                </button>
+                <button
+                  type="button"
+                  className="mint-circle-btn light"
+                  title="Kirim Instruksi Lapangan"
+                  onClick={() => setIsSendInstModalOpen(true)}
+                >
+                  <Send size={18} />
+                </button>
+              </div>
+            </section>
+
+            {/* 2.4. Two-Column Split Grid */}
+            <div className="mint-dashboard-grid">
+              {/* ===================== LEFT COLUMN (7-Col) ===================== */}
+              <div className="mint-left-column">
+                {/* Dual KPI Stat Cards */}
+                <div className="mint-kpi-row">
+                  {/* Card 1: Suara Terverifikasi */}
+                  <div className="mint-kpi-card">
+                    <div className="mint-kpi-header">
+                      <div className="mint-kpi-title-wrap">
+                        <CheckCircle2 size={16} color="#0A5C36" />
+                        <span>Suara Terverifikasi</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => goToTab('voter')}
+                        title="Lihat Detail Basis Pemilih"
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }}
+                      >
+                        <MoreVertical size={16} color="#94A3B8" />
+                      </button>
+                    </div>
+
+                    <div className="mint-kpi-content">
+                      <div className="mint-kpi-stat-left">
+                        <div className="mint-kpi-num-row">
+                          <span className="mint-kpi-number">
+                            {displayedVerifiedVotes.toLocaleString('id-ID')}
+                          </span>
+                          <span className="mint-badge-growth up">
+                            <ArrowUpRight size={13} /> {baseRegionMetric.growthPct}
+                          </span>
+                        </div>
+                        <span className="mint-kpi-subtext">+3.480 NIK dari bulan lalu</span>
+                      </div>
+
+                      <div className="mint-sparkline-bars">
+                        {[35, 45, 30, 60, 55, 75, 90, 100].map((h, i) => (
+                          <div
+                            key={i}
+                            className="mint-spark-bar green"
+                            style={{ height: `${h}%`, opacity: 0.35 + (i / 7) * 0.65 }}
+                          />
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Contactless Wave Icon & Komisi III Pill */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <span
-                      style={{
-                        background: 'rgba(0, 0, 0, 0.45)',
-                        backdropFilter: 'blur(4px)',
-                        fontSize: '0.6rem',
-                        fontWeight: 700,
-                        color: '#A7F3D0',
-                        padding: '0.15rem 0.45rem',
-                        borderRadius: '4px',
-                        border: '1px solid rgba(167, 243, 208, 0.3)',
-                      }}
-                    >
-                      KOMISI III DPR RI
-                    </span>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A7F3D0" strokeWidth="2">
-                      <path d="M8.5 16.5a5 5 0 0 1 0-9" />
-                      <path d="M12 19a8.5 8.5 0 0 0 0-14" />
-                      <path d="M15.5 21.5a12 12 0 0 0 0-19" />
+                  {/* Card 2: Cost Per Vote */}
+                  <div className="mint-kpi-card">
+                    <div className="mint-kpi-header">
+                      <div className="mint-kpi-title-wrap">
+                        <TrendingDown size={16} color="#EF4444" />
+                        <span>Cost Per Vote (CPV)</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => goToTab('analytics')}
+                        title="Lihat Analisis Biaya Kampanye"
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }}
+                      >
+                        <MoreVertical size={16} color="#94A3B8" />
+                      </button>
+                    </div>
+
+                    <div className="mint-kpi-content">
+                      <div className="mint-kpi-stat-left">
+                        <div className="mint-kpi-num-row">
+                          <span className="mint-kpi-number">{displayedCpv}</span>
+                          <span className="mint-badge-growth down">
+                            <TrendingDown size={13} /> {baseRegionMetric.cpvDelta}
+                          </span>
+                        </div>
+                        <span className="mint-kpi-subtext">-Rp 4.200 via Warung Mitra DaraBaru</span>
+                      </div>
+
+                      <div className="mint-sparkline-bars">
+                        {[70, 85, 65, 90, 75, 60, 50, 42].map((h, i) => (
+                          <div
+                            key={i}
+                            className="mint-spark-bar red"
+                            style={{ height: `${h}%`, opacity: 0.35 + ((7 - i) / 7) * 0.65 }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Central Chart: Proyeksi Akumulasi Suara vs Ambang Sainte-Laguë */}
+                <div className="mint-chart-card">
+                  <div className="mint-chart-header">
+                    <span className="mint-chart-title">Proyeksi Akumulasi Suara</span>
+
+                    <div className="mint-chart-controls">
+                      <button
+                        type="button"
+                        className="mint-chart-year-btn"
+                        onClick={() => setTimeRange(timeRange === 'yearly' ? 'monthly' : 'yearly')}
+                        title="Alihkan Tampilan Tahun Pemilu 2024–2029"
+                      >
+                        <Calendar size={13} />
+                        <span>{timeRange === 'yearly' ? '2024–2029' : '2026'}</span>
+                      </button>
+
+                      <div className="mint-segmented-control">
+                        <button
+                          type="button"
+                          className={`mint-segment-btn ${timeRange === 'weekly' ? 'active' : ''}`}
+                          onClick={() => setTimeRange('weekly')}
+                        >
+                          Mingguan
+                        </button>
+                        <button
+                          type="button"
+                          className={`mint-segment-btn ${timeRange === 'monthly' ? 'active' : ''}`}
+                          onClick={() => setTimeRange('monthly')}
+                        >
+                          Bulanan
+                        </button>
+                        <button
+                          type="button"
+                          className={`mint-segment-btn ${timeRange === 'yearly' ? 'active' : ''}`}
+                          onClick={() => setTimeRange('yearly')}
+                        >
+                          Tahunan
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Interactive SVG Bézier Chart */}
+                  <div className="mint-svg-container">
+                    <svg className="mint-svg-chart" viewBox="0 0 580 230">
+                      {[30, 75, 120, 165, 210].map((y, idx) => (
+                        <g key={idx}>
+                          <line x1="40" y1={y} x2="560" y2={y} stroke="#EEF2F0" strokeWidth="1" />
+                          <text x="32" y={y + 4} fill="#94A3B8" fontSize="10" textAnchor="end" fontFamily="sans-serif">
+                            {`${550 - idx * 120}K`}
+                          </text>
+                        </g>
+                      ))}
+
+                      {chartData.map((d, i) => (
+                        <text
+                          key={i}
+                          x={d.x}
+                          y="228"
+                          fill="#94A3B8"
+                          fontSize="11"
+                          textAnchor="middle"
+                          fontFamily="sans-serif"
+                        >
+                          {d.label}
+                        </text>
+                      ))}
+
+                      <path d={pathPkb} fill="none" stroke="#0A5C36" strokeWidth="2.5" className="mint-chart-curve-pkb" />
+                      <path d={pathRival} fill="none" stroke="#EF4444" strokeWidth="2" strokeDasharray="5,4" className="mint-chart-curve-rival" />
+
+                      {/* Pulsing Beacon at Milestone Point */}
+                      {chartData[Math.min(2, chartData.length - 1)] && (
+                        <g className="mint-beacon-group">
+                          <circle
+                            cx={chartData[Math.min(2, chartData.length - 1)].x}
+                            cy={getY(chartData[Math.min(2, chartData.length - 1)].suaraPkb)}
+                            r="7"
+                            fill="none"
+                            stroke="#0A5C36"
+                            className="mint-beacon-circle"
+                          />
+                          <circle
+                            cx={chartData[Math.min(2, chartData.length - 1)].x}
+                            cy={getY(chartData[Math.min(2, chartData.length - 1)].suaraPkb)}
+                            r="4.5"
+                            fill="#0A5C36"
+                            stroke="#FFFFFF"
+                            strokeWidth="2"
+                          />
+                        </g>
+                      )}
+
+                      {/* Active Cursor */}
+                      {hoveredPoint && (
+                        <g>
+                          <line
+                            x1={hoveredPoint.x}
+                            y1="20"
+                            x2={hoveredPoint.x}
+                            y2="210"
+                            stroke="#94A3B8"
+                            strokeWidth="1.5"
+                            strokeDasharray="4,4"
+                          />
+                          <circle
+                            cx={hoveredPoint.x}
+                            cy={getY(hoveredPoint.suaraPkb)}
+                            r="5"
+                            fill="#FFFFFF"
+                            stroke="#0A5C36"
+                            strokeWidth="3"
+                          />
+                          <circle
+                            cx={hoveredPoint.x}
+                            cy={getY(hoveredPoint.ambangRival)}
+                            r="5"
+                            fill="#FFFFFF"
+                            stroke="#EF4444"
+                            strokeWidth="3"
+                          />
+                        </g>
+                      )}
+
+                      {/* Interactive Invisible Hover Column Hit Zones */}
+                      {chartData.map((d, idx) => (
+                        <rect
+                          key={`hit-${d.label}`}
+                          x={d.x - 38}
+                          y="15"
+                          width="76"
+                          height="205"
+                          fill="transparent"
+                          style={{ cursor: 'crosshair' }}
+                          onMouseEnter={() => setHoveredMonth(idx)}
+                        />
+                      ))}
                     </svg>
+
+                    {hoveredPoint && (
+                      <div
+                        className="mint-chart-tooltip"
+                        style={{
+                          left: `${Math.min(72, Math.max(18, (hoveredPoint.x / 580) * 100))}%`,
+                          top: `${Math.max(8, (getY(hoveredPoint.suaraPkb) / 230) * 100 - 15)}%`,
+                        }}
+                      >
+                        <div className="mint-tooltip-badge">
+                          <span className="mint-tooltip-dot" style={{ background: '#0A5C36' }} />
+                          <span>Suara Terkunci PKB ({hoveredPoint.label})</span>
+                        </div>
+                        <span className="mint-tooltip-value">
+                          {hoveredPoint.suaraPkb.toLocaleString('id-ID')} Suara
+                        </span>
+                        <span className="mint-tooltip-sub">↗ Crossover Kursi ke-2 Terkunci</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Candidate & Territory Branding with Tangerang Skyline backdrop */}
-                <div style={{ margin: 'auto 0 0.25rem 0', position: 'relative', zIndex: 2, textShadow: '0 2px 5px rgba(0,0,0,0.95)' }}>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
-                    MOH. RANO ALFATH, S.H.
+                {/* Territory Penetration Card: Balances Left Column with Right Column */}
+                <div className="mint-territory-breakdown-card">
+                  <div className="mint-breakdown-header">
+                    <div className="mint-breakdown-title-wrap">
+                      <MapPin size={16} color="#0A5C36" />
+                      <span className="mint-breakdown-title">Distribusi &amp; Penetrasi Suara 3 Wilayah</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="mint-breakdown-action"
+                      onClick={() => goToTab('dapil')}
+                      title="Buka Peta Wilayah Selengkapnya"
+                    >
+                      <span>Peta Detail ➔</span>
+                    </button>
                   </div>
-                  <div style={{ fontSize: '0.725rem', color: '#A7F3D0', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '2px' }}>
-                    <span>Kota Tangerang · Tangsel · Kab. Tangerang</span>
-                  </div>
-                  <div className="mint-card-number" style={{ fontSize: '0.85rem', marginTop: '0.4rem', letterSpacing: '0.14em', opacity: 0.95 }}>
-                    B329 · 0019 · 8821 · 0042
+
+                  <div className="mint-territory-bars-list">
+                    {[
+                      { name: 'Kabupaten Tangerang', meta: '29 Kecamatan · 4.820 TPS Aktif', locked: 138250, target: 240000, pct: '57.6%', tone: 'green' },
+                      { name: 'Kota Tangerang', meta: '13 Kecamatan · 5.120 TPS Aktif', locked: 124500, target: 210000, pct: '59.3%', tone: 'green' },
+                      { name: 'Kota Tangerang Selatan', meta: '7 Kecamatan · 3.840 TPS Aktif', locked: 49700, target: 90000, pct: '55.2%', tone: 'amber' },
+                    ].map((row) => {
+                      const isDim = selectedRegion !== 'ALL' && selectedRegion !== row.name;
+                      return (
+                        <div
+                          key={row.name}
+                          className="mint-territory-item"
+                          onClick={() => {
+                            setSelectedRegion(row.name as RegionFilter);
+                            goToTab('dapil');
+                          }}
+                          style={{
+                            cursor: 'pointer',
+                            opacity: isDim ? 0.45 : 1,
+                            transition: 'opacity 0.2s ease',
+                          }}
+                        >
+                          <div className="mint-territory-top">
+                            <div className="mint-territory-meta">
+                              <span className="mint-territory-name">{row.name}</span>
+                              <span className="mint-territory-tag">{row.meta}</span>
+                            </div>
+                            <div className="mint-territory-nums">
+                              <span className="mint-territory-locked">{row.locked.toLocaleString('id-ID')}</span>
+                              <span className="mint-territory-target"> / {row.target.toLocaleString('id-ID')}</span>
+                              <span className={`mint-territory-pct ${row.tone}`}>{row.pct}</span>
+                            </div>
+                          </div>
+                          <div className="mint-territory-progress-track">
+                            <div className={`mint-territory-progress-fill ${row.tone}`} style={{ width: row.pct }} />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
+              </div>
 
-                <div className="mint-card-bottom" style={{ position: 'relative', zIndex: 2, borderTop: '1px solid rgba(255, 255, 255, 0.18)', paddingTop: '0.45rem' }}>
-                  <div className="mint-card-meta-wrap">
-                    <div className="mint-card-meta-item">
-                      <span className="mint-card-meta-label">MANDAT</span>
-                      <span className="mint-card-meta-val">11/29</span>
-                    </div>
-                    <div className="mint-card-meta-item">
-                      <span className="mint-card-meta-label">TARGET SUARA</span>
-                      <span className="mint-card-meta-val" style={{ color: '#34D399' }}>540.000</span>
-                    </div>
-                    <div className="mint-card-meta-item">
-                      <span className="mint-card-meta-label">TOTAL TPS</span>
-                      <span className="mint-card-meta-val">18.240</span>
-                    </div>
+              {/* ===================== RIGHT COLUMN (5-Col) ===================== */}
+              <div className="mint-right-column">
+                {/* 7.1. Tactical Mandate Card */}
+                <div className="mint-card-box">
+                  <div className="mint-box-header">
+                    <span className="mint-box-title">Kartu Mandat Komando</span>
+                    <button
+                      type="button"
+                      onClick={() => goToTab('settings')}
+                      title="Konfigurasi Target Mandat"
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }}
+                    >
+                      <MoreVertical size={16} color="#94A3B8" />
+                    </button>
                   </div>
 
-                  {/* Official PKB Emblem Seal */}
+                  {/* Executive Statesman Hero Card: Moh. Rano Alfath & Kota Tangerang (No Capslock) */}
                   <div
+                    className="mint-tactical-card"
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      background: 'rgba(255, 255, 255, 0.95)',
-                      padding: '2px 6px',
-                      borderRadius: '8px',
-                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
-                      border: '1px solid rgba(255, 255, 255, 0.7)',
-                      height: '32px',
+                      backgroundImage: `linear-gradient(180deg, rgba(6, 78, 59, 0.15) 0%, rgba(4, 31, 18, 0.55) 45%, rgba(2, 20, 11, 0.94) 100%), url(${ranoHeroImg})`,
+                      backgroundPosition: 'center 20%',
+                      backgroundSize: 'cover',
+                      backgroundRepeat: 'no-repeat',
                     }}
-                    title="Partai Kebangkitan Bangsa (PKB)"
                   >
-                    <img
-                      src={logoPkb}
-                      alt="Logo Resmi PKB"
-                      style={{
-                        height: '27px',
-                        width: 'auto',
-                        objectFit: 'contain',
-                        display: 'block',
-                      }}
+                    <div className="mint-card-top" style={{ position: 'relative', zIndex: 2 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <span
+                          style={{
+                            background: '#00643C',
+                            color: '#FFFFFF',
+                            fontSize: '0.65rem',
+                            fontWeight: 900,
+                            padding: '0.2rem 0.5rem',
+                            borderRadius: '6px',
+                            letterSpacing: '0.04em',
+                            border: '1px solid rgba(255, 255, 255, 0.25)',
+                            boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+                          }}
+                        >
+                          PKB
+                        </span>
+                        <span className="mint-card-entity" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>
+                          Dapil Banten III · Tim Komando
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <span
+                          style={{
+                            background: 'rgba(0, 0, 0, 0.45)',
+                            backdropFilter: 'blur(4px)',
+                            fontSize: '0.625rem',
+                            fontWeight: 700,
+                            color: '#A7F3D0',
+                            padding: '0.15rem 0.45rem',
+                            borderRadius: '4px',
+                            border: '1px solid rgba(167, 243, 208, 0.3)',
+                          }}
+                        >
+                          Komisi III DPR RI
+                        </span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A7F3D0" strokeWidth="2">
+                          <path d="M8.5 16.5a5 5 0 0 1 0-9" />
+                          <path d="M12 19a8.5 8.5 0 0 0 0-14" />
+                          <path d="M15.5 21.5a12 12 0 0 0 0-19" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div style={{ margin: 'auto 0 0.25rem 0', position: 'relative', zIndex: 2, textShadow: '0 2px 5px rgba(0,0,0,0.95)' }}>
+                      <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
+                        Moh. Rano Alfath, S.H.
+                      </div>
+                      <div style={{ fontSize: '0.725rem', color: '#A7F3D0', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '2px' }}>
+                        <span>Kota Tangerang · Tangsel · Kab. Tangerang</span>
+                      </div>
+                      <div className="mint-card-number" style={{ fontSize: '0.85rem', marginTop: '0.4rem', letterSpacing: '0.14em', opacity: 0.95 }}>
+                        B329 · 0019 · 8821 · 0042
+                      </div>
+                    </div>
+
+                    <div className="mint-card-bottom" style={{ position: 'relative', zIndex: 2, borderTop: '1px solid rgba(255, 255, 255, 0.18)', paddingTop: '0.45rem' }}>
+                      <div className="mint-card-meta-wrap">
+                        <div className="mint-card-meta-item">
+                          <span className="mint-card-meta-label">Mandat</span>
+                          <span className="mint-card-meta-val">11/29</span>
+                        </div>
+                        <div className="mint-card-meta-item">
+                          <span className="mint-card-meta-label">Target Suara</span>
+                          <span className="mint-card-meta-val" style={{ color: '#34D399' }}>540.000</span>
+                        </div>
+                        <div className="mint-card-meta-item">
+                          <span className="mint-card-meta-label">Total TPS</span>
+                          <span className="mint-card-meta-val">18.240</span>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'rgba(255, 255, 255, 0.95)',
+                          padding: '2px 6px',
+                          borderRadius: '8px',
+                          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
+                          border: '1px solid rgba(255, 255, 255, 0.7)',
+                          height: '32px',
+                        }}
+                        title="Partai Kebangkitan Bangsa (PKB)"
+                      >
+                        <img
+                          src={logoPkb}
+                          alt="Logo Resmi PKB"
+                          style={{
+                            height: '27px',
+                            width: 'auto',
+                            objectFit: 'contain',
+                            display: 'block',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar di Bawah Kartu */}
+                  <div className="mint-card-progress">
+                    <div className="mint-card-progress-labels">
+                      <span className="mint-progress-title">Target TPS Terpetakan</span>
+                      <div className="mint-progress-values">
+                        <span className="mint-progress-used">{baseRegionMetric.subTpsLocked.toLocaleString('id-ID')}</span>
+                        <span className="mint-progress-total"> / {baseRegionMetric.subTpsTotal.toLocaleString('id-ID')} TPS</span>
+                      </div>
+                    </div>
+                    <div className="mint-progress-bar-track">
+                      <div
+                        className="mint-progress-bar-fill"
+                        style={{ width: `${Math.round((baseRegionMetric.subTpsLocked / baseRegionMetric.subTpsTotal) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 7.2. Saving Goals / Sainte-Laguë Radial Gauge */}
+                <div className="mint-goal-box">
+                  <div className="mint-box-header">
+                    <span className="mint-box-title">Target Kursi ke-2 DPR RI</span>
+                    <button
+                      type="button"
+                      onClick={() => goToTab('sainte')}
+                      title="Buka Simulator Sainte-Laguë"
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }}
+                    >
+                      <MoreVertical size={16} color="#94A3B8" />
+                    </button>
+                  </div>
+
+                  <div className="mint-goal-dropdown" onClick={() => goToTab('sainte')} style={{ cursor: 'pointer' }}>
+                    <span>🏛️ Target Kursi ke-2 DPR RI</span>
+                    <span className="mint-goal-target-date">Sainte-Laguë 2029</span>
+                  </div>
+
+                  <div className="mint-gauge-container">
+                    <svg className="mint-gauge-svg" viewBox="0 0 220 115">
+                      {renderGaugeTicks()}
+                    </svg>
+
+                    <div className="mint-gauge-center-text">
+                      <span className="mint-gauge-sub-top">Terkunci</span>
+                      <span className="mint-gauge-big-num">{displayedLockedVotes.toLocaleString('id-ID')}</span>
+                      <span className="mint-gauge-sub-bottom">
+                        dari target {baseRegionMetric.targetTotal.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Interactive AI Recommendation Pill */}
+                  <div
+                    className="mint-ai-rec-card"
+                    onClick={() => setIsAiDrawerOpen(true)}
+                    style={{ cursor: 'pointer' }}
+                    title="Klik untuk berdiskusi dengan Green AI Assistant"
+                  >
+                    <div className="mint-ai-rec-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <Sparkles size={14} />
+                        <span>Rekomendasi Intelijen AI</span>
+                      </div>
+                      <ArrowUpRight size={14} />
+                    </div>
+                    <div className="mint-ai-rec-body">
+                      Fokuskan 42 Korlap di Kelurahan Bojong Nangka &amp; Pondok Aren untuk menutup defisit 3.400 suara minggu ini.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 2.5. Bottom Activity Table (Real Stateful Filter, Search & Pagination) */}
+            <div className="mint-table-card">
+              <div className="mint-table-header">
+                <span className="mint-table-title">Log Aktivitas Lapangan &amp; Basis Warga</span>
+
+                <div className="mint-table-controls">
+                  <div className="mint-table-search">
+                    <Search size={14} color="#94A3B8" />
+                    <input
+                      type="text"
+                      placeholder="Cari nama warga / NIK / lokasi..."
+                      value={logSearch}
+                      onChange={(e) => setLogSearch(e.target.value)}
                     />
                   </div>
-                </div>
-              </div>
 
-              {/* Progress Bar di Bawah Kartu */}
-              <div className="mint-card-progress">
-                <div className="mint-card-progress-labels">
-                  <span className="mint-progress-title">Target TPS Terpetakan</span>
-                  <div className="mint-progress-values">
-                    <span className="mint-progress-used">11.856</span>
-                    <span className="mint-progress-total"> / 18.240 TPS</span>
+                  <div className="mint-popover-anchor">
+                    <button
+                      type="button"
+                      className="mint-table-btn"
+                      onClick={() => setShowLogFilterMenu((v) => !v)}
+                    >
+                      <Filter size={14} />
+                      <span>{logChannelFilter === 'ALL' ? 'Filter' : logChannelFilter}</span>
+                    </button>
+
+                    {showLogFilterMenu && (
+                      <div className="mint-popover-menu" style={{ width: '200px' }}>
+                        {['ALL', 'Posyandu', 'Warung Mitra', 'Kultural NU', 'Canvassing'].map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            className={`mint-popover-item ${logChannelFilter === cat ? 'active' : ''}`}
+                            onClick={() => {
+                              setLogChannelFilter(cat);
+                              setShowLogFilterMenu(false);
+                            }}
+                          >
+                            <span>{cat === 'ALL' ? 'Semua Kanal' : cat}</span>
+                            {logChannelFilter === cat && <Check size={14} />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="mint-progress-bar-track">
-                  <div className="mint-progress-bar-fill" style={{ width: '65%' }} />
-                </div>
-              </div>
-            </div>
-
-            {/* 7.2. Saving Goals / Sainte-Laguë Radial Gauge */}
-            <div className="mint-goal-box">
-              <div className="mint-box-header">
-                <span className="mint-box-title">Target Kursi ke-2 DPR RI</span>
-                <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
               </div>
 
-              {/* Dropdown Goal */}
-              <div className="mint-goal-dropdown">
-                <span>🏛️ Target Kursi ke-2 DPR RI</span>
-                <span className="mint-goal-target-date">Sainte-Laguë 2029</span>
-              </div>
+              <table className="mint-data-table">
+                <thead>
+                  <tr>
+                    <th>Aktivitas Penetrasi</th>
+                    <th>Tanggal</th>
+                    <th>Waktu</th>
+                    <th>Dampak Suara / Sembako</th>
+                    <th>Kanal Lapangan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: '#64748B' }}>
+                        Tidak ada aktivitas lapangan yang cocok dengan pencarian.{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLogSearch('');
+                            setLogChannelFilter('ALL');
+                          }}
+                          style={{
+                            marginLeft: '0.5rem',
+                            border: 'none',
+                            background: '#E8F5EE',
+                            color: '#0A5C36',
+                            fontWeight: 700,
+                            padding: '0.3rem 0.7rem',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Reset Filter
+                        </button>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredLogs
+                      .slice((tablePage - 1) * logPageSize, tablePage * logPageSize)
+                      .map((item) => (
+                        <tr
+                          key={item.id}
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => setSelectedLog(item)}
+                        >
+                          <td>
+                            <div className="mint-cell-category">
+                              {renderLogIcon(item.iconKind)}
+                              <span>{item.title}</span>
+                            </div>
+                          </td>
+                          <td className="mint-cell-date">{item.date}</td>
+                          <td className="mint-cell-time">{item.time}</td>
+                          <td>
+                            <span className={`mint-amount-cell ${item.impactTone}`}>{item.impact}</span>
+                          </td>
+                          <td className="mint-cell-method">{item.channel}</td>
+                          <td>
+                            <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
+                          </td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
 
-              {/* Speedometer Radial Gauge */}
-              <div className="mint-gauge-container">
-                <svg className="mint-gauge-svg" viewBox="0 0 220 115">
-                  {renderGaugeTicks()}
-                </svg>
+              <Pagination
+                currentPage={tablePage}
+                totalItems={filteredLogs.length}
+                pageSize={logPageSize}
+                onPageChange={(p) => setTablePage(p)}
+                itemLabel="Aktivitas Lapangan"
+              />
 
-                <div className="mint-gauge-center-text">
-                  <span className="mint-gauge-sub-top">Terkunci</span>
-                  <span className="mint-gauge-big-num">312.450</span>
-                  <span className="mint-gauge-sub-bottom">dari target 540.000</span>
-                </div>
-              </div>
-
-              {/* AI Recommendation Pill */}
-              <div className="mint-ai-rec-card">
-                <div className="mint-ai-rec-header">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Sparkles size={14} />
-                    <span>Rekomendasi Intelijen AI</span>
-                  </div>
-                  <ArrowUpRight size={14} />
-                </div>
-                <div className="mint-ai-rec-body">
-                  Fokuskan 42 Korlap di Kelurahan Bojong Nangka & Pondok Aren untuk menutup defisit 3.400 suara minggu ini.
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 2.5. Bottom Activity Table (Recent Transactions) */}
-        <div className="mint-table-card">
-          <div className="mint-table-header">
-            <span className="mint-table-title">Log Aktivitas Lapangan & Basis Warga</span>
-
-            <div className="mint-table-controls">
-              <div className="mint-table-search">
-                <Search size={14} color="#94A3B8" />
-                <input type="text" placeholder="Cari nama warga / NIK / lokasi..." />
-              </div>
-
-              <button className="mint-table-btn">
-                <Filter size={14} />
-                <span>Filter</span>
-              </button>
-
-              <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
-            </div>
-          </div>
-
-          <table className="mint-data-table">
-            <thead>
-              <tr>
-                <th>Aktivitas Penetrasi</th>
-                <th>Tanggal</th>
-                <th>Waktu</th>
-                <th>Dampak Suara / Sembako</th>
-                <th>Kanal Lapangan</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                style={{ cursor: 'pointer' }}
-                onClick={() =>
-                  setSelectedLog({
-                    title: 'Verifikasi Posyandu & Timbang',
-                    date: '19 November 2026',
-                    time: '08:15 WIB',
-                    impact: '+12 NIK KK Terkunci',
-                    channel: 'Kader Meja Posyandu Bojong Nangka',
-                    details: 'Kader posyandu berhasil mendata 12 KK ibu hamil & balita penerima program gizi DaraBaru. Komitmen suara sah terkunci sebesar 34 potensi pemilih.',
-                  })
-                }
-              >
-                <td>
-                  <div className="mint-cell-category">
-                    <div className="mint-cat-icon green">
-                      <HeartHandshake size={16} />
-                    </div>
-                    <span>Verifikasi Posyandu & Timbang</span>
-                  </div>
-                </td>
-                <td className="mint-cell-date">19 November 2026</td>
-                <td className="mint-cell-time">08:15 WIB</td>
-                <td>
-                  <span className="mint-amount-cell plus">+12 NIK KK Terkunci</span>
-                </td>
-                <td className="mint-cell-method">Kader Meja Posyandu</td>
-                <td>
-                  <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
-                </td>
-              </tr>
-
-              <tr
-                style={{ cursor: 'pointer' }}
-                onClick={() =>
-                  setSelectedLog({
-                    title: 'Tebus Sembako Warung Mitra',
-                    date: '19 November 2026',
-                    time: '09:40 WIB',
-                    impact: '24 Paket Beras 5kg',
-                    channel: 'Warung Berkah DaraBaru (Cipondoh)',
-                    details: 'Penebusan voucher sembako digital lancar menggunakan QR scanner. Rasio resiprositas warga terhadap Moh. Rano Alfath mencapai 91%.',
-                  })
-                }
-              >
-                <td>
-                  <div className="mint-cell-category">
-                    <div className="mint-cat-icon amber">
-                      <ShoppingBag size={16} />
-                    </div>
-                    <span>Tebus Sembako Warung Mitra</span>
-                  </div>
-                </td>
-                <td className="mint-cell-date">19 November 2026</td>
-                <td className="mint-cell-time">09:40 WIB</td>
-                <td>
-                  <span className="mint-amount-cell minus">24 Paket Beras</span>
-                </td>
-                <td className="mint-cell-method">Warung Berkah DaraBaru</td>
-                <td>
-                  <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
-                </td>
-              </tr>
-
-              <tr
-                style={{ cursor: 'pointer' }}
-                onClick={() =>
-                  setSelectedLog({
-                    title: 'Silaturahmi Majelis Taklim NU',
-                    date: '18 November 2026',
-                    time: '14:20 WIB',
-                    impact: '+35 NIK Simpul',
-                    channel: 'Kultural NU & Muslimat (Pondok Aren)',
-                    details: 'Pertemuan pengajian mingguan dihadiri 45 ibu-ibu fatayat & muslimat. Mengukuhkan posko relawan berbasis masjid di RT 03/RW 04.',
-                  })
-                }
-              >
-                <td>
-                  <div className="mint-cell-category">
-                    <div className="mint-cat-icon green">
-                      <Users size={16} />
-                    </div>
-                    <span>Silaturahmi Majelis Taklim NU</span>
-                  </div>
-                </td>
-                <td className="mint-cell-date">18 November 2026</td>
-                <td className="mint-cell-time">14:20 WIB</td>
-                <td>
-                  <span className="mint-amount-cell plus">+35 NIK Simpul</span>
-                </td>
-                <td className="mint-cell-method">Kultural NU & Muslimat</td>
-                <td>
-                  <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
-                </td>
-              </tr>
-
-              <tr
-                style={{ cursor: 'pointer' }}
-                onClick={() =>
-                  setSelectedLog({
-                    title: 'Canvassing Door-to-Door',
-                    date: '18 November 2026',
-                    time: '16:45 WIB',
-                    impact: '+18 NIK Terpetakan',
-                    channel: 'Korlap Bojong Nangka',
-                    details: 'Kunjungan langsung ke rumah-rumah warga buruh pabrik. Pembagian stiker hotline perlindungan tenaga kerja Komisi III DPR RI.',
-                  })
-                }
-              >
-                <td>
-                  <div className="mint-cell-category">
-                    <div className="mint-cat-icon blue">
-                      <Target size={16} />
-                    </div>
-                    <span>Canvassing Door-to-Door</span>
-                  </div>
-                </td>
-                <td className="mint-cell-date">18 November 2026</td>
-                <td className="mint-cell-time">16:45 WIB</td>
-                <td>
-                  <span className="mint-amount-cell plus">+18 NIK Terpetakan</span>
-                </td>
-                <td className="mint-cell-method">Korlap Bojong Nangka</td>
-                <td>
-                  <MoreVertical size={16} color="#94A3B8" style={{ cursor: 'pointer' }} />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          {/* Anti-Slop High Density Pagination */}
-          <Pagination
-            currentPage={tablePage}
-            totalItems={28}
-            pageSize={4}
-            onPageChange={(p) => setTablePage(p)}
-            itemLabel="Aktivitas Lapangan"
-          />
-
-          {/* 2.6. Click-to-Expand Detail Container for Log Aktivitas */}
-          {selectedLog && (
-            <div
-              style={{
-                marginTop: '1rem',
-                background: '#F8FAF9',
-                border: '1px solid var(--mint-border)',
-                borderRadius: '14px',
-                padding: '1.1rem 1.35rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.65rem',
-                animation: 'mintFadeInUp 0.25s ease both',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <CheckCircle2 size={16} color="#0A5C36" />
-                  <span style={{ fontWeight: 800, fontSize: '0.925rem', color: '#0F172A' }}>
-                    Audit Aktivitas: {selectedLog.title}
-                  </span>
-                  <span className="status-pill" style={{ background: '#E8F5EE', color: '#0A5C36', fontSize: '0.7rem' }}>
-                    {selectedLog.impact}
-                  </span>
-                </div>
-                <button
-                  onClick={() => setSelectedLog(null)}
-                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '0.775rem', color: '#64748B', fontWeight: 600 }}
+              {/* 2.6. Click-to-Expand Detail Container for Log Aktivitas */}
+              {selectedLog && (
+                <div
+                  style={{
+                    marginTop: '1rem',
+                    background: '#F8FAF9',
+                    border: '1px solid var(--mint-border)',
+                    borderRadius: '14px',
+                    padding: '1.1rem 1.35rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.65rem',
+                    animation: 'mintFadeInUp 0.25s ease both',
+                  }}
                 >
-                  ✕ Tutup Rincian
-                </button>
-              </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <CheckCircle2 size={16} color="#0A5C36" />
+                      <span style={{ fontWeight: 800, fontSize: '0.925rem', color: '#0F172A' }}>
+                        Audit Aktivitas: {selectedLog.title}
+                      </span>
+                      <span className="status-pill" style={{ background: '#E8F5EE', color: '#0A5C36', fontSize: '0.7rem', textTransform: 'none' }}>
+                        {selectedLog.impact}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLog(null)}
+                      style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '0.775rem', color: '#64748B', fontWeight: 600 }}
+                    >
+                      ✕ Tutup Rincian
+                    </button>
+                  </div>
 
-              <div style={{ fontSize: '0.825rem', color: '#334155', lineHeight: 1.5 }}>
-                {selectedLog.details}
-              </div>
+                  <div style={{ fontSize: '0.825rem', color: '#334155', lineHeight: 1.5 }}>
+                    {selectedLog.details}
+                  </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: '#64748B', borderTop: '1px solid var(--mint-border)', paddingTop: '0.5rem', marginTop: '0.25rem' }}>
-                <span>Kanal Penanggung Jawab: <strong>{selectedLog.channel}</strong> ({selectedLog.date} · {selectedLog.time})</span>
-                <button
-                  className="mint-btn-secondary"
-                  onClick={() => alert(`Data aktivitas "${selectedLog.title}" telah diverifikasi oleh Command Center.`)}
-                  style={{ fontSize: '0.725rem', padding: '0.25rem 0.65rem' }}
-                >
-                  Verifikasi Data ➔
-                </button>
-              </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.75rem', color: '#64748B', borderTop: '1px solid var(--mint-border)', paddingTop: '0.5rem', marginTop: '0.25rem' }}>
+                    <span>Kanal Penanggung Jawab: <strong>{selectedLog.channel}</strong> ({selectedLog.date} · {selectedLog.time})</span>
+                    <button
+                      type="button"
+                      className="mint-btn-secondary"
+                      onClick={() =>
+                        showToast(
+                          `Data aktivitas "${selectedLog.title}" telah diverifikasi oleh Command Center.`,
+                          'success',
+                          'Verifikasi Selesai'
+                        )
+                      }
+                      style={{ fontSize: '0.725rem', padding: '0.25rem 0.65rem' }}
+                    >
+                      Verifikasi Data ➔
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        </>
+          </>
         )}
       </main>
+
+      {/* ====================================================================
+          3. MODALS & DRAWERS (⌘K Palette, AI Assistant, NIK Form, Instruksi, Roadmap, Logout)
+          ==================================================================== */}
+
+      {/* Global Command Palette (⌘K) */}
+      {isCommandPaletteOpen && (
+        <div className="mint-modal-backdrop" onClick={() => setIsCommandPaletteOpen(false)}>
+          <div className="mint-command-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.9rem 1.2rem', borderBottom: '1px solid var(--mint-border)' }}>
+              <Search size={18} color="#0A5C36" />
+              <input
+                ref={commandInputRef}
+                type="text"
+                value={commandQuery}
+                onChange={(e) => setCommandQuery(e.target.value)}
+                placeholder="Ketik halaman, kecamatan (cth: Bojong Nangka), atau aksi cepat..."
+                style={{ flex: 1, border: 'none', outline: 'none', fontSize: '0.9rem', color: '#0F172A' }}
+              />
+              <button
+                type="button"
+                onClick={() => setIsCommandPaletteOpen(false)}
+                style={{ border: '1px solid var(--mint-border)', background: '#F8FAF9', borderRadius: '6px', padding: '2px 8px', fontSize: '0.7rem', color: '#64748B', cursor: 'pointer' }}
+              >
+                Esc
+              </button>
+            </div>
+
+            <div style={{ maxHeight: '380px', overflowY: 'auto', padding: '0.5rem' }}>
+              {filteredCommands.length === 0 ? (
+                <div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.825rem', color: '#64748B' }}>
+                  Tidak ada hasil untuk &ldquo;{commandQuery}&rdquo;
+                </div>
+              ) : (
+                filteredCommands.map((cmd) => (
+                  <button
+                    key={cmd.id}
+                    type="button"
+                    className="mint-popover-item"
+                    onClick={() => handleExecuteCommand(cmd)}
+                  >
+                    <span>{cmd.label}</span>
+                    <span style={{ fontSize: '0.7rem', color: '#94A3B8', fontWeight: 500 }}>{cmd.group}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Green AI Assistant Slide-Over Drawer */}
+      {isAiDrawerOpen && (
+        <div className="mint-drawer-backdrop" onClick={() => setIsAiDrawerOpen(false)}>
+          <div className="mint-ai-drawer" onClick={(e) => e.stopPropagation()}>
+            <div style={{ padding: '1.15rem 1.35rem', borderBottom: '1px solid var(--mint-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAF9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: '#0A5C36', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Sparkles size={16} />
+                </div>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0F172A' }}>Green AI Assistant</div>
+                  <div style={{ fontSize: '0.725rem', color: '#056835' }}>Asisten Taktis Dapil Banten III</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAiDrawerOpen(false)}
+                style={{ border: 'none', background: '#E2E8F0', borderRadius: '8px', padding: '6px', cursor: 'pointer', color: '#334155' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div style={{ flex: 1, overflowY: 'auto', padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {aiMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  style={{
+                    alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start',
+                    maxWidth: '88%',
+                    background: msg.sender === 'user' ? '#0A5C36' : '#F1F6F3',
+                    color: msg.sender === 'user' ? '#FFFFFF' : '#1E293B',
+                    padding: '0.75rem 0.95rem',
+                    borderRadius: '14px',
+                    fontSize: '0.825rem',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  <div>{msg.text}</div>
+                  {msg.actionTab && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAiDrawerOpen(false);
+                        goToTab(msg.actionTab!);
+                      }}
+                      style={{
+                        marginTop: '0.5rem',
+                        border: 'none',
+                        background: '#FFFFFF',
+                        color: '#0A5C36',
+                        fontWeight: 700,
+                        fontSize: '0.75rem',
+                        padding: '0.3rem 0.65rem',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {msg.actionLabel || 'Buka Halaman'} ➔
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Quick Prompt Chips & Input */}
+            <div style={{ padding: '0.9rem 1.15rem', borderTop: '1px solid var(--mint-border)', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                {[
+                  'Analisis defisit kursi ke-2',
+                  'Prioritas kecamatan zona hijau',
+                  'Strategi counter rival di Tangsel',
+                  'Optimasi CPV Warung Mitra',
+                ].map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => askAiAssistant(chip)}
+                    style={{
+                      border: '1px solid var(--mint-border)',
+                      background: '#F8FAF9',
+                      color: '#0A5C36',
+                      fontSize: '0.725rem',
+                      fontWeight: 600,
+                      padding: '0.3rem 0.65rem',
+                      borderRadius: '9999px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  askAiAssistant(aiInput);
+                }}
+                style={{ display: 'flex', gap: '0.5rem' }}
+              >
+                <input
+                  className="mint-form-input"
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  placeholder="Tanyakan strategi Dapil Banten III..."
+                />
+                <button type="submit" className="mint-btn-primary" style={{ padding: '0.5rem 0.85rem' }}>
+                  <Send size={15} />
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Input Akuisisi NIK & KK Baru */}
+      {isAddNikModalOpen && (
+        <div className="mint-modal-backdrop" onClick={() => setIsAddNikModalOpen(false)}>
+          <div className="mint-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div className="sim-kicker" style={{ marginBottom: '0.15rem' }}>Akuisisi Basis Keluarga · Banten III</div>
+                <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#0F172A' }}>Input Akuisisi NIK &amp; KK Baru</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddNikModalOpen(false)}
+                style={{ border: 'none', background: '#F1F5F9', borderRadius: '8px', padding: '6px', cursor: 'pointer', color: '#475569' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitNewNik} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  Nama Kepala Keluarga
+                </label>
+                <input
+                  className="mint-form-input"
+                  value={nikFormName}
+                  onChange={(e) => setNikFormName(e.target.value)}
+                  placeholder="Contoh: H. Ridwan Kamiluddin"
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Nomor NIK (16 Digit, Enkripsi UU PDP)
+                  </label>
+                  <input
+                    className="mint-form-input"
+                    value={nikFormDigits}
+                    onChange={(e) => setNikFormDigits(e.target.value)}
+                    placeholder="367403..."
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Pemilih dalam KK
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    className="mint-form-input"
+                    value={nikFormMembers}
+                    onChange={(e) => setNikFormMembers(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Kecamatan / Kelurahan
+                  </label>
+                  <input
+                    className="mint-form-input"
+                    value={nikFormLocation}
+                    onChange={(e) => setNikFormLocation(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Kanal Lapangan
+                  </label>
+                  <select
+                    className="mint-form-input"
+                    value={nikFormChannel}
+                    onChange={(e) => setNikFormChannel(e.target.value as ActivityLogItem['categoryGroup'])}
+                  >
+                    <option value="Posyandu">Posyandu</option>
+                    <option value="Warung Mitra">Warung Mitra</option>
+                    <option value="Kultural NU">Kultural NU</option>
+                    <option value="Canvassing">Canvassing</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.35rem' }}>
+                <button type="button" className="mint-btn-secondary" onClick={() => setIsAddNikModalOpen(false)}>
+                  Batal
+                </button>
+                <button type="submit" className="mint-btn-primary">
+                  Simpan &amp; Tambah ke Log
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Broadcast Instruksi Korlap */}
+      {isSendInstModalOpen && (
+        <div className="mint-modal-backdrop" onClick={() => setIsSendInstModalOpen(false)}>
+          <div className="mint-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div className="sim-kicker" style={{ marginBottom: '0.15rem' }}>Pusat Komando Korlap</div>
+                <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#0F172A' }}>Kirim Instruksi Lapangan</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSendInstModalOpen(false)}
+                style={{ border: 'none', background: '#F1F5F9', borderRadius: '8px', padding: '6px', cursor: 'pointer', color: '#475569' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSendInstruction} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Target Wilayah Korlap
+                  </label>
+                  <select className="mint-form-input" value={instTarget} onChange={(e) => setInstTarget(e.target.value)}>
+                    <option value="Kabupaten Tangerang (Pasar Kemis & Cikupa)">Kab. Tangerang (Pasar Kemis &amp; Cikupa)</option>
+                    <option value="Kabupaten Tangerang (Kelapa Dua)">Kab. Tangerang (Kelapa Dua)</option>
+                    <option value="Kota Tangerang (Cipondoh & Pinang)">Kota Tangerang (Cipondoh &amp; Pinang)</option>
+                    <option value="Kota Tangsel (Pondok Aren & Pamulang)">Kota Tangsel (Pondok Aren &amp; Pamulang)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Tingkat Prioritas
+                  </label>
+                  <select className="mint-form-input" value={instPriority} onChange={(e) => setInstPriority(e.target.value)}>
+                    <option value="Prioritas Tinggi">Prioritas Tinggi</option>
+                    <option value="Siaga Konter">Siaga Konter</option>
+                    <option value="Rutin Harian">Rutin Harian</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  Isi Instruksi Operasional
+                </label>
+                <textarea
+                  rows={3}
+                  className="mint-form-input"
+                  value={instBody}
+                  onChange={(e) => setInstBody(e.target.value)}
+                  placeholder="Contoh: Segera rapatkan 12 Korlap ke Warung Berkah untuk verifikasi kupon minggu ini..."
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+                <button type="button" className="mint-btn-secondary" onClick={() => setIsSendInstModalOpen(false)}>
+                  Batal
+                </button>
+                <button type="submit" className="mint-btn-primary">
+                  <Radio size={14} />
+                  <span>Siarkan Instruksi</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Roadmap Pemenangan 2026–2029 */}
+      {isRoadmapModalOpen && (
+        <div className="mint-modal-backdrop" onClick={() => setIsRoadmapModalOpen(false)}>
+          <div className="mint-modal-card" style={{ maxWidth: '580px' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div className="sim-kicker" style={{ marginBottom: '0.15rem' }}>Peta Jalan Strategis · 2026–2029</div>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#0F172A' }}>Roadmap Penguncian 2 Kursi DPR RI</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRoadmapModalOpen(false)}
+                style={{ border: 'none', background: '#F1F5F9', borderRadius: '8px', padding: '6px', cursor: 'pointer', color: '#475569' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {[
+                {
+                  phase: 'Fase 1 · Infiltrasi Basis & Posyandu (2026)',
+                  desc: 'Pendataan NIK KK terenkripsi di 104 kelurahan prioritas & aktivasi 628 Warung Mitra DaraBaru.',
+                  badge: 'Sedang Berjalan',
+                  active: true,
+                },
+                {
+                  phase: 'Fase 2 · Konsolidasi Warung, NU & Pemuda (2027–2028)',
+                  desc: 'Penguncian minimal 450.000 suara berbasis rumah tangga (multiplier 2.8x) dan penguatan simpul KNPI.',
+                  badge: 'Berikutnya',
+                  active: false,
+                },
+                {
+                  phase: 'Fase 3 · Pengawalan TPS & Saksi C1 Real-Time (2029)',
+                  desc: 'Penempatan saksi terlatih di 18.240 TPS untuk mengamankan suara melampaui ambang pembagi 178.334.',
+                  badge: 'Tahap Final',
+                  active: false,
+                },
+              ].map((step) => (
+                <div
+                  key={step.phase}
+                  style={{
+                    background: step.active ? '#ECFDF5' : '#F8FAF9',
+                    border: step.active ? '1.5px solid #0A5C36' : '1px solid var(--mint-border)',
+                    borderRadius: '14px',
+                    padding: '0.95rem 1.1rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                    <strong style={{ fontSize: '0.875rem', color: '#0F172A' }}>{step.phase}</strong>
+                    <span
+                      style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        padding: '0.15rem 0.5rem',
+                        borderRadius: '6px',
+                        background: step.active ? '#0A5C36' : '#E2E8F0',
+                        color: step.active ? '#FFFFFF' : '#475569',
+                      }}
+                    >
+                      {step.badge}
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: '#475569', lineHeight: 1.45 }}>{step.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+              <button
+                type="button"
+                className="mint-btn-primary"
+                onClick={() => {
+                  setIsRoadmapModalOpen(false);
+                  goToTab('sainte');
+                }}
+              >
+                Simulasi Kuota Sainte-Laguë ➔
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Keluar Akun */}
+      {isLogoutModalOpen && (
+        <div className="mint-modal-backdrop" onClick={() => setIsLogoutModalOpen(false)}>
+          <div className="mint-modal-card" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0F172A' }}>
+              Keluar dari Pusat Komando Green OS?
+            </h3>
+            <p style={{ margin: 0, fontSize: '0.825rem', color: '#64748B', lineHeight: 1.5 }}>
+              Sesi lokal komando akan ditutup dan preferensi sementara dibersihkan. Anda dapat masuk kembali kapan saja.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+              <button type="button" className="mint-btn-secondary" onClick={() => setIsLogoutModalOpen(false)}>
+                Batal
+              </button>
+              <button
+                type="button"
+                className="mint-btn-primary"
+                style={{ background: '#DC2626' }}
+                onClick={() => {
+                  setIsLogoutModalOpen(false);
+                  showToast('Sesi Pusat Komando Green OS telah ditutup dengan aman.', 'info', 'Keluar Akun');
+                }}
+              >
+                Keluar Sekarang
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+
+export const GreenCommandMintDashboard: React.FC = () => (
+  <GreenToastProvider>
+    <GreenCommandMintDashboardInner />
+  </GreenToastProvider>
+);

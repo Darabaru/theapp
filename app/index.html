@@ -7,6 +7,14 @@
     <meta name="description" content="Layanan pendaftaran dan verifikasi warga DaraBaru." />
     <script>
       const staffDesktop = /^(staff|admin|greenos|green)\./.test(location.hostname) || location.hostname.includes('staff-') || location.hostname.includes('greenos') || location.pathname.startsWith('/green');
+      const isGreenOs = /^(greenos|green)\./.test(location.hostname) || location.hostname.includes('greenos') || location.pathname.startsWith('/green');
+      if (isGreenOs) {
+        document.title = 'Green OS · Pusat Komando Banten III';
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', '#0A5C36');
+        const descMeta = document.querySelector('meta[name="description"]');
+        if (descMeta) descMeta.setAttribute('content', 'Green OS · Pusat Komando Intelijen Elektoral Dapil Banten III (Tangerang Raya).');
+      }
       if (staffDesktop) {
         document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1';
         if ('serviceWorker' in navigator) {
