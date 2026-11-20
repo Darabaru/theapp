@@ -2755,14 +2755,53 @@ a:focus-visible {
 .green-auth-field:focus-within {
   border-color: #0A5C36 !important;
   background: #FFFFFF !important;
-  box-shadow: 0 0 0 3px rgba(10, 92, 54, 0.1);
+  box-shadow: 0 0 0 3px rgba(10, 92, 54, 0.1) !important;
 }
 
-.green-auth-field input {
+form .green-auth-field input[type="email"],
+form .green-auth-field input[type="password"],
+form .green-auth-field input[type="text"],
+form .green-auth-field input:focus {
   border: none !important;
   background: transparent !important;
   box-shadow: none !important;
   outline: none !important;
-  padding: 0.68rem 0.6rem !important;
+  min-height: 44px !important;
+  padding: 0.65rem 0.6rem !important;
   margin: 0 !important;
+}
+
+@media print {
+  .mint-sidebar,
+  .mint-topbar,
+  .mint-toast-stack,
+  .mint-modal-backdrop,
+  .mint-drawer-backdrop,
+  .mint-mobile-menu-btn,
+  .mint-sidebar-backdrop,
+  .no-print {
+    display: none !important;
+  }
+
+  .mint-dashboard-wrapper {
+    display: block !important;
+    background: #FFFFFF !important;
+  }
+
+  .mint-main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .sim-header-card,
+  .sim-table-card,
+  .mint-table-card,
+  .mint-kpi-card,
+  .mint-hero-banner {
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    break-inside: avoid;
+  }
 }

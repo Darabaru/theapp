@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Save, Database, Sliders, RotateCcw } from 'lucide-react';
 import { useGreenToast } from './GreenToastContext';
+import { client } from '../supabaseClient';
+import { greenService } from './greenService';
 
 interface GreenOsSettings {
   targetVotes: string;
@@ -36,10 +38,52 @@ export const CommandSettingsView: React.FC<CommandSettingsViewProps> = ({
     return DEFAULT_SETTINGS;
   });
 
-  const handleSave = () => {
+  useEffect(() => {
+    let active = true;
+    const hydrateSettings = async () => {
+      if (!client) return;
+      try {
+        const { data } = await client.auth.getSession();
+        if (!data?.session || !active) return;
+        const dbRow = await greenService.fetchCommandSettings();
+        if (!active || !dbRow) return;
+        setSettings((prev) => ({
+          targetVotes: dbRow.target_votes_total ? String(dbRow.target_votes_total) : prev.targetVotes,
+          seat10Threshold: dbRow.threshold_seat_10_target ? String(dbRow.threshold_seat_10_target) : prev.seat10Threshold,
+          dailyNikTarget: dbRow.daily_quota_required ? String(Math.max(50, Math.round(dbRow.daily_quota_required / 5))) : prev.dailyNikTarget,
+        }));
+      } catch {
+        // Keep local configuration gracefully
+      }
+    };
+    void hydrateSettings();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSave = async () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-      showToast('Pengaturan sistem komando berhasil disimpan secara lokal.', 'success', 'Konfigurasi Tersimpan');
+      let syncedToDb = false;
+      if (client) {
+        const { data } = await client.auth.getSession();
+        if (data?.session) {
+          const res = await greenService.saveCommandSettings({
+            targetVotes: Number(settings.targetVotes) || 540000,
+            seat10Threshold: Number(settings.seat10Threshold) || 178334,
+            dailyNikTarget: Number(settings.dailyNikTarget) || 120,
+          });
+          syncedToDb = Boolean(res.persisted);
+        }
+      }
+      showToast(
+        syncedToDb
+          ? 'Parameter sistem komando disimpan ke PostgreSQL Supabase & lokal.'
+          : 'Pengaturan sistem komando berhasil disimpan secara lokal.',
+        'success',
+        'Konfigurasi Tersimpan'
+      );
     } catch {
       showToast('Gagal menyimpan ke penyimpanan browser.', 'error');
     }

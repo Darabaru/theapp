@@ -41,7 +41,8 @@ import {
   Radio,
   Compass,
   ExternalLink,
-  Menu
+  Menu,
+  Printer
 } from 'lucide-react';
 import './green-command-mint.css';
 
@@ -509,15 +510,70 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
         return;
       }
       try {
-        const summary = await greenService.fetchExecutiveSummary();
+        const [summaryRes, logsRes] = await Promise.allSettled([
+          greenService.fetchExecutiveSummary(),
+          greenService.fetchOperationLogs(25),
+        ]);
         if (!active) return;
         setIsLiveSynced(true);
         if (
-          summary &&
-          summary.committed_voters > 0 &&
-          summary.committed_voters !== 286556
+          summaryRes.status === 'fulfilled' &&
+          summaryRes.value &&
+          summaryRes.value.committed_voters > 0 &&
+          summaryRes.value.committed_voters !== 286556
         ) {
-          setLiveCommittedVotes(summary.committed_voters);
+          setLiveCommittedVotes(summaryRes.value.committed_voters);
+        }
+        if (logsRes.status === 'fulfilled' && logsRes.value.length > 0) {
+          const mappedLogs: ActivityLogItem[] = logsRes.value.map((row) => {
+            const action = (row.action_type || '').toUpperCase();
+            const op = (row.operator_group || '').toUpperCase();
+            const categoryGroup: ActivityLogItem['categoryGroup'] =
+              action.includes('POSYANDU') || op === 'KADER_FATAYAT'
+                ? 'Posyandu'
+                : action.includes('VOUCHER') || action.includes('WARUNG')
+                ? 'Warung Mitra'
+                : action.includes('KULTURAL') || action.includes('NU') || op === 'BANSER_SATGAS'
+                ? 'Kultural NU'
+                : 'Canvassing';
+            const iconKind: ActivityLogItem['iconKind'] =
+              categoryGroup === 'Posyandu'
+                ? 'heart'
+                : categoryGroup === 'Warung Mitra'
+                ? 'bag'
+                : categoryGroup === 'Kultural NU'
+                ? 'users'
+                : 'target';
+            const dt = row.created_at ? new Date(row.created_at) : new Date();
+            const dateStr = Number.isNaN(dt.getTime())
+              ? 'Tercatat'
+              : dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            const timeStr = Number.isNaN(dt.getTime())
+              ? '-'
+              : `${dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`;
+            return {
+              id: `DB-${row.log_id}`,
+              title: row.action_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+              date: dateStr,
+              time: timeStr,
+              impact:
+                row.voter_sentiment === 'TERKUNCI'
+                  ? 'Terkunci Supabase'
+                  : row.voter_sentiment === 'POSITIF_LOYAL'
+                  ? '+Respon Positif'
+                  : 'Log Terverifikasi',
+              impactTone: 'plus',
+              channel: `${row.operator_group.replace(/_/g, ' ')} · Supabase Live`,
+              categoryGroup,
+              iconKind,
+              details: row.notes || 'Aktivitas operasional tercatat aman di PostgreSQL Supabase.',
+            };
+          });
+          setActivityLogs((prev) => {
+            const existingIds = new Set(prev.map((item) => item.id));
+            const uniqueNew = mappedLogs.filter((item) => !existingIds.has(item.id));
+            return uniqueNew.length > 0 ? [...uniqueNew, ...prev] : prev;
+          });
         }
       } catch {
         if (active) setIsLiveSynced(false);
@@ -770,7 +826,7 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
     setAiInput('');
   };
 
-  const handleSubmitNewNik = (e: React.FormEvent) => {
+  const handleSubmitNewNik = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nikFormName.trim()) {
       showToast('Nama Kepala Keluarga wajib diisi.', 'warning');
@@ -783,17 +839,40 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
       'Kultural NU': 'users',
       Canvassing: 'target',
     };
+    const submittedName = nikFormName.trim();
+    const submittedDigits = nikFormDigits.trim();
+    const submittedLocation = nikFormLocation;
+
+    let syncedToDb = false;
+    if (session && client) {
+      try {
+        const parts = submittedLocation.split(',');
+        const kelurahanName = parts[0].replace(/^Kel\.\s*/i, '').trim() || 'Bojong Nangka';
+        const kecamatanName = parts[1]?.trim() || 'Kelapa Dua';
+        const res = await greenService.registerHouseholdVoter({
+          headOfFamilyName: submittedName,
+          rawNik: submittedDigits || undefined,
+          kelurahanName,
+          kecamatanName,
+          membersCount: members,
+        });
+        syncedToDb = Boolean(res.persisted);
+      } catch {
+        syncedToDb = false;
+      }
+    }
+
     const newEntry: ActivityLogItem = {
       id: `LOG-${Date.now().toString().slice(-4)}`,
-      title: `Akuisisi KK: ${nikFormName.trim()}`,
+      title: `Akuisisi KK: ${submittedName}`,
       date: 'Hari Ini',
       time: 'Baru Saja',
       impact: `+${members} Jiwa (${members} NIK)`,
       impactTone: 'plus',
-      channel: `${nikFormChannel} · ${nikFormLocation}`,
+      channel: `${nikFormChannel} · ${submittedLocation}`,
       categoryGroup: nikFormChannel,
       iconKind: iconMap[nikFormChannel],
-      details: `Pendaftaran keluarga ${nikFormName.trim()} (${nikFormDigits ? 'NIK terenkripsi UU PDP' : 'NIK terverifikasi lapangan'}) di ${nikFormLocation} dengan potensi ${members} suara sah.`,
+      details: `Pendaftaran keluarga ${submittedName} (${submittedDigits ? 'NIK terenkripsi UU PDP' : 'NIK terverifikasi lapangan'}) di ${submittedLocation} dengan potensi ${members} suara sah.`,
     };
     setActivityLogs((prev) => [newEntry, ...prev]);
     setAddedNikVotes((v) => v + members);
@@ -803,14 +882,35 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
     setIsAddNikModalOpen(false);
     setNikFormName('');
     setNikFormDigits('');
-    showToast(`KK ${nikFormName.trim()} ditambahkan (+${members} suara terkunci).`, 'success', 'Akuisisi NIK Berhasil');
+    showToast(
+      syncedToDb
+        ? `KK ${submittedName} (+${members} suara) tersimpan permanen ke PostgreSQL Supabase.`
+        : `KK ${submittedName} ditambahkan (+${members} suara terkunci).`,
+      'success',
+      'Akuisisi NIK Berhasil'
+    );
   };
 
-  const handleSendInstruction = (e: React.FormEvent) => {
+  const handleSendInstruction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!instBody.trim()) {
       showToast('Tulis isi instruksi lapangan terlebih dahulu.', 'warning');
       return;
+    }
+    const cleanBody = instBody.trim();
+    let syncedToDb = false;
+    if (session && client) {
+      try {
+        const res = await greenService.insertOperationLog({
+          actionType: 'INSTRUKSI_KOMANDO',
+          operatorGroup: 'KNPI_VOLUNTEER',
+          voterSentiment: 'TERKUNCI',
+          notes: `[${instPriority}] ${instTarget}: ${cleanBody}`,
+        });
+        syncedToDb = Boolean(res.persisted);
+      } catch {
+        syncedToDb = false;
+      }
     }
     const newEntry: ActivityLogItem = {
       id: `INST-${Date.now().toString().slice(-4)}`,
@@ -822,13 +922,19 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
       channel: instTarget,
       categoryGroup: 'Canvassing',
       iconKind: 'target',
-      details: instBody.trim(),
+      details: cleanBody,
     };
     setActivityLogs((prev) => [newEntry, ...prev]);
     setTablePage(1);
     setIsSendInstModalOpen(false);
     setInstBody('');
-    showToast(`Instruksi komando disiarkan ke Korlap ${instTarget}.`, 'success', 'Siaran Instruksi Terkirim');
+    showToast(
+      syncedToDb
+        ? `Instruksi ke Korlap ${instTarget} disiarkan & dicatat di Supabase.`
+        : `Instruksi komando disiarkan ke Korlap ${instTarget}.`,
+      'success',
+      'Siaran Instruksi Terkirim'
+    );
   };
 
   const renderLogIcon = (kind: ActivityLogItem['iconKind']) => {
@@ -1421,6 +1527,11 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
                 <button type="button" className="mint-btn-secondary" onClick={handleExportOverview}>
                   <Download size={15} />
                   <span>Export</span>
+                </button>
+
+                <button type="button" className="mint-btn-secondary no-print" onClick={() => window.print()}>
+                  <Printer size={15} />
+                  <span>Cetak PDF</span>
                 </button>
 
                 <button type="button" className="mint-btn-primary" onClick={() => setIsAddNikModalOpen(true)}>

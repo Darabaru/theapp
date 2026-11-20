@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Pagination } from './Pagination';
 import { useGreenToast } from './GreenToastContext';
+import { greenService } from './greenService';
 import {
   Users,
   Search,
   Plus,
   Download,
-  X
+  X,
+  PieChart,
+  MapPin
 } from 'lucide-react';
 
 interface VoterRecord {
@@ -144,6 +147,47 @@ export const VoterDatabaseView: React.FC = () => {
     setCurrentPage(1);
   }, [search, filterStatus]);
 
+  // Non-blocking authenticated Supabase hydration
+  useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      const rows = await greenService.fetchVotersWithHouseholds();
+      if (!active || !rows || rows.length === 0) return;
+
+      const mapped: VoterRecord[] = rows.map((r, idx) => ({
+        id: `DB-${r.voter_nik_hash.slice(0, 6)}-${idx}`,
+        maskedNik: `3674******${r.voter_nik_hash.slice(-4).toUpperCase()}`,
+        headOfHousehold: r.full_name,
+        gender: r.gender,
+        rt: r.rt,
+        rw: r.rw,
+        kelurahan: r.kelurahan_name,
+        kecamatan: r.kecamatan_name,
+        familyMembersCount: Math.max(2, Math.round(r.estimated_voters / 0.75)),
+        calculatedVoteMultiplier: r.estimated_voters,
+        pVote: r.calculated_p_vote,
+        status:
+          r.calculated_p_vote >= 0.7
+            ? 'TERKUNCI'
+            : r.calculated_p_vote >= 0.5
+            ? 'VERIFIKASI_BERJALAN'
+            : 'SWING',
+        assignedKorlap: 'Simpul Korlap Terdaftar',
+        hasRedeemedVoucher: r.reciprocity_status !== 'BELUM_MENERIMA',
+      }));
+
+      setVoters((prev) => {
+        const existingNames = new Set(prev.map((v) => v.headOfHousehold.toLowerCase()));
+        const uniqueDb = mapped.filter((m) => !existingNames.has(m.headOfHousehold.toLowerCase()));
+        return [...uniqueDb, ...prev];
+      });
+    };
+    void hydrate();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const filtered = voters.filter((v) => {
     if (filterStatus !== 'ALL' && v.status !== filterStatus) return false;
     if (
@@ -176,7 +220,7 @@ export const VoterDatabaseView: React.FC = () => {
     showToast(`Berhasil mengekspor ${filtered.length} data KK terenkripsi (UU PDP).`, 'success', 'Export CSV Selesai');
   };
 
-  const handleAddVoter = (e: React.FormEvent) => {
+  const handleAddVoter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formHead.trim()) {
       showToast('Nama Kepala Keluarga wajib diisi.', 'warning');
@@ -207,9 +251,25 @@ export const VoterDatabaseView: React.FC = () => {
     setVoters((prev) => [created, ...prev]);
     setSelectedVoter(created);
     setShowAddModal(false);
+
+    const writeRes = await greenService.registerHouseholdVoter({
+      headOfFamilyName: created.headOfHousehold,
+      rawNik: cleanDigits,
+      kelurahanName: created.kelurahan,
+      kecamatanName: created.kecamatan,
+      membersCount: members,
+      gender: 'L',
+    });
+
     setFormHead('');
     setFormNik('');
-    showToast(`KK ${created.headOfHousehold} berhasil didaftarkan & dienkripsi SHA-256.`, 'success', 'NIK KK Terkunci');
+    showToast(
+      writeRes.persisted
+        ? `KK ${created.headOfHousehold} tersimpan & terenkripsi SHA-256 ke Supabase PostgreSQL.`
+        : `KK ${created.headOfHousehold} berhasil didaftarkan & dienkripsi SHA-256.`,
+      'success',
+      'NIK KK Terkunci'
+    );
   };
 
   return (
@@ -285,6 +345,138 @@ export const VoterDatabaseView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* 1.5 Compact Visual Analytics Strip (Status Donut + Sebaran Wilayah) */}
+      {(() => {
+        const lockedCount = voters.filter((v) => v.status === 'TERKUNCI').length;
+        const verifCount = voters.filter((v) => v.status === 'VERIFIKASI_BERJALAN').length;
+        const swingCount = voters.filter((v) => v.status === 'SWING').length;
+        const total = Math.max(1, voters.length);
+        const slices = [
+          { label: 'Terkunci', count: lockedCount, pct: (lockedCount / total) * 100, color: '#0A5C36' },
+          { label: 'Verifikasi', count: verifCount, pct: (verifCount / total) * 100, color: '#F59E0B' },
+          { label: 'Swing', count: swingCount, pct: (swingCount / total) * 100, color: '#EF4444' },
+        ];
+        const r = 40;
+        const c = 2 * Math.PI * r;
+        let offsetFrac = 0;
+
+        return (
+          <div className="analytics-charts-grid">
+            <div className="sim-table-card" style={{ padding: '1.15rem 1.35rem', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <PieChart size={16} color="#0A5C36" />
+                  <h3 className="sim-table-title" style={{ margin: 0, fontSize: '0.95rem' }}>
+                    Distribusi Status Pemilih
+                  </h3>
+                </div>
+                <span style={{ fontSize: '0.72rem', color: '#64748B' }}>{voters.length} Sampel KK</span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', width: '108px', height: '108px', flexShrink: 0 }}>
+                  <svg viewBox="0 0 110 110" width="108" height="108">
+                    <circle cx="55" cy="55" r={r} fill="none" stroke="#E2E8F0" strokeWidth="16" />
+                    {slices.map((s) => {
+                      const frac = s.count / total;
+                      const len = c * frac;
+                      const dashOffset = c * (0.25 - offsetFrac);
+                      offsetFrac += frac;
+                      if (s.count === 0) return null;
+                      return (
+                        <circle
+                          key={s.label}
+                          cx="55"
+                          cy="55"
+                          r={r}
+                          fill="none"
+                          stroke={s.color}
+                          strokeWidth="16"
+                          strokeDasharray={`${Math.max(1, len - 1.5)} ${c}`}
+                          strokeDashoffset={dashOffset}
+                        />
+                      );
+                    })}
+                  </svg>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <span className="num-mono bold" style={{ fontSize: '1.05rem', color: '#0F172A' }}>
+                      {voters.length}
+                    </span>
+                    <span style={{ fontSize: '0.62rem', color: '#64748B' }}>KK</span>
+                  </div>
+                </div>
+
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.45rem', minWidth: '170px' }}>
+                  {slices.map((s) => (
+                    <div
+                      key={s.label}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        fontSize: '0.78rem',
+                        background: '#F8FAF9',
+                        padding: '0.35rem 0.65rem',
+                        borderRadius: '8px',
+                      }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
+                        <span style={{ width: '9px', height: '9px', borderRadius: '3px', background: s.color }} />
+                        {s.label}
+                      </span>
+                      <span className="num-mono bold" style={{ color: '#0F172A' }}>
+                        {s.count} KK ({s.pct.toFixed(0)}%)
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="sim-table-card" style={{ padding: '1.15rem 1.35rem', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <MapPin size={16} color="#0A5C36" />
+                  <h3 className="sim-table-title" style={{ margin: 0, fontSize: '0.95rem' }}>
+                    Sebaran Basis KK per Wilayah
+                  </h3>
+                </div>
+                <span style={{ fontSize: '0.72rem', color: '#0A5C36', fontWeight: 700 }}>Dapil Banten III</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                {[
+                  { name: 'Kabupaten Tangerang', pct: 48.2, kk: '41.630 KK', color: '#0A5C36' },
+                  { name: 'Kota Tangerang', pct: 31.5, kk: '27.210 KK', color: '#10B981' },
+                  { name: 'Kota Tangerang Selatan', pct: 20.3, kk: '17.535 KK', color: '#0F766E' },
+                ].map((reg) => (
+                  <div key={reg.name} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
+                      <span style={{ fontWeight: 600, color: '#0F172A' }}>{reg.name}</span>
+                      <span className="num-mono bold" style={{ color: '#0A5C36' }}>
+                        {reg.kk} ({reg.pct.toString().replace('.', ',')}%)
+                      </span>
+                    </div>
+                    <div style={{ height: '8px', background: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
+                      <div style={{ width: `${reg.pct}%`, height: '100%', background: reg.color, borderRadius: '9999px' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 2. Controls & Data Table */}
       <div className="sim-table-card">

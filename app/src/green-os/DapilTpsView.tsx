@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pagination } from './Pagination';
 import { useGreenToast } from './GreenToastContext';
 import { client } from '../supabaseClient';
@@ -9,7 +9,13 @@ import {
   ArrowUpDown,
   Target,
   Compass,
-  Store
+  Store,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Download,
+  Printer,
+  Flame
 } from 'lucide-react';
 
 export interface KecamatanMapNode {
@@ -675,6 +681,16 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
   const [selectedKelurahan, setSelectedKelurahan] = useState<KelurahanData | null>(null);
   const [hoveredKecamatan, setHoveredKecamatan] = useState<KecamatanMapNode | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [mapZoom, setMapZoom] = useState<number>(1);
+  const [mapPan, setMapPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const isPanningRef = useRef<boolean>(false);
+  const didDragRef = useRef<boolean>(false);
+  const panStartRef = useRef<{ x: number; y: number; origX: number; origY: number }>({
+    x: 0,
+    y: 0,
+    origX: 0,
+    origY: 0,
+  });
   const pageSize = 5;
 
   // Non-blocking authenticated Supabase hydration
@@ -696,6 +712,10 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
               : row.zone_category === 'KUNING_INFILTRASI'
               ? 'KUNING_INFILTRASI'
               : 'MERAH_BERTAHAN';
+          const normalizedScore =
+            row.opportunity_score > 1
+              ? Number(Math.max(0.28, Math.min(0.95, row.opportunity_score / 22)).toFixed(2))
+              : Number(row.opportunity_score || 0.72);
           const idx = merged.findIndex(
             (m) => m.kelurahanName.toLowerCase() === row.kelurahan_name.toLowerCase()
           );
@@ -704,7 +724,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
               ...merged[idx],
               dpt: row.total_dpt || merged[idx].dpt,
               tpsCount: row.total_tps || merged[idx].tpsCount,
-              opportunityScore: row.opportunity_score ?? merged[idx].opportunityScore,
+              opportunityScore: normalizedScore,
               quotaTarget: row.target_vote_quota || merged[idx].quotaTarget,
               zone: mappedZone,
             };
@@ -716,7 +736,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
               kelurahanName: row.kelurahan_name,
               dpt: row.total_dpt,
               tpsCount: row.total_tps,
-              opportunityScore: row.opportunity_score,
+              opportunityScore: normalizedScore,
               zone: mappedZone,
               quotaTarget: row.target_vote_quota,
               suaraPkb2024: Math.round(row.target_vote_quota * 0.45),
@@ -791,12 +811,97 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
   };
 
   const handleKecamatanClick = (node: KecamatanMapNode) => {
+    if (didDragRef.current) return;
     if (activeKecamatan?.id === node.id) {
       setActiveKecamatan(null);
     } else {
       setActiveKecamatan(node);
       setSelectedCity(node.cityName);
     }
+  };
+
+  const handleZoomIn = () => setMapZoom((z) => Math.min(2.2, Number((z + 0.3).toFixed(2))));
+  const handleZoomOut = () => {
+    setMapZoom((z) => {
+      const next = Math.max(1, Number((z - 0.3).toFixed(2)));
+      if (next <= 1) setMapPan({ x: 0, y: 0 });
+      return next;
+    });
+  };
+  const handleResetView = () => {
+    setMapZoom(1);
+    setMapPan({ x: 0, y: 0 });
+  };
+
+  const handleMapPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (mapZoom <= 1) return;
+    isPanningRef.current = true;
+    didDragRef.current = false;
+    panStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      origX: mapPan.x,
+      origY: mapPan.y,
+    };
+  };
+
+  const handleMapPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!isPanningRef.current) return;
+    const dx = e.clientX - panStartRef.current.x;
+    const dy = e.clientY - panStartRef.current.y;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      didDragRef.current = true;
+    }
+    const maxPan = 220 * (mapZoom - 1);
+    setMapPan({
+      x: Math.max(-maxPan, Math.min(maxPan, panStartRef.current.origX + dx)),
+      y: Math.max(-maxPan, Math.min(maxPan, panStartRef.current.origY + dy)),
+    });
+  };
+
+  const handleMapPointerUp = () => {
+    isPanningRef.current = false;
+    window.setTimeout(() => {
+      didDragRef.current = false;
+    }, 30);
+  };
+
+  const handleExportTerritoriesCsv = () => {
+    const header =
+      'Kelurahan,Kecamatan,Kota/Kabupaten,DPT,TPS,Peluang (%),Zona Taktis,Target Kuota,Rival Terkuat,Warung Mitra\n';
+    const body = filteredTerritories
+      .map(
+        (t) =>
+          `"${t.kelurahanName}","${t.kecamatanName}","${t.cityName}",${t.dpt},${t.tpsCount},${Math.round(
+            t.opportunityScore * 100
+          )},"${t.zone}",${t.quotaTarget},"${t.rivalDominant}",${t.warungCount}`
+      )
+      .join('\n');
+    const blob = new Blob([`\uFEFF${header}${body}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'green-os-laporan-wilayah-tps.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast(
+      `Berhasil mengekspor ${filteredTerritories.length} kelurahan prioritas ke CSV.`,
+      'success',
+      'Ekspor Wilayah Selesai'
+    );
+  };
+
+  const topPriorityKelurahans = [...territoriesData]
+    .sort((a, b) => b.opportunityScore - a.opportunityScore)
+    .slice(0, 5);
+
+  const handleQuickJumpPriority = (kel: KelurahanData) => {
+    setSelectedCity(kel.cityName);
+    setSelectedKelurahan(kel);
+    const matchKec =
+      KECAMATAN_NODES.find((k) => k.name.toLowerCase() === kel.kecamatanName.toLowerCase()) ||
+      null;
+    setActiveKecamatan(matchKec);
   };
 
   const resetAllFilters = () => {
@@ -862,12 +967,30 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="mint-btn-secondary no-print"
+              onClick={handleExportTerritoriesCsv}
+              style={{ fontSize: '0.78rem', padding: '0.45rem 0.85rem' }}
+            >
+              <Download size={14} />
+              <span>Ekspor CSV</span>
+            </button>
+            <button
+              type="button"
+              className="mint-btn-secondary no-print"
+              onClick={() => window.print()}
+              style={{ fontSize: '0.78rem', padding: '0.45rem 0.85rem' }}
+            >
+              <Printer size={14} />
+              <span>Cetak Peta</span>
+            </button>
             <span
               className="mint-key-badge"
               style={{
                 padding: '0.5rem 1rem',
-                fontSize: '0.85rem',
+                fontSize: '0.82rem',
                 borderRadius: '12px',
                 background: '#E8F5EE',
                 color: '#0A5C36',
@@ -1128,9 +1251,107 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
             marginTop: '0.5rem',
           }}
         >
+          {/* Floating Zoom & Pan Control Pill */}
+          <div
+            className="no-print"
+            style={{
+              position: 'absolute',
+              bottom: '14px',
+              left: '14px',
+              zIndex: 12,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              background: 'rgba(255, 255, 255, 0.94)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid var(--mint-border)',
+              borderRadius: '12px',
+              padding: '4px',
+              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+            }}
+          >
+            <button
+              type="button"
+              aria-label="Perbesar peta"
+              onClick={handleZoomIn}
+              style={{
+                width: '28px',
+                height: '28px',
+                border: 'none',
+                borderRadius: '8px',
+                background: '#F8FAF9',
+                color: '#0A5C36',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ZoomIn size={15} />
+            </button>
+            <span
+              className="num-mono"
+              style={{ fontSize: '0.7rem', fontWeight: 700, color: '#334155', padding: '0 4px' }}
+            >
+              {Math.round(mapZoom * 100)}%
+            </span>
+            <button
+              type="button"
+              aria-label="Perkecil peta"
+              onClick={handleZoomOut}
+              disabled={mapZoom <= 1}
+              style={{
+                width: '28px',
+                height: '28px',
+                border: 'none',
+                borderRadius: '8px',
+                background: '#F8FAF9',
+                color: mapZoom <= 1 ? '#CBD5E1' : '#0A5C36',
+                cursor: mapZoom <= 1 ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ZoomOut size={15} />
+            </button>
+            <button
+              type="button"
+              aria-label="Reset zoom peta"
+              onClick={handleResetView}
+              style={{
+                border: 'none',
+                borderRadius: '8px',
+                background: '#E8F5EE',
+                color: '#0A5C36',
+                cursor: 'pointer',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                padding: '0.25rem 0.5rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+              }}
+            >
+              <RotateCcw size={12} />
+              <span>Reset</span>
+            </button>
+          </div>
+
           <svg
             viewBox="0 0 1000 580"
-            style={{ width: '100%', height: 'auto', display: 'block', maxHeight: '610px' }}
+            onPointerDown={handleMapPointerDown}
+            onPointerMove={handleMapPointerMove}
+            onPointerUp={handleMapPointerUp}
+            onPointerLeave={handleMapPointerUp}
+            style={{
+              width: '100%',
+              height: 'auto',
+              display: 'block',
+              maxHeight: '610px',
+              cursor: mapZoom > 1 ? 'grab' : 'default',
+              touchAction: mapZoom > 1 ? 'none' : 'auto',
+            }}
           >
             <defs>
               {/* Coastal sea gradient for Laut Jawa on the north */}
@@ -1150,6 +1371,8 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
                 <circle cx="2" cy="2" r="1" fill="#94A3B8" opacity="0.28" />
               </pattern>
             </defs>
+
+            <g transform={`translate(${500 + mapPan.x}, ${290 + mapPan.y}) scale(${mapZoom}) translate(-500, -290)`}>
 
             {/* Cartographic backdrop */}
             <rect width="1000" height="580" fill="url(#cartoGrid)" />
@@ -1340,6 +1563,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
               opacity="0.45"
               pointerEvents="none"
             />
+            </g>
           </svg>
 
           {/* Interactive Floating Hover Info Card / Tooltip */}
@@ -1415,7 +1639,7 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
               style={{
                 position: 'absolute',
                 top: '14px',
-                right: '18px',
+                right: '14px',
                 background: '#0A5C36',
                 color: '#FFFFFF',
                 borderRadius: '12px',
@@ -1447,6 +1671,62 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
               </button>
             </div>
           )}
+        </div>
+
+        {/* Top 5 Prioritas Serang Quick-Jump Strip */}
+        <div
+          className="no-print"
+          style={{
+            marginTop: '0.85rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.55rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              color: '#0A5C36',
+              marginRight: '0.2rem',
+            }}
+          >
+            <Flame size={14} color="#0A5C36" />
+            <span>Top 5 Prioritas Serang:</span>
+          </span>
+
+          {topPriorityKelurahans.map((kel) => {
+            const isActive = selectedKelurahan?.id === kel.id;
+            return (
+              <button
+                key={kel.id}
+                type="button"
+                onClick={() => handleQuickJumpPriority(kel)}
+                style={{
+                  border: isActive ? '1.5px solid #0A5C36' : '1px solid var(--mint-border)',
+                  background: isActive ? '#E8F5EE' : '#F8FAF9',
+                  color: isActive ? '#064E3B' : '#334155',
+                  borderRadius: '9999px',
+                  padding: '0.32rem 0.75rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                }}
+              >
+                <span>{kel.kelurahanName}</span>
+                <span className="num-mono bold" style={{ color: '#0A5C36' }}>
+                  {Math.round(kel.opportunityScore * 100)}%
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Kelurahan Drilldown Strip when a Kecamatan polygon is clicked */}
@@ -1837,13 +2117,21 @@ export const DapilTpsView: React.FC<DapilTpsViewProps> = ({ initialCity }) => {
               <button
                 type="button"
                 className="mint-btn-primary"
-                onClick={() =>
+                onClick={async () => {
+                  const res = await greenService.insertOperationLog({
+                    actionType: 'KORLAP_ASSIGNMENT',
+                    operatorGroup: 'KADER_FATAYAT',
+                    voterSentiment: 'POSITIF_LOYAL',
+                    notes: `Penugasan korlap pengawalan TPS Kelurahan ${selectedKelurahan.kelurahanName} (${selectedKelurahan.kecamatanName}, ${selectedKelurahan.cityName}) · Target ${selectedKelurahan.quotaTarget.toLocaleString('id-ID')} suara.`,
+                  });
                   showToast(
-                    `Instruksi pengawalan TPS dikirim ke Korlap Kelurahan ${selectedKelurahan.kelurahanName}.`,
+                    res.persisted
+                      ? `Penugasan Korlap Kelurahan ${selectedKelurahan.kelurahanName} disimpan ke Supabase PostgreSQL.`
+                      : `Instruksi pengawalan TPS dikirim ke Korlap Kelurahan ${selectedKelurahan.kelurahanName}.`,
                     'success',
                     'Penugasan Korlap Aktif'
-                  )
-                }
+                  );
+                }}
                 style={{ fontSize: '0.8rem', padding: '0.45rem 1rem' }}
               >
                 Tugaskan Korlap Wilayah ➔

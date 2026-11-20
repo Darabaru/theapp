@@ -428,29 +428,78 @@ export const RivalIntelligenceView: React.FC = () => {
       try {
         const { data } = await client.auth.getSession();
         if (!data?.session || !active) return;
-        const rows = await greenService.fetchCompetitors();
-        if (!active || !rows || rows.length === 0) return;
-        setRivals((prev) =>
-          prev.map((baseline) => {
-            const match = rows.find(
-              (r) =>
-                r.competitor_id === baseline.id ||
-                r.name.toLowerCase().includes(baseline.name.split(',')[0].toLowerCase())
-            );
-            if (!match) return baseline;
+        const [rows, incidents] = await Promise.all([
+          greenService.fetchCompetitors(),
+          greenService.fetchIncidents(),
+        ]);
+        if (!active) return;
+        if (rows && rows.length > 0) {
+          setRivals((prev) =>
+            prev.map((baseline) => {
+              const match = rows.find(
+                (r) =>
+                  r.competitor_id === baseline.id ||
+                  r.name.toLowerCase().includes(baseline.name.split(',')[0].toLowerCase())
+              );
+              if (!match) return baseline;
+              return {
+                ...baseline,
+                effectiveVotes2024: match.effective_sainte_lague_votes || baseline.effectiveVotes2024,
+                totalPartyVotes2024: match.party_votes_2024 || baseline.totalPartyVotes2024,
+                seatRank2024: match.seat_rank_2024 || baseline.seatRank2024,
+                divisor2024: match.seat_divisor_sainte_lague || baseline.divisor2024,
+                vulnerabilityScore: match.vulnerability_score ?? baseline.vulnerabilityScore,
+                strongholdArea: match.primary_stronghold || baseline.strongholdArea,
+                vulnerabilityNotes: match.weakness_notes || baseline.vulnerabilityNotes,
+                counterDoctrine: match.counter_doctrine || baseline.counterDoctrine,
+              };
+            })
+          );
+        }
+        if (incidents && incidents.length > 0) {
+          const mapActivityType = (raw: string): ActivityType => {
+            if (raw.includes('SEMBAKO')) return 'BAGI_SEMBAKO';
+            if (raw.includes('ORMAS') || raw.includes('BANNER') || raw.includes('KAMPANYE')) return 'KONSOLIDASI_ORMAS';
+            if (raw.includes('TOKOH')) return 'SOWAN_TOKOH';
+            if (raw.includes('BURUH')) return 'PENGGALANGAN_BURUH';
+            if (raw.includes('PEMUDA')) return 'TURNAMEN_PEMUDA';
+            return 'LOGISTIK_AMUNISI';
+          };
+          const mappedIncidents: ReconReport[] = incidents.map((inc) => {
+            const threatLevel: ReconReport['threatLevel'] =
+              inc.threat_severity === 'DARURAT_NASIONAL' || inc.threat_severity === 'TINGGI'
+                ? 'KRITIS'
+                : inc.threat_severity === 'SEDANG'
+                ? 'SEDANG'
+                : 'RENDAH';
+            const dt = inc.incident_timestamp ? new Date(inc.incident_timestamp) : null;
+            const timestamp =
+              dt && !Number.isNaN(dt.getTime())
+                ? dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+                : 'Tercatat DB';
             return {
-              ...baseline,
-              effectiveVotes2024: match.effective_sainte_lague_votes || baseline.effectiveVotes2024,
-              totalPartyVotes2024: match.party_votes_2024 || baseline.totalPartyVotes2024,
-              seatRank2024: match.seat_rank_2024 || baseline.seatRank2024,
-              divisor2024: match.seat_divisor_sainte_lague || baseline.divisor2024,
-              vulnerabilityScore: match.vulnerability_score ?? baseline.vulnerabilityScore,
-              strongholdArea: match.primary_stronghold || baseline.strongholdArea,
-              vulnerabilityNotes: match.weakness_notes || baseline.vulnerabilityNotes,
-              counterDoctrine: match.counter_doctrine || baseline.counterDoctrine,
+              id: inc.incident_id,
+              rivalId: 'DB-INCIDENT',
+              rivalName: inc.suspect_candidate_name || `${inc.suspect_party || 'Lawan'} Lapangan`,
+              partyShort: inc.suspect_party || 'Lawan',
+              timestamp,
+              activityType: mapActivityType((inc.incident_type || '').toUpperCase()),
+              cityName: 'Tangerang Raya',
+              kecamatanName: (inc.kelurahan_id || 'Wilayah Pantauan').replace(/^KEL-/, '').replace(/-/g, ' '),
+              threatLevel,
+              estimatedHeadcount: 450,
+              reportedBy: `Database Intelijen (${inc.bawaslu_report_status.replace(/_/g, ' ')})`,
+              description: inc.description,
+              counterInstruction:
+                'Validasi dengan Korlap & Advokasi Komisi III sesuai status Gakkumdu.',
             };
-          })
-        );
+          });
+          setReconReports((prev) => {
+            const existingIds = new Set(prev.map((r) => r.id));
+            const uniqueNew = mappedIncidents.filter((item) => !existingIds.has(item.id));
+            return uniqueNew.length > 0 ? [...uniqueNew, ...prev] : prev;
+          });
+        }
       } catch {
         // Keep Dapil Banten III baseline gracefully
       }
@@ -507,7 +556,7 @@ export const RivalIntelligenceView: React.FC = () => {
   };
   const targetThresholdPct = ((targetQuotaPKB2 - minVote) / (maxVote - minVote)) * 100;
 
-  const handleAddRecon = (e: React.FormEvent) => {
+  const handleAddRecon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newReconDesc.trim()) return;
 
@@ -518,6 +567,22 @@ export const RivalIntelligenceView: React.FC = () => {
       : newReconRival.includes('Golkar')
       ? 'Golkar'
       : 'Oposisi';
+
+    let syncedToDb = false;
+    try {
+      const res = await greenService.insertElectionIncident({
+        activityType: newReconType,
+        suspectParty: partyShort,
+        suspectCandidate: newReconRival,
+        cityName: newReconCity,
+        kecamatanName: newReconKecamatan,
+        threatLevel: newReconThreat,
+        description: newReconDesc.trim(),
+      });
+      syncedToDb = Boolean(res.persisted);
+    } catch {
+      syncedToDb = false;
+    }
 
     const newReport: ReconReport = {
       id: `RCN-${Date.now().toString().slice(-4)}`,
@@ -543,7 +608,13 @@ export const RivalIntelligenceView: React.FC = () => {
     setNewReconCounter('');
     setNewReconHeadcount(1000);
     setNewReconReporter('Relawan Lapangan Kecamatan');
-    showToast('Laporan manuver lawan ditambahkan ke Radar Manuver.', 'success', 'Radar Diperbarui');
+    showToast(
+      syncedToDb
+        ? 'Laporan manuver lawan tercatat ke PostgreSQL Supabase & Radar.'
+        : 'Laporan manuver lawan ditambahkan ke Radar Manuver.',
+      'success',
+      'Radar Diperbarui'
+    );
   };
 
   const filteredRecon = reconReports.filter((r) => {

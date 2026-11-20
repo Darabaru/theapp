@@ -20,6 +20,8 @@ import {
 import { Pagination } from './Pagination';
 import { ObsidianForceGraph } from './ObsidianForceGraph';
 import { useGreenToast } from './GreenToastContext';
+import { client } from '../supabaseClient';
+import { greenService } from './greenService';
 
 export type EntityType = 'INDIVIDU' | 'ORGANISASI' | 'LEMBAGA';
 export type AffinityLevel = 'LOYAL_INTI' | 'SIMPATISAN' | 'MITRA_TAKTIK' | 'SWING_POTENSIAL' | 'OPOSISI';
@@ -287,6 +289,62 @@ export const RelationshipGraphView: React.FC = () => {
     }
   }, [relations]);
 
+  // Hydrate cultural influencers from Supabase when authenticated
+  useEffect(() => {
+    let active = true;
+    const hydrateInfluencers = async () => {
+      if (!client) return;
+      try {
+        const { data } = await client.auth.getSession();
+        if (!data?.session || !active) return;
+        const rows = await greenService.fetchCulturalInfluencers();
+        if (!active || !rows || rows.length === 0) return;
+        const mapLoyalty = (loyalty: string): AffinityLevel => {
+          if (loyalty === 'LOYAL_PKB_100') return 'LOYAL_INTI';
+          if (loyalty === 'SIMPATIK_RANO_ALFATH') return 'SIMPATISAN';
+          if (loyalty === 'SWING_BUDAYA') return 'SWING_POTENSIAL';
+          if (loyalty === 'RESISTEN') return 'OPOSISI';
+          return 'MITRA_TAKTIK';
+        };
+        const mapEntityType = (raw: string): EntityType => {
+          const upper = (raw || '').toUpperCase();
+          if (upper.includes('PESANTREN') || upper.includes('LEMBAGA') || upper.includes('KOPERASI')) return 'LEMBAGA';
+          if (upper.includes('ORMAS') || upper.includes('ORGANISASI')) return 'ORGANISASI';
+          return 'INDIVIDU';
+        };
+        const mapped: NetworkEntity[] = rows.map((row) => ({
+          id: row.influencer_id,
+          name: row.full_name,
+          type: mapEntityType(row.influencer_type),
+          titleOrRole: [row.title_honorific, row.institution_name].filter(Boolean).join(' · ') || 'Tokoh Masyarakat Banten III',
+          cityName: 'Tangerang Raya',
+          kecamatanName: (row.kelurahan_id || 'Wilayah').replace(/^KEL-/, '').replace(/-/g, ' '),
+          estimatedVoteReach: row.estimated_followers_reach || 500,
+          affinity: mapLoyalty(row.loyalty_level),
+          phone: '-',
+          notes: `Tersinkronisasi dari tabel tokoh kultural (${row.influencer_type.replace(/_/g, ' ')}).`,
+          createdAt: new Date().toISOString().split('T')[0],
+        }));
+        setEntities((prev) => {
+          const existingKeys = new Set(prev.map((e) => e.id.toLowerCase()));
+          const existingNames = new Set(prev.map((e) => e.name.toLowerCase()));
+          const uniqueNew = mapped.filter(
+            (item) =>
+              !existingKeys.has(item.id.toLowerCase()) &&
+              !existingNames.has(item.name.toLowerCase())
+          );
+          return uniqueNew.length > 0 ? [...uniqueNew, ...prev] : prev;
+        });
+      } catch {
+        // Keep local curated tokoh network gracefully
+      }
+    };
+    void hydrateInfluencers();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Filters & Search
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterCity, setFilterCity] = useState<string>('ALL');
@@ -339,7 +397,7 @@ export const RelationshipGraphView: React.FC = () => {
   const institutionCount = entities.filter((e) => e.type === 'LEMBAGA').length;
 
   // Handler: Add New Entity
-  const handleSaveEntity = (e: React.FormEvent) => {
+  const handleSaveEntity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEntity.name || !newEntity.titleOrRole) {
       showToast('Nama dan Jabatan/Peran wajib diisi.', 'warning', 'Data Belum Lengkap');
@@ -360,6 +418,22 @@ export const RelationshipGraphView: React.FC = () => {
       createdAt: new Date().toISOString().split('T')[0],
     };
 
+    let syncedToDb = false;
+    try {
+      const res = await greenService.insertCulturalInfluencer({
+        fullName: created.name,
+        role: created.titleOrRole,
+        entityType: created.type,
+        cityName: created.cityName,
+        kecamatanName: created.kecamatanName,
+        estimatedVotes: created.estimatedVoteReach,
+        affinity: created.affinity,
+      });
+      syncedToDb = Boolean(res.persisted);
+    } catch {
+      syncedToDb = false;
+    }
+
     setEntities([created, ...entities]);
     setCurrentPage(1);
     setShowAddEntityModal(false);
@@ -369,7 +443,12 @@ export const RelationshipGraphView: React.FC = () => {
       affinity: 'LOYAL_INTI',
       estimatedVoteReach: 1000,
     });
-    showToast(`Simpul "${created.name}" ditambahkan ke jejaring pengaruh.`, 'success');
+    showToast(
+      syncedToDb
+        ? `Simpul "${created.name}" tersimpan permanen ke Supabase & jejaring.`
+        : `Simpul "${created.name}" ditambahkan ke jejaring pengaruh.`,
+      'success'
+    );
   };
 
   // Handler: Add New Relation

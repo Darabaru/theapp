@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { greenService } from './greenService';
 import {
   TrendingUp,
   AlertTriangle,
@@ -6,11 +7,8 @@ import {
   Calculator,
   RefreshCw,
   Info,
-  ChevronRight,
-  ArrowRight,
   BarChart3,
   ArrowUpRight,
-  Check,
   Target
 } from 'lucide-react';
 
@@ -28,8 +26,24 @@ interface SimulationParty {
 export const SainteLagueSimulatorView: React.FC = () => {
   // Simulasi proyeksi suara PKB 2029 (Default: 312.450, Target: 540.000, Basis 2024: 286.556)
   const [pkbSimulatedVotes, setPkbSimulatedVotes] = useState<number>(312450);
+  const [targetVotesSetting, setTargetVotesSetting] = useState<number>(540000);
   const [showAllSeats, setShowAllSeats] = useState<boolean>(false);
   const [showDoktrinDetails, setShowDoktrinDetails] = useState<boolean>(false);
+
+  // Non-blocking authenticated Supabase hydration for target votes
+  useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      const cfg = await greenService.fetchCommandSettings();
+      if (active && cfg && cfg.target_votes_total >= 400000) {
+        setTargetVotesSetting(cfg.target_votes_total);
+      }
+    };
+    void hydrate();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Baseline perolehan suara resmi KPU DPR RI Dapil Banten III Pemilu 2024
   const baselineParties: SimulationParty[] = useMemo(
@@ -37,11 +51,38 @@ export const SainteLagueSimulatorView: React.FC = () => {
       {
         id: 'golkar',
         name: 'Partai Golkar',
-        shortName: 'GOLKAR',
-        candidate: 'Airin Rachmi Diany / Caleg 2',
-        baseVotes2024: 302878,
-        currentVotes: 302878,
+        shortName: 'Golkar',
+        candidate: 'Airin Rachmi Diany & Andi Achmad Dara',
+        baseVotes2024: 639064,
+        currentVotes: 639064,
         color: '#D97706',
+      },
+      {
+        id: 'pdip',
+        name: 'PDI Perjuangan',
+        shortName: 'PDIP',
+        candidate: 'H. Rano Karno & Marinus Gea',
+        baseVotes2024: 535004,
+        currentVotes: 535004,
+        color: '#DC2626',
+      },
+      {
+        id: 'pks',
+        name: 'Partai Keadilan Sejahtera',
+        shortName: 'PKS',
+        candidate: 'Habib Idrus Salim Aljufri',
+        baseVotes2024: 419898,
+        currentVotes: 419898,
+        color: '#EA580C',
+      },
+      {
+        id: 'gerindra',
+        name: 'Partai Gerindra',
+        shortName: 'Gerindra',
+        candidate: 'Prof. Sufmi Dasco Ahmad',
+        baseVotes2024: 364440,
+        currentVotes: 364440,
+        color: '#B91C1C',
       },
       {
         id: 'pkb',
@@ -54,58 +95,31 @@ export const SainteLagueSimulatorView: React.FC = () => {
         isPKB: true,
       },
       {
-        id: 'pdip',
-        name: 'PDI Perjuangan',
-        shortName: 'PDIP',
-        candidate: 'Rano Karno / Marinus Gea',
-        baseVotes2024: 288756,
-        currentVotes: 288756,
-        color: '#DC2626',
-      },
-      {
-        id: 'pks',
-        name: 'Partai Keadilan Sejahtera',
-        shortName: 'PKS',
-        candidate: 'Habib Idrus Salim Aljufri',
-        baseVotes2024: 211237,
-        currentVotes: 211237,
-        color: '#EA580C',
-      },
-      {
-        id: 'gerindra',
-        name: 'Partai Gerindra',
-        shortName: 'GERINDRA',
-        candidate: 'Prof. Sufmi Dasco Ahmad',
-        baseVotes2024: 203204,
-        currentVotes: 203204,
-        color: '#B91C1C',
+        id: 'pan',
+        name: 'Partai Amanat Nasional',
+        shortName: 'PAN',
+        candidate: 'Okta Kumala Dewi',
+        baseVotes2024: 267138,
+        currentVotes: 267138,
+        color: '#0284C7',
       },
       {
         id: 'demokrat',
         name: 'Partai Demokrat',
-        shortName: 'DEMOKRAT',
+        shortName: 'Demokrat',
         candidate: 'H. Zulfikar Hamonangan',
-        baseVotes2024: 195421,
-        currentVotes: 195421,
+        baseVotes2024: 237876,
+        currentVotes: 237876,
         color: '#2563EB',
       },
       {
         id: 'nasdem',
         name: 'Partai NasDem',
-        shortName: 'NASDEM',
-        candidate: 'Wahidin Halim',
-        baseVotes2024: 183189,
-        currentVotes: 183189,
+        shortName: 'NasDem',
+        candidate: 'Dr. H. Wahidin Halim',
+        baseVotes2024: 231754,
+        currentVotes: 231754,
         color: '#1E3A8A',
-      },
-      {
-        id: 'pan',
-        name: 'Partai Amanat Nasional',
-        shortName: 'PAN',
-        candidate: 'Okta Kumala Dewi',
-        baseVotes2024: 165234,
-        currentVotes: 165234,
-        color: '#0284C7',
       },
       {
         id: 'psi',
@@ -370,6 +384,7 @@ export const SainteLagueSimulatorView: React.FC = () => {
                   color: isSeat2Secured ? '#0A5C36' : '#DC2626',
                   fontSize: '0.675rem',
                   fontWeight: 800,
+                  textTransform: 'none',
                 }}
               >
                 {isSeat2Secured ? 'Aman' : 'Defisit'}
@@ -446,118 +461,114 @@ export const SainteLagueSimulatorView: React.FC = () => {
               </linearGradient>
             </defs>
 
-            {/* Threshold Line: Placed cleanly with left-margin tag that NEVER overlaps any bar */}
+            {/* Threshold Line & Bars Scaled Dynamically */}
             {(() => {
-              const yThreshold = 180 - (thresholdVotes / 320000) * 150;
+              const maxBarVotes = Math.max(660000, ...allocatedSeats.map((s) => s.effectiveVotes));
+              const yThreshold = 180 - (thresholdVotes / maxBarVotes) * 145;
               return (
-                <g>
-                  {/* Dashed Threshold Line */}
-                  <line
-                    x1="25"
-                    y1={yThreshold}
-                    x2="865"
-                    y2={yThreshold}
-                    stroke="#0A5C36"
-                    strokeWidth="1.5"
-                    strokeDasharray="5 4"
-                    opacity="0.8"
-                  />
-                  {/* Pinned Left-Margin Tag: Zero overlap with bars (bars start at x=115) */}
-                  <rect
-                    x="20"
-                    y={yThreshold - 10}
-                    width="85"
-                    height="20"
-                    rx="5"
-                    fill="#0A5C36"
-                  />
-                  <text
-                    x="62"
-                    y={yThreshold + 3}
-                    fill="#FFFFFF"
-                    fontSize="8.5"
-                    fontWeight="800"
-                    textAnchor="middle"
-                  >
-                    Ambang: {(thresholdVotes / 1000).toFixed(0)}k
-                  </text>
-                </g>
+                <>
+                  <g>
+                    <line
+                      x1="25"
+                      y1={yThreshold}
+                      x2="865"
+                      y2={yThreshold}
+                      stroke="#0A5C36"
+                      strokeWidth="1.5"
+                      strokeDasharray="5 4"
+                      opacity="0.8"
+                    />
+                    <rect
+                      x="18"
+                      y={yThreshold - 10}
+                      width="90"
+                      height="20"
+                      rx="5"
+                      fill="#0A5C36"
+                    />
+                    <text
+                      x="63"
+                      y={yThreshold + 3}
+                      fill="#FFFFFF"
+                      fontSize="8.5"
+                      fontWeight="700"
+                      textAnchor="middle"
+                    >
+                      Ambang: {(thresholdVotes / 1000).toFixed(0)}k
+                    </text>
+                  </g>
+
+                  {allocatedSeats.map((seat, idx) => {
+                    const barHeight = Math.max(18, (seat.effectiveVotes / maxBarVotes) * 145);
+                    const xPos = 118 + idx * 74;
+                    const yPos = 180 - barHeight;
+                    const isPkb = seat.isPKB;
+                    const isPkbSeat2 = isPkb && seat.seatOrderInParty === 2;
+
+                    return (
+                      <g key={idx} style={{ cursor: 'pointer' }}>
+                        <text
+                          x={xPos + 24}
+                          y={yPos - 6}
+                          textAnchor="middle"
+                          fontSize="10"
+                          fontWeight="700"
+                          fill={isPkb ? '#0A5C36' : '#64748B'}
+                          className="num-mono"
+                        >
+                          {(seat.effectiveVotes / 1000).toFixed(0)}k
+                        </text>
+
+                        <rect
+                          x={xPos}
+                          y={yPos}
+                          width="48"
+                          height={barHeight}
+                          rx="6"
+                          fill={isPkb ? 'url(#pkbBarGrad)' : 'url(#otherBarGrad)'}
+                          style={{
+                            filter: isPkb ? 'drop-shadow(0 4px 12px rgba(16, 185, 129, 0.35))' : 'none',
+                            transition: 'all 0.3s ease',
+                          }}
+                        />
+
+                        <text
+                          x={xPos + 24}
+                          y={172}
+                          textAnchor="middle"
+                          fontSize="9"
+                          fontWeight="700"
+                          fill="#FFFFFF"
+                        >
+                          ÷{seat.divisor}
+                        </text>
+
+                        <text
+                          x={xPos + 24}
+                          y={196}
+                          textAnchor="middle"
+                          fontSize="10"
+                          fontWeight="700"
+                          fill={isPkb ? '#0A5C36' : '#1E293B'}
+                        >
+                          #{seat.overallRank} {seat.partyShortName}
+                        </text>
+                        <text
+                          x={xPos + 24}
+                          y={210}
+                          textAnchor="middle"
+                          fontSize="8.5"
+                          fill={isPkbSeat2 ? '#0A5C36' : '#94A3B8'}
+                          fontWeight={isPkbSeat2 ? '700' : '400'}
+                        >
+                          {isPkbSeat2 ? '★ Kursi 2' : `Kursi ${seat.seatOrderInParty}`}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </>
               );
             })()}
-
-            {/* 10 Columns: Starting from x=115 to x=781 (Clean spacing, zero collision) */}
-            {allocatedSeats.map((seat, idx) => {
-              const barHeight = (seat.effectiveVotes / 320000) * 150;
-              const xPos = 115 + idx * 74;
-              const yPos = 180 - barHeight;
-              const isPkb = seat.isPKB;
-              const isPkbSeat2 = isPkb && seat.seatOrderInParty === 2;
-
-              return (
-                <g key={idx} style={{ cursor: 'pointer' }}>
-                  {/* Bar Value on top */}
-                  <text
-                    x={xPos + 24}
-                    y={yPos - 6}
-                    textAnchor="middle"
-                    fontSize="10"
-                    fontWeight="700"
-                    fill={isPkb ? '#0A5C36' : '#64748B'}
-                    className="num-mono"
-                  >
-                    {(seat.effectiveVotes / 1000).toFixed(0)}k
-                  </text>
-
-                  {/* Vertical Bar */}
-                  <rect
-                    x={xPos}
-                    y={yPos}
-                    width="48"
-                    height={barHeight}
-                    rx="6"
-                    fill={isPkb ? 'url(#pkbBarGrad)' : 'url(#otherBarGrad)'}
-                    style={{
-                      filter: isPkb ? 'drop-shadow(0 4px 12px rgba(16, 185, 129, 0.35))' : 'none',
-                      transition: 'all 0.3s ease',
-                    }}
-                  />
-
-                  {/* Division Badge inside bar */}
-                  <text
-                    x={xPos + 24}
-                    y={172}
-                    textAnchor="middle"
-                    fontSize="9"
-                    fontWeight="700"
-                    fill="#FFFFFF"
-                  >
-                    ÷{seat.divisor}
-                  </text>
-
-                  {/* Rank & Party below bar */}
-                  <text
-                    x={xPos + 24}
-                    y={196}
-                    textAnchor="middle"
-                    fontSize="10.5"
-                    fontWeight="800"
-                    fill={isPkb ? '#0A5C36' : '#1E293B'}
-                  >
-                    #{seat.overallRank} {seat.partyShortName}
-                  </text>
-                  <text
-                    x={xPos + 24}
-                    y={210}
-                    textAnchor="middle"
-                    fontSize="8.5"
-                    fill={isPkbSeat2 ? '#0A5C36' : '#94A3B8'}
-                    fontWeight={isPkbSeat2 ? '800' : '400'}
-                  >
-                    {isPkbSeat2 ? '★ KURSI 2' : `K-${seat.seatOrderInParty}`}
-                  </text>
-                </g>
-              );
-            })}
           </svg>
         </div>
       </div>
@@ -693,8 +704,8 @@ export const SainteLagueSimulatorView: React.FC = () => {
                 Target Kuota Harian &amp; Doktrin Eliminasi Kursi 10
               </div>
               <div style={{ fontSize: '0.775rem', color: 'var(--mint-text-muted)', marginTop: '2px' }}>
-                Defisit Bersih: <strong style={{ color: '#0A5C36' }}>{Math.max(0, 540000 - pkbSimulatedVotes).toLocaleString('id-ID')} Suara</strong> · 
-                Wajib: <strong style={{ color: '#0A5C36' }}>{Math.ceil(Math.max(0, 540000 - pkbSimulatedVotes) / 782)} NIK KK / Hari</strong> · 
+                Defisit Bersih: <strong style={{ color: '#0A5C36' }}>{Math.max(0, targetVotesSetting - pkbSimulatedVotes).toLocaleString('id-ID')} Suara</strong> ·
+                Wajib: <strong style={{ color: '#0A5C36' }}>{Math.ceil(Math.max(0, targetVotesSetting - pkbSimulatedVotes) / 782)} NIK KK / Hari</strong> ·
                 Ambang Geser: <strong>&gt; 178.334</strong>
               </div>
             </div>
