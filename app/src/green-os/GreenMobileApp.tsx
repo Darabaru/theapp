@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   LayoutDashboard,
   Compass,
@@ -88,19 +88,17 @@ const MODULE_ITEMS: Array<{
   headerTitle: string;
   icon: React.ReactNode;
 }> = [
-  { id: 'overview', label: 'Overview', headerTitle: 'Executive Command', icon: <LayoutDashboard size={13} /> },
-  { id: 'peta', label: 'Peta GIS', headerTitle: 'Peta Spasial Dapil', icon: <Compass size={13} /> },
-  { id: 'suara', label: 'Suara', headerTitle: 'Sainte-Laguë Kursi', icon: <TrendingUp size={13} /> },
-  { id: 'pemilih', label: 'Pemilih', headerTitle: 'Basis NIK & KK', icon: <Users size={13} /> },
-  { id: 'warung', label: 'Warung', headerTitle: 'Jaringan Warung', icon: <Store size={13} /> },
-  { id: 'lawan', label: 'Lawan', headerTitle: 'Radar Kompetitor', icon: <ShieldAlert size={13} /> },
-  { id: 'tokoh', label: 'Tokoh', headerTitle: 'Jejaring Tokoh', icon: <Network size={13} /> },
-  { id: 'analitik', label: 'Analitik', headerTitle: 'Proyeksi 2029', icon: <BarChart3 size={13} /> },
-  { id: 'kawal', label: 'Kawal TPS', headerTitle: 'Real-Count C1 TPS', icon: <ClipboardCheck size={13} /> },
-  { id: 'ai', label: 'Green AI', headerTitle: 'Strategi Green AI', icon: <Sparkles size={13} /> },
+  { id: 'overview', label: 'Home', headerTitle: 'Executive Command', icon: <LayoutDashboard size={17} /> },
+  { id: 'peta', label: 'Peta', headerTitle: 'Peta Spasial Dapil', icon: <Compass size={17} /> },
+  { id: 'suara', label: 'Suara', headerTitle: 'Sainte-Laguë Kursi', icon: <TrendingUp size={17} /> },
+  { id: 'pemilih', label: 'Data KK', headerTitle: 'Basis NIK & KK', icon: <Users size={17} /> },
+  { id: 'warung', label: 'Warung', headerTitle: 'Jaringan Warung', icon: <Store size={17} /> },
+  { id: 'lawan', label: 'Lawan', headerTitle: 'Radar Kompetitor', icon: <ShieldAlert size={17} /> },
+  { id: 'tokoh', label: 'Tokoh', headerTitle: 'Jejaring Tokoh', icon: <Network size={17} /> },
+  { id: 'analitik', label: 'Analitik', headerTitle: 'Proyeksi 2029', icon: <BarChart3 size={17} /> },
+  { id: 'kawal', label: 'TPS', headerTitle: 'Real-Count C1 TPS', icon: <ClipboardCheck size={17} /> },
+  { id: 'ai', label: 'Green AI', headerTitle: 'Strategi Green AI', icon: <Sparkles size={17} /> },
 ];
-
-const INTEL_MODULES: MobileModuleId[] = ['lawan', 'tokoh', 'analitik', 'kawal', 'ai'];
 
 export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
   onSwitchToDesktop,
@@ -320,6 +318,73 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
     }
   };
 
+  // Scrollable Bottom Navbar Track Refs & Drag-Slide State
+  const navTrackRef = useRef<HTMLDivElement | null>(null);
+  const navItemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
+  const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
+  const [isNavDragging, setIsNavDragging] = useState<boolean>(false);
+  const navDragStartXRef = useRef<number>(0);
+  const navDragStartScrollRef = useRef<number>(0);
+  const navDragMovedRef = useRef<boolean>(false);
+
+  const syncNavScrollEdges = useCallback(() => {
+    const el = navTrackRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    syncNavScrollEdges();
+    window.addEventListener('resize', syncNavScrollEdges);
+    return () => window.removeEventListener('resize', syncNavScrollEdges);
+  }, [syncNavScrollEdges]);
+
+  useEffect(() => {
+    const el = navTrackRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  useEffect(() => {
+    const btn = navItemRefs.current[activeTab];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+    const timer = setTimeout(syncNavScrollEdges, 300);
+    return () => clearTimeout(timer);
+  }, [activeTab, syncNavScrollEdges]);
+
+  const handleNavPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = navTrackRef.current;
+    if (!el || e.button !== 0) return;
+    navDragStartXRef.current = e.clientX;
+    navDragStartScrollRef.current = el.scrollLeft;
+    navDragMovedRef.current = false;
+    setIsNavDragging(true);
+  };
+
+  const handleNavPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isNavDragging || !navTrackRef.current) return;
+    const delta = e.clientX - navDragStartXRef.current;
+    if (Math.abs(delta) > 6) {
+      navDragMovedRef.current = true;
+      navTrackRef.current.scrollLeft = navDragStartScrollRef.current - delta;
+    }
+  };
+
+  const handleNavPointerEnd = () => {
+    setIsNavDragging(false);
+  };
+
   // Filtered voters for Basis Pemilih screen
   const filteredVoters = useMemo(() => {
     return voters.filter((v) => {
@@ -462,30 +527,10 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
               </div>
             </header>
 
-            {/* Horizontal 10-Module Frosted Pill Rail */}
-            <div className="mob-module-rail" role="tablist" aria-label="Daftar 10 Modul Green OS">
-              {MODULE_ITEMS.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`mob-rail-pill ${isActive ? 'active' : ''}`}
-                    onClick={() => switchModule(item.id)}
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
             {/* =============================================================== */}
             {/* MAIN VISUAL SCREEN CONTENT (10 COMPLETE LUXURY MODULES)        */}
             {/* =============================================================== */}
-            <main style={{ padding: '0.75rem 1rem 0', position: 'relative', zIndex: 10 }}>
+            <main style={{ padding: '0.85rem 1rem 0', position: 'relative', zIndex: 10 }}>
               {/* 1. EXECUTIVE OVERVIEW */}
               {activeTab === 'overview' && (
                 <div>
@@ -2066,34 +2111,34 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
             )}
 
             {/* =============================================================== */}
-            {/* POP-UP COMMAND CENTER (6 Quick Actions + 6 Direct Module Jumps) */}
+            {/* POP-UP COMMAND CENTER (6 Aksi Cepat Korlap, Tanpa Redundansi)   */}
             {/* =============================================================== */}
             {isFabOpen && (
               <>
                 <div className="mob-popup-backdrop" onClick={toggleFab} />
                 <div className="mob-popup-menu">
-                  <div style={{ fontSize: '0.67rem', fontWeight: 800, color: '#059669', marginBottom: '7px' }}>
+                  <div style={{ fontSize: '0.69rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
                     Aksi Cepat Lapangan
                   </div>
                   <div className="mob-popup-grid">
                     <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('nik', 'Input NIK')}>
-                      <div className="mob-popup-tile-icon"><FileText size={17} /></div>
+                      <div className="mob-popup-tile-icon"><FileText size={18} /></div>
                       <div className="mob-popup-tile-label">Input NIK</div>
                     </button>
                     <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('kanvas', 'Kanvas')}>
-                      <div className="mob-popup-tile-icon"><CheckSquare size={17} /></div>
+                      <div className="mob-popup-tile-icon"><CheckSquare size={18} /></div>
                       <div className="mob-popup-tile-label">Kanvas</div>
                     </button>
                     <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('foto', 'Foto C1')}>
-                      <div className="mob-popup-tile-icon"><Camera size={17} /></div>
+                      <div className="mob-popup-tile-icon"><Camera size={18} /></div>
                       <div className="mob-popup-tile-label">Foto C1</div>
                     </button>
                     <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('scan', 'Scan KTP')}>
-                      <div className="mob-popup-tile-icon"><Scan size={17} /></div>
+                      <div className="mob-popup-tile-icon"><Scan size={18} /></div>
                       <div className="mob-popup-tile-label">Scan KTP</div>
                     </button>
                     <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('voice', 'Suara')}>
-                      <div className="mob-popup-tile-icon"><Mic size={17} /></div>
+                      <div className="mob-popup-tile-icon"><Mic size={18} /></div>
                       <div className="mob-popup-tile-label">Suara</div>
                     </button>
                     <button
@@ -2101,101 +2146,68 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                       className="mob-popup-tile"
                       onClick={() => switchModule('suara')}
                     >
-                      <div className="mob-popup-tile-icon"><Activity size={17} /></div>
+                      <div className="mob-popup-tile-icon"><Activity size={18} /></div>
                       <div className="mob-popup-tile-label">Simulasi</div>
                     </button>
-                  </div>
-
-                  {/* Direct Module Jump Strip (More than 4 menus!) */}
-                  <div style={{ fontSize: '0.67rem', fontWeight: 800, color: '#475569', margin: '0.75rem 0 0.45rem' }}>
-                    Lompat ke Modul Strategis
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
-                    {[
-                      { id: 'lawan' as MobileModuleId, label: 'Lawan' },
-                      { id: 'tokoh' as MobileModuleId, label: 'Tokoh' },
-                      { id: 'kawal' as MobileModuleId, label: 'Kawal TPS' },
-                      { id: 'pemilih' as MobileModuleId, label: 'Data KK' },
-                      { id: 'analitik' as MobileModuleId, label: 'Analitik' },
-                      { id: 'ai' as MobileModuleId, label: 'Green AI' },
-                    ].map((jump) => (
-                      <button
-                        key={jump.id}
-                        type="button"
-                        onClick={() => switchModule(jump.id)}
-                        style={{
-                          border: '1px solid rgba(10, 92, 54, 0.16)',
-                          background: activeTab === jump.id ? '#042A1B' : '#F4F7F5',
-                          color: activeTab === jump.id ? '#FDE68A' : '#032014',
-                          borderRadius: '11px',
-                          padding: '6px 4px',
-                          fontSize: '0.69rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {jump.label}
-                      </button>
-                    ))}
                   </div>
                 </div>
               </>
             )}
 
             {/* =============================================================== */}
-            {/* FLOATING FROSTED MIRROR NAVBAR (5 Icons + Detached '+' FAB)     */}
+            {/* FLOATING FROSTED MIRROR NAVBAR (Slidable 10-Module Pill + FAB)  */}
             {/* =============================================================== */}
             <nav className="mob-navbar-anchor" aria-label="Navigasi Utama Green OS Mobile">
-              <div className="mob-navbar-pill">
-                <button
-                  type="button"
-                  className={`mob-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
-                  onClick={() => switchModule('overview')}
-                  aria-label="Overview"
+              <div className="mob-navbar-pill-shell">
+                <div
+                  className="mob-nav-fade-left"
+                  style={{ opacity: canScrollLeft ? 1 : 0 }}
+                  aria-hidden="true"
+                />
+                <div
+                  ref={navTrackRef}
+                  className={`mob-navbar-track ${isNavDragging ? 'dragging' : ''}`}
+                  role="tablist"
+                  aria-label="Geser kanan kiri untuk memilih 10 modul Green OS"
+                  onScroll={syncNavScrollEdges}
+                  onPointerDown={handleNavPointerDown}
+                  onPointerMove={handleNavPointerMove}
+                  onPointerUp={handleNavPointerEnd}
+                  onPointerLeave={handleNavPointerEnd}
+                  onPointerCancel={handleNavPointerEnd}
                 >
-                  <LayoutDashboard size={19} />
-                  {activeTab === 'overview' && <span className="mob-nav-dot" />}
-                </button>
-
-                <button
-                  type="button"
-                  className={`mob-nav-item ${activeTab === 'peta' ? 'active' : ''}`}
-                  onClick={() => switchModule('peta')}
-                  aria-label="Peta Wilayah"
-                >
-                  <Compass size={19} />
-                  {activeTab === 'peta' && <span className="mob-nav-dot" />}
-                </button>
-
-                <button
-                  type="button"
-                  className={`mob-nav-item ${activeTab === 'suara' ? 'active' : ''}`}
-                  onClick={() => switchModule('suara')}
-                  aria-label="Kekuatan Suara"
-                >
-                  <TrendingUp size={19} />
-                  {activeTab === 'suara' && <span className="mob-nav-dot" />}
-                </button>
-
-                <button
-                  type="button"
-                  className={`mob-nav-item ${activeTab === 'warung' || activeTab === 'pemilih' ? 'active' : ''}`}
-                  onClick={() => switchModule('warung')}
-                  aria-label="Warung & Basis"
-                >
-                  <Store size={19} />
-                  {(activeTab === 'warung' || activeTab === 'pemilih') && <span className="mob-nav-dot" />}
-                </button>
-
-                <button
-                  type="button"
-                  className={`mob-nav-item ${INTEL_MODULES.includes(activeTab) ? 'active' : ''}`}
-                  onClick={() => switchModule(INTEL_MODULES.includes(activeTab) ? activeTab : 'lawan')}
-                  aria-label="Intelijen & AI"
-                >
-                  <Sparkles size={19} />
-                  {INTEL_MODULES.includes(activeTab) && <span className="mob-nav-dot" />}
-                </button>
+                  {MODULE_ITEMS.map((item) => {
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        ref={(el) => {
+                          navItemRefs.current[item.id] = el;
+                        }}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={item.headerTitle}
+                        className={`mob-nav-item ${isActive ? 'active' : ''}`}
+                        onClick={() => {
+                          if (navDragMovedRef.current) {
+                            navDragMovedRef.current = false;
+                            return;
+                          }
+                          switchModule(item.id);
+                        }}
+                      >
+                        {item.icon}
+                        <span className="mob-nav-label">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div
+                  className="mob-nav-fade-right"
+                  style={{ opacity: canScrollRight ? 1 : 0 }}
+                  aria-hidden="true"
+                />
               </div>
 
               <button
