@@ -1,0 +1,615 @@
+/* ==========================================================================
+   GREEN OS · LUXURY MOBILE APP STYLING (FROSTED MIRROR & EMERALD LUXURY)
+   ========================================================================== */
+
+:root {
+  --mob-emerald-deep: #032014;
+  --mob-emerald-rich: #064E3B;
+  --mob-emerald-vivid: #0A5C36;
+  --mob-emerald-mint: #10B981;
+  --mob-emerald-light: #D1FAE5;
+  --mob-gold-mandate: #F2C96B;
+  --mob-gold-deep: #D97706;
+  --mob-text-main: #0F172A;
+  --mob-text-muted: #64748B;
+  --mob-text-light: #94A3B8;
+  --mob-glass-bg: rgba(255, 255, 255, 0.78);
+  --mob-glass-subtle: rgba(255, 255, 255, 0.65);
+  --mob-glass-card: rgba(255, 255, 255, 0.88);
+  --mob-glass-border: rgba(255, 255, 255, 0.85);
+  --mob-glass-border-subtle: rgba(10, 92, 54, 0.12);
+  --mob-shadow-luxury: 0 16px 36px -10px rgba(4, 42, 27, 0.22), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --mob-shadow-elevated: 0 24px 50px -12px rgba(4, 42, 27, 0.32), 0 4px 14px rgba(0, 0, 0, 0.06);
+  --mob-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mob-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Base Mobile Shell */
+.mob-app-root {
+  font-family: var(--mob-font-sans);
+  background: #F4F7F5;
+  color: var(--mob-text-main);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  padding-bottom: 110px; /* Space for floating bottom nav */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ambient Luxury Emerald Mesh Background */
+.mob-ambient-mesh {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.mob-mesh-orb-1 {
+  position: absolute;
+  top: -120px;
+  right: -80px;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(10, 92, 54, 0.05) 55%, transparent 70%);
+  filter: blur(48px);
+  animation: mobFloatOrb 14s ease-in-out infinite alternate;
+}
+
+.mob-mesh-orb-2 {
+  position: absolute;
+  top: 35%;
+  left: -120px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 201, 107, 0.15) 0%, rgba(217, 119, 6, 0.04) 55%, transparent 70%);
+  filter: blur(52px);
+  animation: mobFloatOrb 18s ease-in-out infinite alternate-reverse;
+}
+
+.mob-mesh-orb-3 {
+  position: absolute;
+  bottom: 80px;
+  right: -60px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(10, 92, 54, 0.16) 0%, rgba(6, 78, 59, 0.04) 55%, transparent 70%);
+  filter: blur(45px);
+}
+
+@keyframes mobFloatOrb {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-20px, 30px) scale(1.08); }
+  100% { transform: translate(25px, -20px) scale(0.96); }
+}
+
+/* Frosted Mirror Card Base */
+.mob-frosted-card {
+  position: relative;
+  background: var(--mob-glass-card);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid var(--mob-glass-border);
+  border-radius: 24px;
+  box-shadow: var(--mob-shadow-luxury), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  padding: 1.25rem;
+  margin-bottom: 1.15rem;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  z-index: 1;
+}
+
+.mob-frosted-card:active {
+  transform: scale(0.99);
+}
+
+/* Floating Top Header */
+.mob-top-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.15rem;
+  background: rgba(244, 247, 245, 0.82);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(10, 92, 54, 0.08);
+  box-shadow: 0 4px 20px rgba(4, 42, 27, 0.03);
+}
+
+.mob-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FFFFFF;
+  border: 1px solid rgba(10, 92, 54, 0.16);
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--mob-emerald-vivid);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(4, 42, 27, 0.06);
+  transition: all 0.18s ease;
+}
+
+.mob-back-btn:active {
+  transform: scale(0.94);
+  background: #E8F5EE;
+}
+
+.mob-header-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--mob-emerald-deep);
+  text-align: center;
+}
+
+.mob-header-chip {
+  background: linear-gradient(135deg, #042A1B 0%, #0A5C36 100%);
+  color: #FFFFFF;
+  border-radius: 9999px;
+  padding: 5px 11px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--mob-font-mono);
+  box-shadow: 0 4px 12px rgba(4, 42, 27, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mob-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mob-gold-mandate);
+  box-shadow: 0 0 8px var(--mob-gold-mandate);
+  animation: mobPulse 1.8s infinite;
+}
+
+@keyframes mobPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.3); }
+}
+
+/* ==========================================================================
+   FLOATING FROSTED MIRROR NAVBAR (Reference Image 1 & 2)
+   ========================================================================== */
+.mob-navbar-anchor {
+  position: fixed;
+  bottom: 22px;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+/* Main Pill Bar */
+.mob-navbar-pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--mob-glass-bg);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid var(--mob-glass-border);
+  border-radius: 9999px;
+  padding: 6px 8px;
+  box-shadow: var(--mob-shadow-elevated), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Nav Item inside Pill */
+.mob-nav-item {
+  position: relative;
+  border: none;
+  background: transparent;
+  width: 52px;
+  height: 48px;
+  border-radius: 9999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #64748B;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mob-nav-item:active {
+  transform: scale(0.92);
+}
+
+.mob-nav-item.active {
+  background: #FFFFFF;
+  color: var(--mob-emerald-deep);
+  box-shadow: 0 4px 14px rgba(4, 42, 27, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  width: 60px;
+}
+
+.mob-nav-item.active svg {
+  color: var(--mob-emerald-deep);
+  transform: translateY(-1px);
+}
+
+.mob-nav-dot {
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--mob-emerald-vivid);
+}
+
+/* Circular Floating Action Button (+) */
+.mob-fab-btn {
+  pointer-events: auto;
+  border: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--mob-glass-bg);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid var(--mob-glass-border);
+  box-shadow: var(--mob-shadow-elevated), inset 0 1px 1.5px rgba(255, 255, 255, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--mob-emerald-deep);
+  transition: all 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mob-fab-btn:active {
+  transform: scale(0.9);
+}
+
+.mob-fab-btn.open {
+  background: #FFFFFF;
+  color: #EF4444;
+  box-shadow: 0 12px 30px rgba(239, 68, 68, 0.22);
+}
+
+.mob-fab-icon {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mob-fab-icon.rotated {
+  transform: rotate(45deg);
+}
+
+/* ==========================================================================
+   POP-UP QUICK ACTION CONTAINER (Reference Image 2)
+   ========================================================================== */
+.mob-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 42, 27, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 950;
+  animation: mobFadeIn 0.2s ease both;
+}
+
+@keyframes mobFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mob-popup-menu {
+  position: fixed;
+  bottom: 96px;
+  right: 1.25rem;
+  z-index: 990;
+  width: 320px;
+  max-width: calc(100vw - 2.5rem);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(36px) saturate(220%);
+  -webkit-backdrop-filter: blur(36px) saturate(220%);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 28px;
+  padding: 1.15rem;
+  box-shadow: 0 28px 70px -10px rgba(4, 42, 27, 0.38), 0 4px 18px rgba(0, 0, 0, 0.08), inset 0 1px 2px rgba(255, 255, 255, 1);
+  animation: mobPopUpSpring 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes mobPopUpSpring {
+  0% {
+    opacity: 0;
+    transform: scale(0.82) translateY(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.mob-popup-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.mob-popup-tile {
+  border: none;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 18px;
+  padding: 0.85rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(4, 42, 27, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mob-popup-tile:active {
+  transform: scale(0.92);
+  background: #E8F5EE;
+  border-color: rgba(10, 92, 54, 0.3);
+}
+
+.mob-popup-tile-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(4, 42, 27, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mob-emerald-vivid);
+}
+
+.mob-popup-tile-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #334155;
+  text-align: center;
+}
+
+/* ==========================================================================
+   SLIDE-UP FROSTED MIRROR CONTAINER ("Container Baru" / Detail Sheet)
+   ========================================================================== */
+.mob-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 42, 27, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 1100;
+  animation: mobFadeIn 0.22s ease both;
+}
+
+.mob-sheet-container {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: 88vh;
+  z-index: 1200;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(36px) saturate(200%);
+  -webkit-backdrop-filter: blur(36px) saturate(200%);
+  border-top-left-radius: 32px;
+  border-top-right-radius: 32px;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-left: 1px solid rgba(255, 255, 255, 0.85);
+  border-right: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 -16px 60px rgba(4, 42, 27, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: mobSheetSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes mobSheetSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.mob-sheet-header {
+  padding: 1rem 1.25rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(10, 92, 54, 0.08);
+}
+
+.mob-sheet-drag-handle {
+  width: 44px;
+  height: 5px;
+  background: #CBD5E1;
+  border-radius: 9999px;
+  margin: 0 auto 0.6rem;
+}
+
+.mob-sheet-close-btn {
+  border: none;
+  background: #F1F5F3;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+
+.mob-sheet-close-btn:active {
+  transform: scale(0.9);
+  background: #E2E8F0;
+}
+
+.mob-sheet-body {
+  padding: 1.25rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  max-height: calc(88vh - 75px);
+}
+
+/* Luxury Action Pills ("Detail" / "Selengkapnya") */
+.mob-detail-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(10, 92, 54, 0.08);
+  border: 1px solid rgba(10, 92, 54, 0.18);
+  border-radius: 9999px;
+  padding: 5px 13px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--mob-emerald-vivid);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.mob-detail-pill:active {
+  transform: scale(0.94);
+  background: rgba(10, 92, 54, 0.16);
+}
+
+.mob-gold-pill {
+  background: rgba(242, 201, 107, 0.2);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  color: #92400E;
+}
+
+/* Rich Emerald Visual Hero */
+.mob-hero-visual {
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  background: linear-gradient(145deg, #032014 0%, #064E3B 55%, #0A5C36 100%);
+  border: 1px solid rgba(242, 201, 107, 0.3);
+  box-shadow: 0 16px 40px -10px rgba(3, 32, 20, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  padding: 1.4rem;
+  color: #FFFFFF;
+  margin-bottom: 1.25rem;
+}
+
+.mob-hero-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.mob-hero-avatar-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  padding: 2.5px;
+  background: linear-gradient(135deg, #F2C96B 0%, #10B981 100%);
+  box-shadow: 0 8px 24px rgba(242, 201, 107, 0.25);
+  flex-shrink: 0;
+}
+
+.mob-hero-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  background: #042A1B;
+}
+
+.mob-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(242, 201, 107, 0.18);
+  border: 1px solid rgba(242, 201, 107, 0.4);
+  color: var(--mob-gold-mandate);
+  border-radius: 9999px;
+  padding: 3px 9px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.3rem;
+}
+
+.mob-stat-capsule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.mob-stat-capsule {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  padding: 0.65rem 0.45rem;
+  text-align: center;
+}
+
+.mob-stat-capsule-val {
+  font-family: var(--mob-font-mono);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.mob-stat-capsule-lbl {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 2px;
+}
+
+/* Image Slots with Luxury Glass Badge */
+.mob-image-slot {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  height: 170px;
+  margin-bottom: 1rem;
+  box-shadow: 0 10px 25px rgba(4, 42, 27, 0.12);
+}
+
+.mob-image-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.mob-image-slot-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 42, 27, 0.05) 0%, rgba(4, 42, 27, 0.75) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1rem;
+  color: #FFFFFF;
+}

@@ -45,9 +45,11 @@ import {
   Menu,
   Printer,
   ClipboardCheck,
-  Shield
+  Shield,
+  Smartphone
 } from 'lucide-react';
 import './green-command-mint.css';
+import { GreenMobileApp } from './GreenMobileApp';
 
 const SainteLagueSimulatorView = lazy(() =>
   import('./SainteLagueSimulatorView').then((m) => ({ default: m.SainteLagueSimulatorView }))
@@ -427,6 +429,24 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
     const label = titleMap[activeTab] || 'Overview';
     document.title = `${label} · Green OS Banten III`;
   }, [activeTab]);
+
+  const isMobilePath =
+    currentPath.endsWith('/mobile') ||
+    currentPath.endsWith('/app') ||
+    currentPath.endsWith('/m');
+
+  const [isMobileModeForced, setIsMobileModeForced] = useState<boolean>(() => isMobilePath);
+  const [isWindowMobile, setIsWindowMobile] = useState<boolean>(() => {
+    return typeof window !== 'undefined' ? window.innerWidth <= 860 : false;
+  });
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsWindowMobile(window.innerWidth <= 860);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const isGreenDomain =
     typeof window !== 'undefined' &&
@@ -1119,6 +1139,19 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
 
   const hoveredPoint = hoveredMonth !== null ? chartData[hoveredMonth] || chartData[0] : null;
 
+  if (isMobileModeForced || isWindowMobile || isMobilePath) {
+    return (
+      <GreenMobileApp
+        onSwitchToDesktop={() => {
+          setIsMobileModeForced(false);
+          if (isMobilePath) {
+            navigate('/green');
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <div className="mint-dashboard-wrapper">
       {isMobileNavOpen && (
@@ -1440,6 +1473,34 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
                 <span>Realtime Aktif</span>
               </span>
             )}
+
+            {/* Mobile App Luxury Switcher */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileModeForced(true);
+                navigate('/green/mobile');
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'linear-gradient(135deg, #042A1B 0%, #0A5C36 100%)',
+                border: '1px solid rgba(242, 201, 107, 0.4)',
+                color: '#F2C96B',
+                borderRadius: '9999px',
+                padding: '0.35rem 0.85rem',
+                fontSize: '0.74rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(4, 42, 27, 0.25)',
+                transition: 'all 0.18s ease',
+              }}
+              title="Buka Antarmuka Mobile App Luxury"
+            >
+              <Smartphone size={14} />
+              <span>Mobile App Luxury</span>
+            </button>
 
             {/* Territory Region Selector */}
             <div className="mint-popover-anchor">
