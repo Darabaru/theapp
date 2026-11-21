@@ -49,7 +49,7 @@ import {
   Smartphone
 } from 'lucide-react';
 import './green-command-mint.css';
-import { GreenMobileApp } from './GreenMobileApp';
+import { GreenMobileApp, type MobileModuleId } from './GreenMobileApp';
 
 const SainteLagueSimulatorView = lazy(() =>
   import('./SainteLagueSimulatorView').then((m) => ({ default: m.SainteLagueSimulatorView }))
@@ -1139,9 +1139,24 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
 
   const hoveredPoint = hoveredMonth !== null ? chartData[hoveredMonth] || chartData[0] : null;
 
+  const desktopToMobileMap: Record<string, MobileModuleId> = {
+    overview: 'overview',
+    dapil: 'peta',
+    sainte: 'suara',
+    voter: 'pemilih',
+    warung: 'warung',
+    rival: 'lawan',
+    relasi: 'tokoh',
+    analytics: 'analitik',
+    kawal: 'kawal',
+    help: 'ai',
+    settings: 'overview',
+  };
+
   if (isMobileModeForced || isWindowMobile || isMobilePath) {
     return (
       <GreenMobileApp
+        initialTab={desktopToMobileMap[activeTab] || 'overview'}
         onSwitchToDesktop={() => {
           setIsMobileModeForced(false);
           if (isMobilePath) {
@@ -1479,7 +1494,6 @@ const GreenCommandMintDashboardInner: React.FC<{ session?: Session | null }> = (
               type="button"
               onClick={() => {
                 setIsMobileModeForced(true);
-                navigate('/green/mobile');
               }}
               style={{
                 display: 'inline-flex',

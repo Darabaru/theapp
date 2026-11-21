@@ -1,16 +1,19 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Calendar,
-  Layers,
-  Users,
+  LayoutDashboard,
+  Compass,
+  TrendingUp,
   Store,
+  Sparkles,
   Plus,
   X,
   ChevronLeft,
   ChevronRight,
-  TrendingUp,
-  ShieldCheck,
-  CheckCircle2,
+  Users,
+  ShieldAlert,
+  Network,
+  BarChart3,
+  ClipboardCheck,
   FileText,
   CheckSquare,
   Camera,
@@ -19,36 +22,98 @@ import {
   Activity,
   ArrowUpRight,
   Maximize2,
-  Download,
-  Share2,
-  Sparkles,
+  Minimize2,
+  Smartphone,
   Award,
-  Compass,
-  MapPin,
-  Flame,
-  Volume2,
+  ShieldCheck,
+  Search,
+  CheckCircle2,
+  Monitor,
+  SlidersHorizontal,
 } from 'lucide-react';
 import './green-mobile-luxury.css';
+import {
+  MOBILE_KECAMATANS,
+  MobileKecamatan,
+  MobileKelurahan,
+  computeSainteLagueSeats,
+  MOBILE_VOTERS,
+  MobileVoterRecord,
+  MOBILE_WARUNGS,
+  MOBILE_RIVALS,
+  TOKOH_CONSTELLATION,
+  TokohNode,
+  MOBILE_TPS_C1,
+  GREEN_AI_PRESETS,
+  FIELD_GALLERY_SLOTS,
+} from './mobile/mobileData';
+import {
+  LuxuryDualDialGauge,
+  VelocityAreaChart,
+  TangerangMobileGisMap,
+  ParliamentSeatArc,
+  CompetitorRadarSvg,
+  TokohConstellationSvg,
+  ForecastTrajectorySvg,
+  VoterFunnelSvg,
+} from './mobile/MobileVisuals';
 
-// Type definitions for Smart Activity Stack
+export type MobileModuleId =
+  | 'overview'
+  | 'peta'
+  | 'suara'
+  | 'pemilih'
+  | 'warung'
+  | 'lawan'
+  | 'tokoh'
+  | 'analitik'
+  | 'kawal'
+  | 'ai';
+
 export interface ActivityItem {
   id: string;
-  type: 'detail' | 'quick-action' | 'map-drilldown' | 'tab' | 'scanner' | 'camera' | 'voicenote';
+  type: 'tab' | 'detail' | 'fab-menu' | 'quick-action' | 'map-drilldown' | 'kelurahan';
   title: string;
-  data?: any;
+  data?: unknown;
 }
-
-export type MobileTab = 'overview' | 'wilayah' | 'suara' | 'warung';
 
 interface GreenMobileAppProps {
   onSwitchToDesktop?: () => void;
+  initialTab?: MobileModuleId;
 }
 
-export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({ onSwitchToDesktop }) => {
-  // Navigation & Activity Stack State
-  const [activeTab, setActiveTab] = useState<MobileTab>('overview');
+const MODULE_ITEMS: Array<{
+  id: MobileModuleId;
+  label: string;
+  headerTitle: string;
+  icon: React.ReactNode;
+}> = [
+  { id: 'overview', label: 'Overview', headerTitle: 'Executive Command', icon: <LayoutDashboard size={13} /> },
+  { id: 'peta', label: 'Peta GIS', headerTitle: 'Peta Spasial Dapil', icon: <Compass size={13} /> },
+  { id: 'suara', label: 'Suara', headerTitle: 'Sainte-Laguë Kursi', icon: <TrendingUp size={13} /> },
+  { id: 'pemilih', label: 'Pemilih', headerTitle: 'Basis NIK & KK', icon: <Users size={13} /> },
+  { id: 'warung', label: 'Warung', headerTitle: 'Jaringan Warung', icon: <Store size={13} /> },
+  { id: 'lawan', label: 'Lawan', headerTitle: 'Radar Kompetitor', icon: <ShieldAlert size={13} /> },
+  { id: 'tokoh', label: 'Tokoh', headerTitle: 'Jejaring Tokoh', icon: <Network size={13} /> },
+  { id: 'analitik', label: 'Analitik', headerTitle: 'Proyeksi 2029', icon: <BarChart3 size={13} /> },
+  { id: 'kawal', label: 'Kawal TPS', headerTitle: 'Real-Count C1 TPS', icon: <ClipboardCheck size={13} /> },
+  { id: 'ai', label: 'Green AI', headerTitle: 'Strategi Green AI', icon: <Sparkles size={13} /> },
+];
+
+const INTEL_MODULES: MobileModuleId[] = ['lawan', 'tokoh', 'analitik', 'kawal', 'ai'];
+
+export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
+  onSwitchToDesktop,
+  initialTab = 'overview',
+}) => {
+  // Showcase Layout Mode on Desktop
+  const [isFullWidthDesktop, setIsFullWidthDesktop] = useState<boolean>(false);
+
+  // Primary Module Navigation & Smart Activity Stack
+  const [activeTab, setActiveTab] = useState<MobileModuleId>(initialTab);
   const [activityStack, setActivityStack] = useState<ActivityItem[]>([]);
   const [isFabOpen, setIsFabOpen] = useState<boolean>(false);
+  const [activeQuickAction, setActiveQuickAction] = useState<string | null>(null);
   const [activeDetail, setActiveDetail] = useState<{
     id: string;
     title: string;
@@ -56,120 +121,180 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({ onSwitchToDeskto
     content: React.ReactNode;
   } | null>(null);
 
-  // Quick Action Sheet State
-  const [activeQuickAction, setActiveQuickAction] = useState<string | null>(null);
-
-  // Interactive States
-  const [activeKecamatan, setActiveKecamatan] = useState<string | null>(null);
-  const [isRecordingVoice, setIsRecordingVoice] = useState<boolean>(false);
-  const [voiceSeconds, setVoiceSeconds] = useState<number>(0);
-  const [scannedNik, setScannedNik] = useState<string | null>(null);
-  const [isScanning, setIsScanning] = useState<boolean>(false);
-
-  // Voice note timer effect
-  useEffect(() => {
-    let interval: any = null;
-    if (isRecordingVoice) {
-      interval = setInterval(() => {
-        setVoiceSeconds((prev) => prev + 1);
-      }, 1000);
-    } else {
-      setVoiceSeconds(0);
-    }
-    return () => clearInterval(interval);
-  }, [isRecordingVoice]);
-
-  // SMART ACTIVITY STACK PUSH
-  const pushActivity = useCallback((item: ActivityItem) => {
-    setActivityStack((prev) => [...prev, item]);
-    // Push fake browser history state so Android/iOS back button triggers popstate
-    window.history.pushState({ activityId: item.id }, '');
+  // In-Phone Frosted Mirror Toast
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const triggerToast = useCallback((msg: string) => {
+    setToastMsg(msg);
   }, []);
 
-  // SMART ACTIVITY STACK POP (The core "Tombol Back Kembali ke Aktivitas Sebelumnya")
+  useEffect(() => {
+    if (!toastMsg) return;
+    const t = setTimeout(() => setToastMsg(null), 3200);
+    return () => clearTimeout(t);
+  }, [toastMsg]);
+
+  // Interactive State across the 10 Modules
+  const [cityFilter, setCityFilter] = useState<string>('ALL');
+  const [mapMetric, setMapMetric] = useState<'quota' | 'opportunity' | 'warung'>('quota');
+  const [selectedKecamatan, setSelectedKecamatan] = useState<MobileKecamatan | null>(null);
+  const [selectedKelurahan, setSelectedKelurahan] = useState<MobileKelurahan | null>(null);
+
+  const [simPkbVotes, setSimPkbVotes] = useState<number>(142800);
+  const [selectedSeatNo, setSelectedSeatNo] = useState<number>(1);
+  const simSeats = useMemo(() => computeSainteLagueSeats(simPkbVotes), [simPkbVotes]);
+
+  const [voters, setVoters] = useState<MobileVoterRecord[]>(MOBILE_VOTERS);
+  const [voterSearch, setVoterSearch] = useState<string>('');
+  const [voterChannelFilter, setVoterChannelFilter] = useState<string>('ALL');
+
+  const [warungStocks, setWarungStocks] = useState<Record<string, number>>(() =>
+    Object.fromEntries(MOBILE_WARUNGS.map((w) => [w.id, w.stockPct]))
+  );
+
+  const [selectedRivalId, setSelectedRivalId] = useState<string>(MOBILE_RIVALS[0].id);
+  const [selectedTokoh, setSelectedTokoh] = useState<TokohNode>(TOKOH_CONSTELLATION[0]);
+  const [forecastYear, setForecastYear] = useState<number>(2029);
+  const [selectedAiPresetId, setSelectedAiPresetId] = useState<string>(GREEN_AI_PRESETS[0].id);
+
+  // Quick Action Sub-States
+  const [nikFormName, setNikFormName] = useState<string>('');
+  const [nikFormNumber, setNikFormNumber] = useState<string>('');
+  const [nikFormChannel, setNikFormChannel] = useState<MobileVoterRecord['channel']>('Posyandu');
+  const [kanvasChecked, setKanvasChecked] = useState<boolean[]>([true, true, false, false]);
+  const [isScanning, setIsScanning] = useState<boolean>(false);
+  const [scannedNik, setScannedNik] = useState<string>('3674032911920008');
+  const [isRecordingVoice, setIsRecordingVoice] = useState<boolean>(false);
+  const [voiceSeconds, setVoiceSeconds] = useState<number>(0);
+
+  useEffect(() => {
+    if (!isRecordingVoice) return;
+    const iv = setInterval(() => setVoiceSeconds((s) => s + 1), 1000);
+    return () => clearInterval(iv);
+  }, [isRecordingVoice]);
+
+  // ============================================================================
+  // SMART ACTIVITY STACK ENGINE (Tombol Back = Kembali ke Aktivitas Sebelumnya)
+  // ============================================================================
+  const pushActivity = useCallback((item: ActivityItem) => {
+    setActivityStack((prev) => [...prev, item]);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ greenMobActivity: item.id }, '');
+    }
+  }, []);
+
   const handleBack = useCallback(() => {
     if (activityStack.length === 0) {
+      if (selectedKelurahan) {
+        setSelectedKelurahan(null);
+        return;
+      }
+      if (selectedKecamatan) {
+        setSelectedKecamatan(null);
+        return;
+      }
       if (activeTab !== 'overview') {
         setActiveTab('overview');
       }
       return;
     }
 
-    const currentTop = activityStack[activityStack.length - 1];
-    setActivityStack((prev) => prev.slice(0, -1));
+    const popped = activityStack[activityStack.length - 1];
+    const remaining = activityStack.slice(0, -1);
+    setActivityStack(remaining);
 
-    // Teardown the specific active container / popup based on popped activity
-    if (currentTop.type === 'quick-action') {
-      setIsFabOpen(false);
-      setActiveQuickAction(null);
-    } else if (currentTop.type === 'detail') {
+    if (popped.type === 'detail') {
       setActiveDetail(null);
-    } else if (currentTop.type === 'map-drilldown') {
-      setActiveKecamatan(null);
-    } else if (currentTop.type === 'scanner' || currentTop.type === 'camera' || currentTop.type === 'voicenote') {
+    } else if (popped.type === 'quick-action') {
       setActiveQuickAction(null);
-      setIsRecordingVoice(false);
       setIsScanning(false);
-    } else if (currentTop.type === 'tab') {
-      // Restore previous tab from stack
-      const prevTabItem = activityStack
-        .slice(0, -1)
-        .reverse()
-        .find((item) => item.type === 'tab');
-      if (prevTabItem) {
-        setActiveTab(prevTabItem.data as MobileTab);
-      } else {
-        setActiveTab('overview');
-      }
+      setIsRecordingVoice(false);
+      setVoiceSeconds(0);
+    } else if (popped.type === 'fab-menu') {
+      setIsFabOpen(false);
+    } else if (popped.type === 'kelurahan') {
+      setSelectedKelurahan(null);
+      setActiveDetail(null);
+    } else if (popped.type === 'map-drilldown') {
+      setSelectedKelurahan(null);
+      setSelectedKecamatan(null);
+    } else if (popped.type === 'tab') {
+      const prevTab = [...remaining].reverse().find((a) => a.type === 'tab');
+      setSelectedKelurahan(null);
+      setSelectedKecamatan(null);
+      setActiveTab(prevTab ? (prevTab.data as MobileModuleId) : 'overview');
     }
-  }, [activityStack, activeTab]);
+  }, [activityStack, activeTab, selectedKecamatan, selectedKelurahan]);
 
-  // Listen to browser hardware back button
   useEffect(() => {
     const onPopState = () => {
-      if (activityStack.length > 0) {
+      if (activityStack.length > 0 || activeTab !== 'overview' || selectedKecamatan) {
         handleBack();
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [activityStack, handleBack]);
+  }, [activityStack.length, activeTab, selectedKecamatan, handleBack]);
 
-  // Tab switcher with stack logging
-  const switchTab = (tab: MobileTab) => {
-    if (activeTab === tab) return;
+  const switchModule = (modId: MobileModuleId) => {
     setIsFabOpen(false);
     setActiveDetail(null);
-    setActiveKecamatan(null);
     setActiveQuickAction(null);
+    if (modId === activeTab) {
+      if (selectedKecamatan || selectedKelurahan) {
+        setSelectedKelurahan(null);
+        setSelectedKecamatan(null);
+      }
+      return;
+    }
+    setSelectedKelurahan(null);
+    setSelectedKecamatan(null);
     pushActivity({
-      id: `tab-${tab}`,
+      id: `tab-${modId}`,
       type: 'tab',
-      title: tab === 'overview' ? 'Overview' : tab === 'wilayah' ? 'Peta Spasial' : tab === 'suara' ? 'Kekuatan Suara' : 'Jaringan Warung',
-      data: tab,
+      title: MODULE_ITEMS.find((m) => m.id === modId)?.label || modId,
+      data: modId,
     });
-    setActiveTab(tab);
+    setActiveTab(modId);
   };
 
-  // Open detail container ("Container Baru" with minimal words)
-  const openDetailContainer = (id: string, title: string, category: string, content: React.ReactNode) => {
+  const openDetailContainer = (
+    id: string,
+    title: string,
+    category: string,
+    content: React.ReactNode
+  ) => {
     setActiveDetail({ id, title, category, content });
+    pushActivity({ id: `detail-${id}`, type: 'detail', title, data: { id } });
+  };
+
+  const handleSelectKecamatan = (kec: MobileKecamatan) => {
+    setSelectedKecamatan(kec);
+    setSelectedKelurahan(null);
     pushActivity({
-      id: `detail-${id}`,
-      type: 'detail',
-      title,
-      data: { id, category },
+      id: `map-${kec.id}`,
+      type: 'map-drilldown',
+      title: `Kec. ${kec.name}`,
+      data: kec.id,
     });
   };
 
-  // Open quick action modal from FAB grid
-  const handleQuickActionClick = (actionId: string, title: string) => {
+  const handleSelectKelurahan = (kel: MobileKelurahan) => {
+    setSelectedKelurahan(kel);
+    pushActivity({
+      id: `kel-${kel.id}`,
+      type: 'kelurahan',
+      title: `Kel. ${kel.name}`,
+      data: kel.id,
+    });
+  };
+
+  const openQuickActionSheet = (actionId: string, label: string) => {
     setIsFabOpen(false);
     setActiveQuickAction(actionId);
     pushActivity({
       id: `action-${actionId}`,
       type: 'quick-action',
-      title,
+      title: label,
       data: actionId,
     });
 
@@ -177,1189 +302,1916 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({ onSwitchToDeskto
       setIsScanning(true);
       setTimeout(() => {
         setScannedNik('3674032911920008');
+        setNikFormNumber('3674032911920008');
         setIsScanning(false);
-      }, 1600);
+      }, 1400);
     }
   };
 
-  // Active Title for Header
-  const currentHeaderTitle = useMemo(() => {
-    if (activeDetail) return activeDetail.title;
-    if (activeQuickAction) {
-      if (activeQuickAction === 'nik') return 'Input NIK & KK';
-      if (activeQuickAction === 'kanvas') return 'Kanvas Lapangan';
-      if (activeQuickAction === 'foto') return 'Kamera Bukti C1';
-      if (activeQuickAction === 'scan') return 'Pemindai KTP OCR';
-      if (activeQuickAction === 'voice') return 'Memo Suara Intelijen';
-      if (activeQuickAction === 'sainte') return 'Kalkulator Kursi';
+  const toggleFab = () => {
+    if (isFabOpen) {
+      setIsFabOpen(false);
+      if (activityStack[activityStack.length - 1]?.type === 'fab-menu') {
+        setActivityStack((prev) => prev.slice(0, -1));
+      }
+    } else {
+      setIsFabOpen(true);
+      pushActivity({ id: 'fab-menu', type: 'fab-menu', title: 'Menu Cepat' });
     }
-    if (activeTab === 'wilayah' && activeKecamatan) return `Kecamatan ${activeKecamatan}`;
-    if (activeTab === 'overview') return 'Executive Command';
-    if (activeTab === 'wilayah') return 'Radar Teritorial';
-    if (activeTab === 'suara') return 'Mandat Sainte-Laguë';
-    if (activeTab === 'warung') return 'Basis Grassroots';
-    return 'Green OS Banten III';
-  }, [activeDetail, activeQuickAction, activeTab, activeKecamatan]);
+  };
+
+  // Filtered voters for Basis Pemilih screen
+  const filteredVoters = useMemo(() => {
+    return voters.filter((v) => {
+      const q = voterSearch.trim().toLowerCase();
+      const matchText =
+        !q ||
+        v.name.toLowerCase().includes(q) ||
+        v.kelurahan.toLowerCase().includes(q) ||
+        v.kecamatan.toLowerCase().includes(q);
+      const matchChan = voterChannelFilter === 'ALL' || v.channel === voterChannelFilter;
+      return matchText && matchChan;
+    });
+  }, [voters, voterSearch, voterChannelFilter]);
+
+  const activeModuleMeta = MODULE_ITEMS.find((m) => m.id === activeTab) || MODULE_ITEMS[0];
+  const headerTitle = activeDetail
+    ? activeDetail.title
+    : selectedKelurahan
+    ? `Kel. ${selectedKelurahan.name}`
+    : selectedKecamatan
+    ? `Kec. ${selectedKecamatan.name}`
+    : activeModuleMeta.headerTitle;
+
+  const canGoBack =
+    activityStack.length > 0 ||
+    activeTab !== 'overview' ||
+    Boolean(selectedKecamatan) ||
+    Boolean(selectedKelurahan) ||
+    isFabOpen;
+
+  const activeRival = MOBILE_RIVALS.find((r) => r.id === selectedRivalId) || MOBILE_RIVALS[0];
+  const activeAiPreset = GREEN_AI_PRESETS.find((p) => p.id === selectedAiPresetId) || GREEN_AI_PRESETS[0];
 
   return (
-    <div className="mob-app-root">
-      {/* Ambient Luxury Emerald Mesh */}
-      <div className="mob-ambient-mesh" aria-hidden="true">
-        <div className="mob-mesh-orb-1" />
-        <div className="mob-mesh-orb-2" />
-        <div className="mob-mesh-orb-3" />
+    <div className={`mob-stage-wrapper ${isFullWidthDesktop ? 'full-width' : ''}`}>
+      {/* Desktop Stage Showcase Toolbar (hidden automatically on <= 640px mobile) */}
+      <div className="mob-stage-controls">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#FFFFFF', fontSize: '0.76rem', fontWeight: 700, paddingLeft: '6px' }}>
+          <img src="/assets/logo-pkb.png" alt="PKB" style={{ width: '18px', height: '18px', objectFit: 'contain' }} />
+          <span>Green OS Mobile · Mode Eksekutif</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <button
+            type="button"
+            className={`mob-stage-btn ${!isFullWidthDesktop ? 'active' : ''}`}
+            onClick={() => setIsFullWidthDesktop(false)}
+          >
+            <Smartphone size={13} />
+            <span>Ponsel</span>
+          </button>
+          <button
+            type="button"
+            className={`mob-stage-btn ${isFullWidthDesktop ? 'active' : ''}`}
+            onClick={() => setIsFullWidthDesktop(true)}
+          >
+            <Maximize2 size={13} />
+            <span>Layar Penuh</span>
+          </button>
+          {onSwitchToDesktop && (
+            <button type="button" className="mob-stage-btn" onClick={onSwitchToDesktop}>
+              <Monitor size={13} />
+              <span>Kembali ke Desktop</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Floating Top Header */}
-      <header className="mob-top-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {activityStack.length > 0 || activeTab !== 'overview' ? (
-            <button
-              type="button"
-              className="mob-back-btn"
-              onClick={handleBack}
-              title="Kembali ke aktivitas sebelumnya"
-            >
-              <ChevronLeft size={16} />
-              <span>Kembali</span>
-            </button>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <img
-                src="/assets/logo-pkb.png"
-                alt="PKB"
-                style={{ width: '22px', height: '22px', objectFit: 'contain' }}
-              />
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#042A1B', letterSpacing: '-0.02em' }}>
-                GREEN OS
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="mob-header-title">{currentHeaderTitle}</div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <div className="mob-header-chip">
-            <span className="mob-pulse-dot" />
-            <span>H-782</span>
-          </div>
-          {onSwitchToDesktop && (
-            <button
-              type="button"
-              onClick={onSwitchToDesktop}
-              style={{
-                border: 'none',
-                background: 'rgba(255,255,255,0.7)',
-                borderRadius: '8px',
-                padding: '4px',
-                cursor: 'pointer',
-                color: '#0A5C36',
-              }}
-              title="Beralih ke Layar Desktop"
-            >
-              <Maximize2 size={14} />
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* Main View Area */}
-      <main style={{ padding: '1rem', position: 'relative', zIndex: 10 }}>
-        {/* ================================================================= */}
-        {/* VIEW 1: EXECUTIVE OVERVIEW (DOMINATED BY IMAGERY & GRAPHS)       */}
-        {/* ================================================================= */}
-        {activeTab === 'overview' && (
-          <div style={{ animation: 'mobFadeIn 0.25s ease both' }}>
-            {/* Visual Hero Candidate Slot */}
-            <div className="mob-hero-visual">
-              <div className="mob-hero-avatar-row">
-                <div className="mob-hero-avatar-ring">
-                  <img
-                    src="/assets/rano-alfath-tangerang-hero.jpg"
-                    alt="H. Rano Alfath"
-                    className="mob-hero-avatar-img"
-                  />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <span className="mob-hero-badge">
-                    <Award size={11} /> Mandat Kursi ke-1 PKB DPR RI
-                  </span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-                    H. Rano Alfath, S.H., M.H.
-                  </div>
-                  <div style={{ fontSize: '0.75rem', opacity: 0.85, marginTop: '2px' }}>
-                    Dapil Banten III (Tangerang Raya)
-                  </div>
-                </div>
-              </div>
-
-              {/* Stat Capsules */}
-              <div className="mob-stat-capsule-grid">
-                <div className="mob-stat-capsule">
-                  <div className="mob-stat-capsule-val">142.8k</div>
-                  <div className="mob-stat-capsule-lbl">Target Suara</div>
-                </div>
-                <div className="mob-stat-capsule">
-                  <div className="mob-stat-capsule-val" style={{ color: '#F2C96B' }}>97.6k</div>
-                  <div className="mob-stat-capsule-lbl">Suara Terkunci</div>
-                </div>
-                <div className="mob-stat-capsule">
-                  <div className="mob-stat-capsule-val" style={{ color: '#34D399' }}>68.4%</div>
-                  <div className="mob-stat-capsule-lbl">Sainte-Laguë</div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.85rem' }}>
-                <button
-                  type="button"
-                  className="mob-detail-pill mob-gold-pill"
-                  onClick={() =>
-                    openDetailContainer(
-                      'mandat-detail',
-                      'Rincian Mandat Politik',
-                      'Executive Intel',
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: 1.5 }}>
-                          Kalkulasi Sainte-Laguë DPR RI Dapil Banten III memproyeksikan perolehan suara PKB sebesar <strong>142.800 suara sah</strong> untuk mengunci Kursi ke-1 dari total 10 alokasi kursi parlemen.
-                        </div>
-                        <div style={{ background: '#F8FAF9', borderRadius: '16px', padding: '1rem', border: '1px solid rgba(10,92,54,0.15)' }}>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0A5C36', marginBottom: '6px' }}>
-                            DISTRIBUSI PEROLEHAN PER WILAYAH
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #E2E8F0', fontSize: '0.8rem' }}>
-                            <span>Kabupaten Tangerang</span>
-                            <strong>62.400 Suara</strong>
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #E2E8F0', fontSize: '0.8rem' }}>
-                            <span>Kota Tangerang</span>
-                            <strong>48.900 Suara</strong>
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '0.8rem' }}>
-                            <span>Kota Tangerang Selatan</span>
-                            <strong>31.500 Suara</strong>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  }
-                >
-                  <span>Detail Mandat</span>
-                  <ArrowUpRight size={13} />
-                </button>
-              </div>
+      {/* Contained Mobile App Viewport Frame */}
+      <div className="mob-device-frame">
+        <div className="mob-screen-scroll">
+          <div className="mob-app-root">
+            {/* Ambient Luxury Emerald Mesh Orbs */}
+            <div className="mob-ambient-mesh" aria-hidden="true">
+              <div className="mob-mesh-orb-1" />
+              <div className="mob-mesh-orb-2" />
+              <div className="mob-mesh-orb-3" />
             </div>
 
-            {/* Visual Radial Gauge Card (Minimal Text, Dominant Graph) */}
-            <div className="mob-frosted-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#042A1B' }}>
-                  Akurasi Target Sainte-Laguë
-                </div>
-                <button
-                  type="button"
-                  className="mob-detail-pill"
-                  onClick={() =>
-                    openDetailContainer(
-                      'radial-gauge-detail',
-                      'Simulasi Sainte-Laguë',
-                      'Matematika Pemilu',
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                        <div style={{ fontSize: '0.825rem', color: '#475569', lineHeight: 1.5 }}>
-                          Metode Sainte-Laguë membagi total suara sah partai dengan bilangan ganjil 1, 3, 5, 7, 9. Dengan perolehan saat ini sebesar 97.640 suara (68.4%), posisi Kursi ke-1 berada di zona aman dengan margin surplus +28.420 suara di atas ambang batas kritis.
-                        </div>
-                        <div style={{ height: '180px', width: '100%', background: '#F0FDF4', borderRadius: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0A5C36' }}>
-                            Quotient Pembagi 1: 97.640 ➔ Lolos Kursi 1
-                          </span>
-                        </div>
-                      </div>
-                    )
-                  }
-                >
-                  <span>Detail</span>
-                  <ArrowUpRight size={13} />
-                </button>
+            {/* In-Phone Frosted Mirror Toast */}
+            {toastMsg && (
+              <div className="mob-inline-toast" role="status">
+                <CheckCircle2 size={16} style={{ color: '#34D399', flexShrink: 0 }} />
+                <span>{toastMsg}</span>
               </div>
+            )}
 
-              {/* Pure SVG Luxury Circular Radial Dial */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', height: '170px' }}>
-                <svg viewBox="0 0 200 200" style={{ width: '170px', height: '170px' }}>
-                  <defs>
-                    <linearGradient id="emeraldDialGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#F2C96B" />
-                      <stop offset="50%" stopColor="#10B981" />
-                      <stop offset="100%" stopColor="#0A5C36" />
-                    </linearGradient>
-                  </defs>
-                  {/* Track Background */}
-                  <circle cx="100" cy="100" r="76" fill="none" stroke="#E2E8F0" strokeWidth="14" />
-                  {/* Progress Arc: 68.4% of 477.5 circumference = ~326 */}
-                  <circle
-                    cx="100"
-                    cy="100"
-                    r="76"
-                    fill="none"
-                    stroke="url(#emeraldDialGrad)"
-                    strokeWidth="14"
-                    strokeDasharray="477.5"
-                    strokeDashoffset="150"
-                    strokeLinecap="round"
-                    transform="rotate(-90 100 100)"
-                    style={{ transition: 'stroke-dashoffset 0.8s ease' }}
-                  />
-                  {/* Target Goal Dot */}
-                  <circle cx="100" cy="24" r="4.5" fill="#042A1B" />
-                </svg>
-
-                {/* Central Value */}
-                <div style={{ position: 'absolute', textAlign: 'center' }}>
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#042A1B', fontFamily: 'var(--mob-font-mono)' }}>
-                    68.4%
-                  </div>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>
-                    Quota Aman
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
-                <span>Ambang Kritis: 69.200</span>
-                <span style={{ fontWeight: 700, color: '#0A5C36' }}>Margin: +28.440 Suara</span>
-              </div>
-            </div>
-
-            {/* Visual 7-Day Velocity Curve Chart (Pure SVG) */}
-            <div className="mob-frosted-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#042A1B' }}>
-                  Kecepatan Verifikasi Harian
-                </div>
-                <button
-                  type="button"
-                  className="mob-detail-pill"
-                  onClick={() =>
-                    openDetailContainer(
-                      'velocity-detail',
-                      'Tren Verifikasi Harian',
-                      'Log Lapangan',
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        <div style={{ fontSize: '0.8rem', color: '#475569' }}>
-                          Rata-rata laju akuisisi harian tercatat <strong>+142 NIK/hari</strong> melampaui target minimum kualifikasi 120 NIK/hari.
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
-                          <div style={{ background: '#F8FAF9', padding: '0.75rem', borderRadius: '12px' }}>
-                            <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Posyandu</div>
-                            <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0A5C36' }}>58 NIK</div>
-                          </div>
-                          <div style={{ background: '#F8FAF9', padding: '0.75rem', borderRadius: '12px' }}>
-                            <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Warung Mitra</div>
-                            <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0A5C36' }}>46 NIK</div>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  }
-                >
-                  <span>Selengkapnya</span>
-                  <ArrowUpRight size={13} />
-                </button>
-              </div>
-
-              {/* Smooth Area Wave Chart in Pure SVG */}
-              <div style={{ height: '110px', width: '100%', position: 'relative' }}>
-                <svg viewBox="0 0 320 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
-                  <defs>
-                    <linearGradient id="velocityAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.45" />
-                      <stop offset="100%" stopColor="#10B981" stopOpacity="0.02" />
-                    </linearGradient>
-                  </defs>
-                  {/* Shaded Area */}
-                  <path
-                    d="M 0,85 C 40,75 80,90 120,55 C 160,25 200,60 240,30 C 280,10 300,18 320,12 L 320,100 L 0,100 Z"
-                    fill="url(#velocityAreaGrad)"
-                  />
-                  {/* Glowing Stroke Curve */}
-                  <path
-                    d="M 0,85 C 40,75 80,90 120,55 C 160,25 200,60 240,30 C 280,10 300,18 320,12"
-                    fill="none"
-                    stroke="#0A5C36"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                  />
-                  {/* Data Points */}
-                  <circle cx="120" cy="55" r="4" fill="#FFFFFF" stroke="#0A5C36" strokeWidth="2.5" />
-                  <circle cx="240" cy="30" r="4" fill="#FFFFFF" stroke="#0A5C36" strokeWidth="2.5" />
-                  <circle cx="320" cy="12" r="5" fill="#F2C96B" stroke="#042A1B" strokeWidth="2.5" />
-                </svg>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#94A3B8', marginTop: '4px' }}>
-                <span>15 Nov</span>
-                <span>17 Nov</span>
-                <span>19 Nov</span>
-                <span style={{ fontWeight: 800, color: '#0A5C36' }}>Hari Ini (+142 NIK)</span>
-              </div>
-            </div>
-
-            {/* Visual Image Slot: Grassroots Logistics & Community Network */}
-            <div className="mob-image-slot">
-              <img src="/assets/donor-hero-banner.png" alt="Basis Grassroots" />
-              <div className="mob-image-slot-overlay">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                  <div>
-                    <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#F2C96B', textTransform: 'uppercase' }}>
-                      Jaringan Lapangan
-                    </div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>
-                      342 Warung Mitra &amp; Posyandu
-                    </div>
-                  </div>
+            {/* Floating Sticky Top Frosted Header */}
+            <header className="mob-top-header">
+              <div style={{ display: 'flex', alignItems: 'center', minWidth: '86px' }}>
+                {canGoBack ? (
                   <button
                     type="button"
-                    className="mob-detail-pill"
-                    style={{ background: 'rgba(255,255,255,0.9)', color: '#042A1B' }}
-                    onClick={() => switchTab('warung')}
+                    className="mob-back-btn"
+                    onClick={handleBack}
+                    title="Kembali ke aktivitas sebelumnya"
                   >
-                    <span>Buka Basis</span>
-                    <ChevronRight size={13} />
+                    <ChevronLeft size={15} />
+                    <span>Kembali</span>
                   </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ================================================================= */}
-        {/* VIEW 2: PETA SPASIAL / RADAR TERITORIAL                          */}
-        {/* ================================================================= */}
-        {activeTab === 'wilayah' && (
-          <div style={{ animation: 'mobFadeIn 0.25s ease both' }}>
-            <div className="mob-frosted-card" style={{ padding: '1rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#042A1B' }}>
-                    Peta Spasial Tangerang Raya
-                  </div>
-                  <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
-                    Tap poligon kecamatan untuk drilldown ke tingkat kelurahan
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981' }} />
-                  <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#065F46' }}>34 Klaster</span>
-                </div>
-              </div>
-
-              {/* Contiguous Responsive SVG Geographic Map */}
-              <div style={{ position: 'relative', background: '#F8FAF9', borderRadius: '20px', border: '1px solid rgba(10,92,54,0.12)', overflow: 'hidden' }}>
-                <svg viewBox="0 0 500 340" style={{ width: '100%', height: 'auto', display: 'block' }}>
-                  <defs>
-                    <linearGradient id="waterFlow" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.8" />
-                      <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.5" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Northern Coastline Band (Laut Jawa) */}
-                  <path
-                    d="M 0,0 L 500,0 L 500,45 Q 380,35 250,30 Q 120,40 0,55 Z"
-                    fill="#E0F2FE"
-                  />
-                  <text x="250" y="22" textAnchor="middle" fill="#0284C7" fontSize="8" fontWeight="800" opacity="0.8">
-                    ~ Pesisir Pantura · Laut Jawa ~
-                  </text>
-
-                  {/* River Path (Sungai Cisadane) */}
-                  <path
-                    d="M 60,35 Q 160,110 240,165 Q 300,210 330,340"
-                    fill="none"
-                    stroke="url(#waterFlow)"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                  />
-
-                  {/* Contiguous Polygons Clusters */}
-                  {[
-                    { id: 'Kronjo', name: 'Kronjo & Mauk', d: 'M 35,55 L 110,48 L 120,110 L 45,120 Z', cx: 75, cy: 85, quota: '8.4k', zone: '#DCFCE7' },
-                    { id: 'Pakuhaji', name: 'Pakuhaji', d: 'M 110,48 L 195,40 L 205,100 L 120,110 Z', cx: 155, cy: 75, quota: '9.1k', zone: '#DCFCE7' },
-                    { id: 'Teluknaga', name: 'Teluknaga', d: 'M 195,40 L 285,34 L 280,95 L 205,100 Z', cx: 240, cy: 68, quota: '9.6k', zone: '#DCFCE7' },
-                    { id: 'Kosambi', name: 'Kosambi', d: 'M 285,34 L 370,42 L 355,100 L 280,95 Z', cx: 325, cy: 70, quota: '8.5k', zone: '#FEF9C3' },
-                    { id: 'Benda', name: 'Benda', d: 'M 370,42 L 460,52 L 440,115 L 355,100 Z', cx: 410, cy: 78, quota: '5.4k', zone: '#FEF9C3' },
-                    { id: 'Pasar Kemis', name: 'Pasar Kemis', d: 'M 120,110 L 205,100 L 200,165 L 115,175 Z', cx: 160, cy: 135, quota: '15.1k', zone: '#DCFCE7' },
-                    { id: 'Kelapa Dua', name: 'Kelapa Dua', d: 'M 200,165 L 280,155 L 275,225 L 195,235 Z', cx: 240, cy: 195, quota: '14.2k', zone: '#DCFCE7' },
-                    { id: 'Tangerang', name: 'Tangerang', d: 'M 280,95 L 355,100 L 350,165 L 275,160 Z', cx: 315, cy: 130, quota: '4.1k', zone: '#FEE2E2' },
-                    { id: 'Cipondoh', name: 'Cipondoh', d: 'M 355,100 L 440,115 L 430,178 L 350,165 Z', cx: 395, cy: 140, quota: '11.5k', zone: '#DCFCE7' },
-                    { id: 'Serpong', name: 'Serpong', d: 'M 275,225 L 355,215 L 345,285 L 265,295 Z', cx: 310, cy: 255, quota: '10.5k', zone: '#DCFCE7' },
-                    { id: 'Pondok Aren', name: 'Pondok Aren', d: 'M 350,165 L 430,178 L 420,245 L 345,235 Z', cx: 388, cy: 205, quota: '12.0k', zone: '#DCFCE7' },
-                  ].map((node) => {
-                    const isSelected = activeKecamatan === node.name;
-                    return (
-                      <g
-                        key={node.id}
-                        onClick={() => {
-                          setActiveKecamatan(node.name);
-                          pushActivity({
-                            id: `map-${node.id}`,
-                            type: 'map-drilldown',
-                            title: `Kec. ${node.name}`,
-                            data: node,
-                          });
-                        }}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <path
-                          d={node.d}
-                          fill={isSelected ? '#10B981' : node.zone}
-                          stroke={isSelected ? '#042A1B' : '#FFFFFF'}
-                          strokeWidth={isSelected ? '2.5' : '1.5'}
-                          strokeLinejoin="round"
-                        />
-                        <text
-                          x={node.cx}
-                          y={node.cy - 3}
-                          textAnchor="middle"
-                          fill={isSelected ? '#FFFFFF' : '#0F172A'}
-                          fontSize="9.5"
-                          fontWeight="800"
-                          pointerEvents="none"
-                        >
-                          {node.quota}
-                        </text>
-                        <text
-                          x={node.cx}
-                          y={node.cy + 9}
-                          textAnchor="middle"
-                          fill={isSelected ? '#E0F2FE' : '#475569'}
-                          fontSize="6.8"
-                          fontWeight="700"
-                          pointerEvents="none"
-                        >
-                          {node.name}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {/* Compass Rose */}
-                  <g transform="translate(465, 305)" opacity="0.8">
-                    <circle cx="0" cy="0" r="12" fill="#FFFFFF" stroke="rgba(10,92,54,0.3)" strokeWidth="1" />
-                    <path d="M 0,-9 L 2.5,-1.5 L -2.5,-1.5 Z" fill="#0A5C36" />
-                    <path d="M 0,9 L 2.5,1.5 L -2.5,1.5 Z" fill="#CBD5E1" />
-                    <text x="0" y="-11" textAnchor="middle" fill="#0A5C36" fontSize="6" fontWeight="800">U</text>
-                  </g>
-                </svg>
-              </div>
-
-              {/* Selected Territory Summary or Prompt */}
-              {activeKecamatan ? (
-                <div style={{ marginTop: '0.85rem', background: '#ECFDF5', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '16px', padding: '0.85rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#047857' }}>KECAMATAN AKTIF</div>
-                      <div style={{ fontSize: '1rem', fontWeight: 800, color: '#042A1B' }}>{activeKecamatan}</div>
-                    </div>
-                    <button
-                      type="button"
-                      className="mob-detail-pill"
-                      onClick={() =>
-                        openDetailContainer(
-                          `drilldown-${activeKecamatan}`,
-                          `Detail Teritorial ${activeKecamatan}`,
-                          'Peta Kelurahan',
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                            <div style={{ fontSize: '0.825rem', color: '#334155' }}>
-                              Teritorial <strong>{activeKecamatan}</strong> memiliki 8 Kelurahan prioritas dengan 118 TPS. Telah terbentuk 12 Warung Mitra sebagai titik simpul distribusi logistik sembako.
-                            </div>
-                            <div style={{ background: '#F8FAF9', borderRadius: '14px', padding: '0.85rem', border: '1px solid #E2E8F0' }}>
-                              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0A5C36', marginBottom: '6px' }}>
-                                TARGET SUARA KELURAHAN
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '4px 0' }}>
-                                <span>Kel. Bojong Nangka</span>
-                                <strong>4.820 Suara</strong>
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '4px 0' }}>
-                                <span>Kel. Bencongan</span>
-                                <strong>3.640 Suara</strong>
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '4px 0' }}>
-                                <span>Kel. Kelapa Dua</span>
-                                <strong>5.740 Suara</strong>
-                              </div>
-                            </div>
-                          </div>
-                        )
-                      }
-                    >
-                      <span>Buka Kelurahan</span>
-                      <ArrowUpRight size={13} />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ marginTop: '0.65rem', textAlign: 'center', fontSize: '0.72rem', color: '#94A3B8' }}>
-                  Ketuk wilayah poligon untuk melihat statistik dan kelurahan turunannya
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ================================================================= */}
-        {/* VIEW 3: KEKUATAN SUARA & RADAR KURSI (SAINTE-LAGUË ARC)          */}
-        {/* ================================================================= */}
-        {activeTab === 'suara' && (
-          <div style={{ animation: 'mobFadeIn 0.25s ease both' }}>
-            {/* Parliamentary Seat Arc Diagram (10 Seats Banten III) */}
-            <div className="mob-frosted-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#042A1B' }}>
-                  Radar 10 Kursi DPR RI Banten III
-                </div>
-                <button
-                  type="button"
-                  className="mob-detail-pill"
-                  onClick={() =>
-                    openDetailContainer(
-                      'seat-matrix-detail',
-                      'Matriks 10 Kursi Parlemen',
-                      'Sainte-Laguë Parlemen',
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        <div style={{ fontSize: '0.8rem', color: '#475569' }}>
-                          PKB (H. Rano Alfath) memegang Kursi ke-1 dengan pembagi ganjil pertama. Rivalitas utama terpusat pada perebutan Kursi ke-2 s/d Kursi ke-10 dengan Golkar, PDIP, dan Gerindra.
-                        </div>
-                        <div style={{ background: '#F8FAF9', borderRadius: '14px', padding: '0.75rem' }}>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0A5C36', marginBottom: '4px' }}>
-                            KLASTER KURSI TERKUNCI
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: '#334155' }}>
-                            Kursi 1: PKB (H. Rano Alfath) · 142.800 Suara
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: '#334155' }}>
-                            Kursi 2: Golkar (Airin Rachmi Diany) · 128.500 Suara
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: '#334155' }}>
-                            Kursi 3: PDIP (Rano Karno) · 114.200 Suara
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  }
-                >
-                  <span>Detail Matriks</span>
-                  <ArrowUpRight size={13} />
-                </button>
-              </div>
-
-              {/* Semicircle Seat Arc SVG */}
-              <div style={{ height: '140px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg viewBox="0 0 240 130" style={{ width: '220px', height: '130px' }}>
-                  {/* Semicircle Track */}
-                  <path d="M 20,115 A 100,100 0 0,1 220,115" fill="none" stroke="#E2E8F0" strokeWidth="18" strokeLinecap="round" />
-                  
-                  {/* Seat 1: PKB Highlight (Glowing Emerald & Gold) */}
-                  <path d="M 20,115 A 100,100 0 0,1 55,50" fill="none" stroke="#10B981" strokeWidth="18" strokeLinecap="round" />
-                  <circle cx="28" cy="98" r="5" fill="#F2C96B" stroke="#042A1B" strokeWidth="1.5" />
-                  
-                  {/* Seat 2 to 10 Rival Arcs */}
-                  <circle cx="70" cy="40" r="4" fill="#EAB308" />
-                  <circle cx="100" cy="22" r="4" fill="#EF4444" />
-                  <circle cx="140" cy="22" r="4" fill="#F97316" />
-                  <circle cx="170" cy="40" r="4" fill="#3B82F6" />
-                  <circle cx="205" cy="95" r="4" fill="#64748B" />
-
-                  {/* Center Text */}
-                  <text x="120" y="95" textAnchor="middle" fill="#042A1B" fontSize="13" fontWeight="900" fontFamily="var(--mob-font-mono)">
-                    KURSI 1
-                  </text>
-                  <text x="120" y="112" textAnchor="middle" fill="#059669" fontSize="8" fontWeight="800">
-                    PKB TERKUNCI
-                  </text>
-                </svg>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', marginTop: '0.5rem', textAlign: 'center' }}>
-                <div style={{ background: '#ECFDF5', padding: '6px', borderRadius: '12px' }}>
-                  <div style={{ fontSize: '0.65rem', color: '#047857', fontWeight: 700 }}>PKB (Rano Alfath)</div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#042A1B' }}>142.8k</div>
-                </div>
-                <div style={{ background: '#FEF9C3', padding: '6px', borderRadius: '12px' }}>
-                  <div style={{ fontSize: '0.65rem', color: '#A16207', fontWeight: 700 }}>Golkar</div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#042A1B' }}>128.5k</div>
-                </div>
-                <div style={{ background: '#FEE2E2', padding: '6px', borderRadius: '12px' }}>
-                  <div style={{ fontSize: '0.65rem', color: '#B91C1C', fontWeight: 700 }}>PDIP</div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#042A1B' }}>114.2k</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ================================================================= */}
-        {/* VIEW 4: JARINGAN WARUNG & BASIS GRASSROOTS                        */}
-        {/* ================================================================= */}
-        {activeTab === 'warung' && (
-          <div style={{ animation: 'mobFadeIn 0.25s ease both' }}>
-            <div className="mob-frosted-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#042A1B' }}>
-                    Ekosistem Warung Mitra
-                  </div>
-                  <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
-                    Simpul pembagian sembako &amp; akseptasi suara sah
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="mob-detail-pill"
-                  onClick={() =>
-                    openDetailContainer(
-                      'warung-logistik-detail',
-                      'Logistik Sembako & Settlement',
-                      'Warung Grassroots',
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                        <div style={{ fontSize: '0.825rem', color: '#334155' }}>
-                          Setiap Warung Mitra difasilitasi kuota 50 paket sembako per bulan dan QR scanner untuk verifikasi KK pemilih. Settlement dana warung dicairkan otomatis via QRIS.
-                        </div>
-                        <div style={{ background: '#F8FAF9', borderRadius: '14px', padding: '0.75rem' }}>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0A5C36', marginBottom: '4px' }}>
-                            STATUS SETTLEMENT TERAKHIR
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '4px 0' }}>
-                            <span>Total Kupon Cair</span>
-                            <strong>1.420 Kupon</strong>
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '4px 0' }}>
-                            <span>Nominal Settlement</span>
-                            <strong>Rp 71.000.000</strong>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  }
-                >
-                  <span>Detail Logistik</span>
-                  <ArrowUpRight size={13} />
-                </button>
-              </div>
-
-              {/* Visual Card Grid */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                {[
-                  { name: 'Warung Berkah Ibu Siti', kel: 'Kel. Bojong Nangka', coupon: '42/50', val: '84% Cair', badge: '#D1FAE5', badgeCol: '#065F46' },
-                  { name: 'Toko Kelontong H. Ahmad', kel: 'Kel. Sukasari', coupon: '38/50', val: '76% Cair', badge: '#D1FAE5', badgeCol: '#065F46' },
-                  { name: 'Warung Sembako Barokah', kel: 'Kel. Cikokol', coupon: '49/50', val: '98% Cair', badge: '#FEF3C7', badgeCol: '#92400E' },
-                ].map((item, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.7)',
-                      border: '1px solid rgba(10, 92, 54, 0.1)',
-                      borderRadius: '16px',
-                      padding: '0.75rem 0.85rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '0.825rem', fontWeight: 800, color: '#0F172A' }}>{item.name}</div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748B' }}>{item.kel}</div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '0.68rem', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px', background: item.badge, color: item.badgeCol, display: 'inline-block' }}>
-                        {item.val}
-                      </div>
-                      <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#0A5C36', marginTop: '2px', fontFamily: 'var(--mob-font-mono)' }}>
-                        {item.coupon} Kupon
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
-
-      {/* =================================================================== */}
-      {/* SLIDE-UP FROSTED MIRROR CONTAINER ("Container Baru" / Detail Sheet) */}
-      {/* =================================================================== */}
-      {activeDetail && (
-        <>
-          <div className="mob-sheet-backdrop" onClick={handleBack} />
-          <div className="mob-sheet-container">
-            <div className="mob-sheet-header">
-              <div>
-                <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>
-                  {activeDetail.category}
-                </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#042A1B' }}>
-                  {activeDetail.title}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="mob-sheet-close-btn"
-                onClick={handleBack}
-                title="Tutup (Kembali)"
-              >
-                <X size={17} />
-              </button>
-            </div>
-            <div className="mob-sheet-body">
-              {activeDetail.content}
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* =================================================================== */}
-      {/* QUICK ACTION MODAL SHEETS (Launched from Floating FAB Menu)         */}
-      {/* =================================================================== */}
-      {activeQuickAction && (
-        <>
-          <div className="mob-sheet-backdrop" onClick={handleBack} />
-          <div className="mob-sheet-container">
-            <div className="mob-sheet-header">
-              <div>
-                <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>
-                  Aksi Cepat Lapangan
-                </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#042A1B' }}>
-                  {activeQuickAction === 'nik' && 'Input Akuisisi NIK & KK'}
-                  {activeQuickAction === 'kanvas' && 'Checklist Kanvas Lapangan'}
-                  {activeQuickAction === 'foto' && 'Foto Bukti Formulir C1'}
-                  {activeQuickAction === 'scan' && 'Pemindai KTP Berbasis OCR'}
-                  {activeQuickAction === 'voice' && 'Perekam Memo Suara Intelijen'}
-                  {activeQuickAction === 'sainte' && 'Simulasi Suara Sainte-Laguë'}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="mob-sheet-close-btn"
-                onClick={handleBack}
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            <div className="mob-sheet-body">
-              {/* 1. Input NIK Action Sheet */}
-              {activeQuickAction === 'nik' && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    alert('Data NIK & KK berhasil disimpan ke telemetri cloud!');
-                    handleBack();
-                  }}
-                  style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
-                >
-                  <div>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                      Nama Kepala Keluarga
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Contoh: H. Ridwan Kamiluddin"
-                      style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '12px', border: '1px solid #CBD5E1', background: '#F8FAF9' }}
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <img
+                      src="/assets/logo-pkb.png"
+                      alt="PKB"
+                      style={{ width: '21px', height: '21px', objectFit: 'contain' }}
                     />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                      Nomor NIK (16 Digit, Enkripsi UU PDP)
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={16}
-                      required
-                      defaultValue={scannedNik || ''}
-                      placeholder="367403..."
-                      style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '12px', border: '1px solid #CBD5E1', background: '#F8FAF9', fontFamily: 'var(--mob-font-mono)' }}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    style={{
-                      background: 'linear-gradient(135deg, #042A1B 0%, #0A5C36 100%)',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: '14px',
-                      padding: '0.85rem',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      marginTop: '0.5rem',
-                      boxShadow: '0 8px 20px rgba(4,42,27,0.25)',
-                    }}
-                  >
-                    Simpan NIK ke Basis Data
-                  </button>
-                </form>
-              )}
-
-              {/* 2. Kanvas Checklist */}
-              {activeQuickAction === 'kanvas' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#475569' }}>
-                    Checklist sasaran harian Korlap TPS di wilayah basis:
-                  </div>
-                  {[
-                    'Kunjungan 10 KK Balita Posyandu',
-                    'Cek stok sembako Warung Mitra',
-                    'Validasi daftar pemilih pemula Gen-Z',
-                    'Koordinasi Ketua RT / Tokoh Majelis',
-                  ].map((task, idx) => (
-                    <label
-                      key={idx}
+                    <span
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        background: '#F8FAF9',
-                        padding: '0.75rem',
-                        borderRadius: '12px',
-                        border: '1px solid #E2E8F0',
-                        fontSize: '0.825rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <input type="checkbox" style={{ width: '18px', height: '18px', accentColor: '#0A5C36' }} />
-                      <span>{task}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-
-              {/* 3. Foto C1 Plano Camera Viewfinder */}
-              {activeQuickAction === 'foto' && (
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ height: '200px', background: '#0F172A', borderRadius: '18px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', position: 'relative', overflow: 'hidden' }}>
-                    <Camera size={36} style={{ color: '#10B981', marginBottom: '8px' }} />
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700 }}>Viewfinder Kamera Aktif</div>
-                    <div style={{ fontSize: '0.7rem', color: '#94A3B8' }}>Arahkan lensa ke lembar formulir C1 Plano</div>
-                    <div style={{ position: 'absolute', inset: '16px', border: '1.5px dashed rgba(16,185,129,0.5)', borderRadius: '12px', pointerEvents: 'none' }} />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      alert('Foto C1 berhasil diunggah dengan stempel SHA-256 GPS & Waktu!');
-                      handleBack();
-                    }}
-                    style={{
-                      marginTop: '1rem',
-                      width: '100%',
-                      background: '#0A5C36',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: '14px',
-                      padding: '0.85rem',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Ambil Foto C1
-                  </button>
-                </div>
-              )}
-
-              {/* 4. Scan KTP OCR */}
-              {activeQuickAction === 'scan' && (
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ height: '180px', background: '#032014', borderRadius: '18px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', position: 'relative', overflow: 'hidden' }}>
-                    <Scan size={42} style={{ color: '#F2C96B', marginBottom: '8px' }} />
-                    {isScanning ? (
-                      <>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#34D399' }}>Memindai Chip &amp; OCR KTP...</div>
-                        {/* Red/Green laser scan bar */}
-                        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: '#10B981', boxShadow: '0 0 12px #10B981', animation: 'mobLaserScan 1.2s infinite alternate' }} />
-                      </>
-                    ) : (
-                      <>
-                        <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#F2C96B' }}>NIK Terdeteksi!</div>
-                        <div style={{ fontSize: '0.85rem', fontFamily: 'var(--mob-font-mono)', marginTop: '4px' }}>{scannedNik}</div>
-                      </>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isScanning}
-                    onClick={() => {
-                      setActiveQuickAction('nik');
-                    }}
-                    style={{
-                      marginTop: '1rem',
-                      width: '100%',
-                      background: '#0A5C36',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: '14px',
-                      padding: '0.85rem',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Lanjutkan ke Form NIK
-                  </button>
-                </div>
-              )}
-
-              {/* 5. Voice Memo Recorder */}
-              {activeQuickAction === 'voice' && (
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ height: '170px', background: '#F8FAF9', borderRadius: '18px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #CBD5E1' }}>
-                    <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: isRecordingVoice ? '#FEE2E2' : '#E8F5EE', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px' }}>
-                      <Mic size={28} style={{ color: isRecordingVoice ? '#EF4444' : '#0A5C36' }} />
-                    </div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'var(--mob-font-mono)', color: '#0F172A' }}>
-                      00:{voiceSeconds < 10 ? `0${voiceSeconds}` : voiceSeconds}
-                    </div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B' }}>
-                      {isRecordingVoice ? 'Merekam intelijen suara...' : 'Tekan tombol untuk mulai'}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
-                    <button
-                      type="button"
-                      onClick={() => setIsRecordingVoice((v) => !v)}
-                      style={{
-                        flex: 1,
-                        background: isRecordingVoice ? '#EF4444' : '#0A5C36',
-                        color: '#FFFFFF',
-                        border: 'none',
-                        borderRadius: '14px',
-                        padding: '0.85rem',
+                        fontFamily: 'var(--mob-font-display)',
+                        fontSize: '0.82rem',
                         fontWeight: 800,
-                        cursor: 'pointer',
+                        color: '#032014',
+                        whiteSpace: 'nowrap',
                       }}
                     >
-                      {isRecordingVoice ? 'Hentikan Rekaman' : 'Mulai Rekam'}
-                    </button>
-                    {voiceSeconds > 0 && (
+                      Green OS
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="mob-header-title">{headerTitle}</div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <div className="mob-header-chip">
+                  <span className="mob-pulse-dot" />
+                  <span>H-782</span>
+                </div>
+                {onSwitchToDesktop && (
+                  <button
+                    type="button"
+                    onClick={onSwitchToDesktop}
+                    className="mob-sheet-close-btn"
+                    style={{ width: '28px', height: '28px', background: '#FFFFFF', border: '1px solid rgba(10,92,54,0.14)' }}
+                    title="Mode Desktop"
+                  >
+                    <Minimize2 size={12} />
+                  </button>
+                )}
+              </div>
+            </header>
+
+            {/* Horizontal 10-Module Frosted Pill Rail */}
+            <div className="mob-module-rail" role="tablist" aria-label="Daftar 10 Modul Green OS">
+              {MODULE_ITEMS.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`mob-rail-pill ${isActive ? 'active' : ''}`}
+                    onClick={() => switchModule(item.id)}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* =============================================================== */}
+            {/* MAIN VISUAL SCREEN CONTENT (10 COMPLETE LUXURY MODULES)        */}
+            {/* =============================================================== */}
+            <main style={{ padding: '0.75rem 1rem 0', position: 'relative', zIndex: 10 }}>
+              {/* 1. EXECUTIVE OVERVIEW */}
+              {activeTab === 'overview' && (
+                <div>
+                  {/* Full-Bleed Portrait Hero Slot with Glass Sheen */}
+                  <div className="mob-hero-editorial">
+                    <img
+                      src="/assets/rano-alfath-tangerang-hero.jpg"
+                      alt="H. Rano Alfath"
+                      className="mob-hero-editorial-bg"
+                    />
+                    <div className="mob-hero-editorial-scrim" />
+                    <div className="mob-glass-sheen" />
+
+                    <div className="mob-hero-editorial-content">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            background: 'rgba(3, 32, 20, 0.72)',
+                            backdropFilter: 'blur(12px)',
+                            border: '1px solid rgba(242, 201, 107, 0.48)',
+                            color: '#FDE68A',
+                            borderRadius: '9999px',
+                            padding: '4px 10px',
+                            fontSize: '0.67rem',
+                            fontWeight: 700,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <Award size={11} />
+                          <span>Mandat Kursi ke-1 PKB DPR RI</span>
+                        </span>
+
+                        <button
+                          type="button"
+                          className="mob-gold-dark-pill"
+                          onClick={() =>
+                            openDetailContainer(
+                              'mandat-hero-detail',
+                              'Ringkasan Mandat Banten III',
+                              'Pusat Komando',
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                                <p style={{ margin: 0, fontSize: '0.82rem', color: '#334155', lineHeight: 1.55 }}>
+                                  Target kunci kursi ke-1 DPR RI Dapil Banten III (Tangerang Raya) sebesar <strong>142.800 suara sah</strong> dari 3,42 juta DPT tersebar pada 34 klaster kecamatan.
+                                </p>
+                                {[
+                                  { area: 'Kabupaten Tangerang (29 Kec)', target: '62.400 Suara', pct: '74%' },
+                                  { area: 'Kota Tangerang (13 Kec)', target: '48.900 Suara', pct: '66%' },
+                                  { area: 'Kota Tangerang Selatan (7 Kec)', target: '31.500 Suara', pct: '61%' },
+                                ].map((row) => (
+                                  <div key={row.area} style={{ background: '#F8FAF9', padding: '0.75rem', borderRadius: '14px', border: '1px solid rgba(10,92,54,0.12)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div>
+                                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#032014' }}>{row.area}</div>
+                                      <div style={{ fontSize: '0.7rem', color: '#059669', fontWeight: 700 }}>{row.target}</div>
+                                    </div>
+                                    <span style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.9rem', fontWeight: 800, color: '#0A5C36' }}>{row.pct}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )
+                          }
+                        >
+                          <span>Detail Mandat</span>
+                          <ArrowUpRight size={13} />
+                        </button>
+                      </div>
+
+                      <div>
+                        <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1.22rem', fontWeight: 800, lineHeight: 1.15 }}>
+                          H. Rano Alfath, S.H., M.H.
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.82)', marginBottom: '0.65rem' }}>
+                          Dapil Banten III · Tangerang Raya
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                          {[
+                            { val: '142.8k', lbl: 'Target Suara', col: '#FFFFFF' },
+                            { val: '97.6k', lbl: 'Suara Terkunci', col: '#FDE68A' },
+                            { val: '+142', lbl: 'NIK Hari Ini', col: '#6EE7B7' },
+                          ].map((s) => (
+                            <div
+                              key={s.lbl}
+                              style={{
+                                background: 'rgba(255, 255, 255, 0.13)',
+                                backdropFilter: 'blur(14px)',
+                                border: '1px solid rgba(255, 255, 255, 0.24)',
+                                borderRadius: '14px',
+                                padding: '0.45rem 0.4rem',
+                                textAlign: 'center',
+                              }}
+                            >
+                              <div style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.95rem', fontWeight: 800, color: s.col }}>
+                                {s.val}
+                              </div>
+                              <div style={{ fontSize: '0.61rem', color: 'rgba(255,255,255,0.82)', fontWeight: 600 }}>
+                                {s.lbl}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dual-Ring Imperial Emerald Telemetry Gauge Card */}
+                  <div className="mob-frosted-dark">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                      <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.88rem', fontWeight: 700, color: '#FFFFFF' }}>
+                        Akurasi Target Sainte-Laguë
+                      </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          alert('Memo suara berhasil disimpan ke log lapangan!');
-                          handleBack();
-                        }}
+                        className="mob-gold-dark-pill"
+                        onClick={() => switchModule('suara')}
+                      >
+                        <span>Simulasi</span>
+                        <ArrowUpRight size={12} />
+                      </button>
+                    </div>
+                    <LuxuryDualDialGauge votePct={68.4} fieldPct={82.1} lockedVotesLabel="97.640 / 142.800" />
+                  </div>
+
+                  {/* 7-Day Velocity Wave Chart Card */}
+                  <div className="mob-frosted-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem' }}>
+                      <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.88rem', fontWeight: 800, color: '#032014' }}>
+                        Kecepatan Akuisisi Harian
+                      </div>
+                      <button
+                        type="button"
+                        className="mob-detail-pill"
+                        onClick={() => switchModule('pemilih')}
+                      >
+                        <span>Basis KK</span>
+                        <ArrowUpRight size={12} />
+                      </button>
+                    </div>
+                    <VelocityAreaChart />
+                  </div>
+
+                  {/* Horizontal Field Gallery Image Slots */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', padding: '0 2px' }}>
+                    <span style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.86rem', fontWeight: 800, color: '#032014' }}>
+                      Galeri Operasi Lapangan
+                    </span>
+                    <span style={{ fontSize: '0.68rem', color: '#64748B', fontWeight: 600 }}>Geser →</span>
+                  </div>
+
+                  <div className="mob-photo-carousel">
+                    {FIELD_GALLERY_SLOTS.map((slot) => (
+                      <div
+                        key={slot.id}
+                        className="mob-photo-slide"
+                        onClick={() => switchModule(slot.targetModule)}
+                      >
+                        <img src={slot.image} alt={slot.title} />
+                        <div className="mob-photo-slide-glass">
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '0.6rem', fontWeight: 700, color: '#FDE68A' }}>{slot.tag}</div>
+                            <div style={{ fontSize: '0.76rem', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {slot.title}
+                            </div>
+                            <div style={{ fontSize: '0.64rem', color: 'rgba(255,255,255,0.82)' }}>{slot.subtitle}</div>
+                          </div>
+                          <ChevronRight size={16} style={{ color: '#FDE68A', flexShrink: 0 }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 2. PETA SPASIAL GIS & DRILLDOWN KELURAHAN */}
+              {activeTab === 'peta' && (
+                <div>
+                  <div className="mob-frosted-card" style={{ padding: '0.9rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '0.55rem' }}>
+                      <div>
+                        <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.9rem', fontWeight: 800, color: '#032014' }}>
+                          {selectedKecamatan ? `Peta Kelurahan · ${selectedKecamatan.name}` : 'Peta Geografis Banten III'}
+                        </div>
+                        <div style={{ fontSize: '0.68rem', color: '#64748B' }}>
+                          {selectedKecamatan ? selectedKecamatan.city : '15 Klaster Kecamatan Kontigu · Ketuk Poligon'}
+                        </div>
+                      </div>
+                      {selectedKecamatan && (
+                        <button type="button" className="mob-detail-pill" onClick={handleBack}>
+                          <span>Peta Makro</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* City & Metric Filter Pills */}
+                    {!selectedKecamatan && (
+                      <div style={{ display: 'flex', gap: '5px', overflowX: 'auto', scrollbarWidth: 'none', marginBottom: '0.6rem' }}>
+                        {[
+                          { id: 'ALL', label: 'Semua' },
+                          { id: 'Kabupaten Tangerang', label: 'Kab. Tangerang' },
+                          { id: 'Kota Tangerang', label: 'Kota Tangerang' },
+                          { id: 'Kota Tangerang Selatan', label: 'Tangsel' },
+                        ].map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setCityFilter(f.id)}
+                            style={{
+                              flex: '0 0 auto',
+                              border: cityFilter === f.id ? '1px solid #0A5C36' : '1px solid #E2E8F0',
+                              background: cityFilter === f.id ? '#E8F5EE' : '#FFFFFF',
+                              color: cityFilter === f.id ? '#0A5C36' : '#64748B',
+                              borderRadius: '9999px',
+                              padding: '4px 10px',
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Seamless Contiguous Map SVG */}
+                    <TangerangMobileGisMap
+                      cityFilter={cityFilter}
+                      metricMode={mapMetric}
+                      selectedKecamatan={selectedKecamatan}
+                      selectedKelurahan={selectedKelurahan}
+                      onSelectKecamatan={handleSelectKecamatan}
+                      onSelectKelurahan={handleSelectKelurahan}
+                    />
+
+                    {/* Layer Metric Switcher */}
+                    {!selectedKecamatan && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.6rem' }}>
+                        <span style={{ fontSize: '0.66rem', color: '#64748B', fontWeight: 700 }}>Lapisan Metrik:</span>
+                        <div style={{ display: 'flex', gap: '4px' }}>
+                          {[
+                            { id: 'quota', label: 'Target Suara' },
+                            { id: 'opportunity', label: 'Peluang' },
+                            { id: 'warung', label: 'Warung' },
+                          ].map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => setMapMetric(m.id as 'quota' | 'opportunity' | 'warung')}
+                              style={{
+                                border: 'none',
+                                background: mapMetric === m.id ? '#042A1B' : '#F1F5F3',
+                                color: mapMetric === m.id ? '#FDE68A' : '#475569',
+                                borderRadius: '8px',
+                                padding: '3px 8px',
+                                fontSize: '0.65rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {m.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Selected Kelurahan Brief OR Top Priority Deck */}
+                  {selectedKelurahan ? (
+                    <div className="mob-frosted-dark">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                        <div>
+                          <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#FDE68A' }}>Brief Komando Kelurahan</span>
+                          <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1.05rem', fontWeight: 800 }}>
+                            {selectedKelurahan.name}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="mob-gold-dark-pill"
+                          onClick={() =>
+                            openDetailContainer(
+                              `kel-brief-${selectedKelurahan.id}`,
+                              `Brief ${selectedKelurahan.name}`,
+                              'Operasi Kelurahan',
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                                <div style={{ background: '#F0FDF4', padding: '0.85rem', borderRadius: '16px', border: '1px solid #BBF7D0' }}>
+                                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#047857' }}>Arahan Korlap ({selectedKelurahan.korlap})</div>
+                                  <div style={{ fontSize: '0.82rem', color: '#032014', fontWeight: 600, marginTop: '4px' }}>
+                                    {selectedKelurahan.strategy}
+                                  </div>
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
+                                  <div style={{ background: '#F8FAF9', padding: '0.7rem', borderRadius: '14px' }}>
+                                    <div style={{ fontSize: '0.68rem', color: '#64748B' }}>Target Suara</div>
+                                    <div style={{ fontSize: '1rem', fontWeight: 800, fontFamily: 'var(--mob-font-mono)', color: '#0A5C36' }}>
+                                      {selectedKelurahan.quota.toLocaleString('id-ID')}
+                                    </div>
+                                  </div>
+                                  <div style={{ background: '#F8FAF9', padding: '0.7rem', borderRadius: '14px' }}>
+                                    <div style={{ fontSize: '0.68rem', color: '#64748B' }}>Total DPT / TPS</div>
+                                    <div style={{ fontSize: '0.95rem', fontWeight: 800, fontFamily: 'var(--mob-font-mono)', color: '#032014' }}>
+                                      {selectedKelurahan.dpt.toLocaleString('id-ID')} / {selectedKelurahan.tps} TPS
+                                    </div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    triggerToast(`Instruksi lapangan terkirim ke Korlap ${selectedKelurahan.korlap}.`);
+                                    handleBack();
+                                  }}
+                                  style={{
+                                    border: 'none',
+                                    background: 'linear-gradient(135deg, #042A1B 0%, #0A5C36 100%)',
+                                    color: '#FFFFFF',
+                                    borderRadius: '14px',
+                                    padding: '0.78rem',
+                                    fontWeight: 700,
+                                    fontSize: '0.8rem',
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  Tugaskan Korlap Sekarang
+                                </button>
+                              </div>
+                            )
+                          }
+                        >
+                          <span>Detail Aksi</span>
+                          <ArrowUpRight size={12} />
+                        </button>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem', textAlign: 'center' }}>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '0.5rem' }}>
+                          <div style={{ fontFamily: 'var(--mob-font-mono)', fontWeight: 800, color: '#FDE68A' }}>{selectedKelurahan.quota.toLocaleString('id-ID')}</div>
+                          <div style={{ fontSize: '0.62rem', color: '#A7F3D0' }}>Kuota Suara</div>
+                        </div>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '0.5rem' }}>
+                          <div style={{ fontFamily: 'var(--mob-font-mono)', fontWeight: 800 }}>{selectedKelurahan.tps} TPS</div>
+                          <div style={{ fontSize: '0.62rem', color: '#A7F3D0' }}>Basis Tempat</div>
+                        </div>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '0.5rem' }}>
+                          <div style={{ fontFamily: 'var(--mob-font-mono)', fontWeight: 800 }}>{selectedKelurahan.warung}</div>
+                          <div style={{ fontSize: '0.62rem', color: '#A7F3D0' }}>Warung Mitra</div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mob-frosted-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                        <span style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.84rem', fontWeight: 800, color: '#032014' }}>
+                          {selectedKecamatan ? `Klaster Kelurahan (${selectedKecamatan.kelurahans.length})` : 'Top Klaster Prioritas Serang'}
+                        </span>
+                        <span style={{ fontSize: '0.68rem', color: '#059669', fontWeight: 700 }}>Ketuk untuk fokus</span>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        {selectedKecamatan
+                          ? selectedKecamatan.kelurahans.map((kel) => (
+                              <div
+                                key={kel.id}
+                                onClick={() => handleSelectKelurahan(kel)}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  background: '#F8FAF9',
+                                  border: '1px solid rgba(10,92,54,0.12)',
+                                  borderRadius: '14px',
+                                  padding: '0.6rem 0.75rem',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <div>
+                                  <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#032014' }}>{kel.name}</div>
+                                  <div style={{ fontSize: '0.66rem', color: '#64748B' }}>{kel.tps} TPS · {kel.warung} Warung · Rival {kel.rival}</div>
+                                </div>
+                                <div style={{ textAlign: 'right' }}>
+                                  <div style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.84rem', fontWeight: 800, color: '#0A5C36' }}>
+                                    {kel.quota.toLocaleString('id-ID')}
+                                  </div>
+                                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#059669' }}>{kel.opportunity}% Peluang</div>
+                                </div>
+                              </div>
+                            ))
+                          : MOBILE_KECAMATANS.filter((k) => k.priorityPulse).map((kec) => (
+                              <div
+                                key={kec.id}
+                                onClick={() => handleSelectKecamatan(kec)}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  background: '#F0FDF4',
+                                  border: '1px solid rgba(16,185,129,0.28)',
+                                  borderRadius: '14px',
+                                  padding: '0.6rem 0.75rem',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <div>
+                                  <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#032014' }}>Kec. {kec.name}</div>
+                                  <div style={{ fontSize: '0.66rem', color: '#047857' }}>{kec.tps} TPS · {kec.warung} Warung Aktif</div>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.84rem', fontWeight: 800, color: '#0A5C36' }}>
+                                    {kec.quotaLabel}
+                                  </span>
+                                  <ChevronRight size={15} color="#0A5C36" />
+                                </div>
+                              </div>
+                            ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 3. KEKUATAN SUARA & SAINTE-LAGUË SIMULATOR */}
+              {activeTab === 'suara' && (
+                <div>
+                  <div className="mob-frosted-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                      <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.9rem', fontWeight: 800, color: '#032014' }}>
+                        Radar 10 Kursi Banten III
+                      </div>
+                      <button
+                        type="button"
+                        className="mob-detail-pill"
+                        onClick={() =>
+                          openDetailContainer(
+                            'sainte-table',
+                            'Matriks Pembagi Sainte-Laguë',
+                            'Kalkulasi Kursi 1-10',
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                              <div style={{ fontSize: '0.78rem', color: '#475569', marginBottom: '4px' }}>
+                                Urutan 10 kursi berdasarkan hasil bagi suara sah dengan pembagi ganjil (1, 3, 5, 7) pada simulasi <strong>{simPkbVotes.toLocaleString('id-ID')}</strong> suara PKB:
+                              </div>
+                              {simSeats.map((seat) => (
+                                <div
+                                  key={seat.id}
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    background: seat.isOurs ? '#ECFDF5' : '#F8FAF9',
+                                    border: seat.isOurs ? '1px solid #10B981' : '1px solid #E2E8F0',
+                                    borderRadius: '12px',
+                                    padding: '0.55rem 0.75rem',
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: seat.color, color: '#FFF', fontSize: '0.7rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                      {seat.seatNo}
+                                    </span>
+                                    <div>
+                                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#032014' }}>{seat.party}</div>
+                                      <div style={{ fontSize: '0.66rem', color: '#64748B' }}>{seat.candidate}</div>
+                                    </div>
+                                  </div>
+                                  <span style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.8rem', fontWeight: 800, color: '#0A5C36' }}>
+                                    {seat.votes.toLocaleString('id-ID')}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )
+                        }
+                      >
+                        <span>Detail Pembagi</span>
+                        <ArrowUpRight size={12} />
+                      </button>
+                    </div>
+
+                    <ParliamentSeatArc
+                      seats={simSeats}
+                      selectedSeatNo={selectedSeatNo}
+                      onSelectSeat={(s) => setSelectedSeatNo(s.seatNo)}
+                    />
+
+                    {/* Selected Seat Mini Card */}
+                    {(() => {
+                      const activeSeat = simSeats.find((s) => s.seatNo === selectedSeatNo) || simSeats[0];
+                      return (
+                        <div style={{ background: activeSeat.isOurs ? '#ECFDF5' : '#F8FAF9', border: '1px solid rgba(10,92,54,0.14)', borderRadius: '14px', padding: '0.55rem 0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.25rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: '#059669' }}>Kursi #{activeSeat.seatNo} · Pembagi ÷{activeSeat.divisor}</div>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#032014' }}>{activeSeat.party} · {activeSeat.candidate}</div>
+                          </div>
+                          <span style={{ fontFamily: 'var(--mob-font-mono)', fontWeight: 800, color: '#0A5C36', fontSize: '0.86rem' }}>
+                            {activeSeat.votes.toLocaleString('id-ID')}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Interactive Live Vote Slider Card */}
+                  <div className="mob-frosted-dark">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#FDE68A' }}>
+                        <SlidersHorizontal size={14} />
+                        <span>Simulator Target Suara PKB</span>
+                      </div>
+                      <span style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '1rem', fontWeight: 800, color: '#FFFFFF' }}>
+                        {simPkbVotes.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+
+                    <input
+                      type="range"
+                      min={70000}
+                      max={240000}
+                      step={2000}
+                      value={simPkbVotes}
+                      onChange={(e) => setSimPkbVotes(Number(e.target.value))}
+                      style={{ width: '100%', accentColor: '#F2C96B', cursor: 'pointer', margin: '0.35rem 0' }}
+                    />
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.66rem', color: '#A7F3D0' }}>
+                      <span>70k (Batas)</span>
+                      <span>142.8k (Target Utama)</span>
+                      <span>220k+ (2 Kursi)</span>
+                    </div>
+                  </div>
+
+                  {/* Comparative Party Bar Chart */}
+                  <div className="mob-frosted-card">
+                    <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.86rem', fontWeight: 800, color: '#032014', marginBottom: '0.6rem' }}>
+                      Perolehan Suara Partai Teratas
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                      {simSeats.slice(0, 5).map((seat) => {
+                        const pct = Math.min(100, Math.round((seat.votes / 240000) * 100));
+                        return (
+                          <div key={seat.id}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontWeight: 700, marginBottom: '3px' }}>
+                              <span style={{ color: '#032014' }}>{seat.party}</span>
+                              <span style={{ fontFamily: 'var(--mob-font-mono)', color: '#0A5C36' }}>{seat.votes.toLocaleString('id-ID')}</span>
+                            </div>
+                            <div style={{ height: '8px', background: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
+                              <div style={{ width: `${Math.max(18, pct)}%`, height: '100%', background: seat.color, borderRadius: '9999px', transition: 'width 0.3s ease' }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 4. BASIS PEMILIH KK & NIK (UU PDP VAULT) */}
+              {activeTab === 'pemilih' && (
+                <div>
+                  <div className="mob-frosted-dark">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.67rem', fontWeight: 700, color: '#6EE7B7' }}>
+                          <ShieldCheck size={13} />
+                          <span>Enkripsi AES-256 · UU PDP</span>
+                        </div>
+                        <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1.35rem', fontWeight: 800, marginTop: '2px' }}>
+                          {(18420 + (voters.length - MOBILE_VOTERS.length)).toLocaleString('id-ID')} KK Terkunci
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mob-gold-dark-pill"
+                        onClick={() => openQuickActionSheet('nik', 'Input NIK Baru')}
+                      >
+                        <Plus size={12} />
+                        <span>Input NIK</span>
+                      </button>
+                    </div>
+
+                    {/* Visual Cohort Channel Split Bars */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.45rem', marginTop: '0.85rem' }}>
+                      {[
+                        { label: 'Posyandu', pct: '38%' },
+                        { label: 'Warung', pct: '29%' },
+                        { label: 'NU Kultural', pct: '21%' },
+                        { label: 'Canvassing', pct: '12%' },
+                      ].map((c) => (
+                        <div key={c.label} style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '0.45rem 0.3rem', textAlign: 'center' }}>
+                          <div style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.86rem', fontWeight: 800, color: '#FDE68A' }}>{c.pct}</div>
+                          <div style={{ fontSize: '0.6rem', color: '#D1FAE5' }}>{c.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Compact Search & Filter Bar */}
+                  <div className="mob-frosted-card" style={{ padding: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F4F7F5', borderRadius: '12px', padding: '0.45rem 0.75rem', border: '1px solid #E2E8F0', marginBottom: '0.55rem' }}>
+                      <Search size={14} color="#64748B" />
+                      <input
+                        type="text"
+                        value={voterSearch}
+                        onChange={(e) => setVoterSearch(e.target.value)}
+                        placeholder="Cari nama kepala KK atau kelurahan..."
+                        style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '0.78rem', color: '#032014' }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', gap: '5px', overflowX: 'auto', scrollbarWidth: 'none' }}>
+                      {['ALL', 'Posyandu', 'Warung Mitra', 'Kultural NU', 'Canvassing'].map((ch) => (
+                        <button
+                          key={ch}
+                          type="button"
+                          onClick={() => setVoterChannelFilter(ch)}
+                          style={{
+                            flex: '0 0 auto',
+                            border: 'none',
+                            background: voterChannelFilter === ch ? '#042A1B' : '#F1F5F3',
+                            color: voterChannelFilter === ch ? '#FDE68A' : '#475569',
+                            borderRadius: '9999px',
+                            padding: '4px 10px',
+                            fontSize: '0.66rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {ch === 'ALL' ? 'Semua Kanal' : ch}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Minimalist Voter KK Cards */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {filteredVoters.map((v) => (
+                      <div key={v.id} className="mob-frosted-card" style={{ marginBottom: 0, padding: '0.8rem 0.95rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#032014' }}>{v.name}</div>
+                          <div style={{ fontSize: '0.66rem', fontFamily: 'var(--mob-font-mono)', color: '#64748B' }}>
+                            {v.nikMasked} · {v.kkVoters} Pemilih
+                          </div>
+                          <div style={{ fontSize: '0.66rem', color: '#059669', fontWeight: 700, marginTop: '2px' }}>
+                            {v.kelurahan}, {v.kecamatan}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="mob-detail-pill"
+                          onClick={() =>
+                            openDetailContainer(
+                              `voter-${v.id}`,
+                              v.name,
+                              'Basis Pemilih Terenkripsi',
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                                <div style={{ background: '#F8FAF9', padding: '0.85rem', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                                  <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Identitas UU PDP</div>
+                                  <div style={{ fontSize: '0.92rem', fontWeight: 800, fontFamily: 'var(--mob-font-mono)', color: '#032014' }}>{v.nikMasked}</div>
+                                  <div style={{ fontSize: '0.75rem', color: '#059669', marginTop: '4px', fontWeight: 700 }}>
+                                    Kanal {v.channel} · Korlap {v.korlap}
+                                  </div>
+                                </div>
+                                <div style={{ fontSize: '0.78rem', color: '#334155' }}>
+                                  Status komitmen keluarga: <strong>{v.status}</strong> ({v.kkVoters} anggota KK berhak pilih di {v.kelurahan}).
+                                </div>
+                              </div>
+                            )
+                          }
+                        >
+                          <span>Detail KK</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 5. JARINGAN WARUNG MITRA & LOGISTIK */}
+              {activeTab === 'warung' && (
+                <div>
+                  {/* Photo Hero Banner */}
+                  <div className="mob-hero-editorial" style={{ height: '190px' }}>
+                    <img src="/assets/program-groceries.png" alt="Warung Mitra" className="mob-hero-editorial-bg" />
+                    <div className="mob-hero-editorial-scrim" />
+                    <div className="mob-hero-editorial-content">
+                      <span style={{ alignSelf: 'flex-start', background: 'rgba(3,32,20,0.75)', border: '1px solid rgba(242,201,107,0.45)', color: '#FDE68A', borderRadius: '9999px', padding: '3px 10px', fontSize: '0.66rem', fontWeight: 700 }}>
+                        Logistik QRIS · 342 Outpost
+                      </span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                        <div>
+                          <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1.1rem', fontWeight: 800 }}>
+                            Ekosistem Warung Mitra
+                          </div>
+                          <div style={{ fontSize: '0.72rem', color: '#A7F3D0' }}>
+                            1.420 Kupon Cair · Rp 71 Juta Settlement
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="mob-gold-dark-pill"
+                          onClick={() =>
+                            openDetailContainer(
+                              'warung-flow',
+                              'Alur Logistik & Settlement',
+                              'Warung Grassroots',
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                <p style={{ margin: 0, fontSize: '0.8rem', color: '#475569', lineHeight: 1.5 }}>
+                                  Warga menukarkan kupon QR di Warung Mitra terverifikasi. Stok beras & minyak otomatis terpantau dan dana settlement cair instan ke rekening pemilik warung.
+                                </p>
+                                <div style={{ background: '#F0FDF4', borderRadius: '14px', padding: '0.85rem', border: '1px solid #BBF7D0' }}>
+                                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#047857' }}>Rasio Retensi Suara Warung</div>
+                                  <div style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '1.25rem', fontWeight: 800, color: '#032014' }}>94.6% Terkonversi</div>
+                                </div>
+                              </div>
+                            )
+                          }
+                        >
+                          <span>Detail Alur</span>
+                          <ArrowUpRight size={12} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Photo-Backed Warung Outpost Cards */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    {MOBILE_WARUNGS.map((w) => {
+                      const stock = warungStocks[w.id] ?? w.stockPct;
+                      const low = stock < 40;
+                      return (
+                        <div key={w.id} className="mob-frosted-card" style={{ marginBottom: 0, padding: '0.85rem' }}>
+                          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                            <img
+                              src={w.image}
+                              alt={w.name}
+                              style={{ width: '64px', height: '64px', borderRadius: '16px', objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(10,92,54,0.14)' }}
+                            />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                                <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#032014', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {w.name}
+                                </div>
+                                <span
+                                  style={{
+                                    fontSize: '0.62rem',
+                                    fontWeight: 700,
+                                    borderRadius: '9999px',
+                                    padding: '2px 7px',
+                                    whiteSpace: 'nowrap',
+                                    background: low ? '#FEF3C7' : '#D1FAE5',
+                                    color: low ? '#92400E' : '#065F46',
+                                  }}
+                                >
+                                  {low ? 'Perlu Isi' : 'Aktif'}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '0.68rem', color: '#64748B', marginTop: '2px' }}>
+                                {w.kelurahan}, {w.kecamatan} · {w.couponsRedeemed}/{w.couponsQuota} Kupon
+                              </div>
+                              {/* Stock Progress Bar */}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+                                <div style={{ flex: 1, height: '6px', background: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
+                                  <div style={{ width: `${stock}%`, height: '100%', background: low ? '#D97706' : '#10B981', transition: 'width 0.3s ease' }} />
+                                </div>
+                                <span style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.68rem', fontWeight: 700, color: '#032014' }}>
+                                  Stok {stock}%
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.65rem', paddingTop: '0.55rem', borderTop: '1px solid rgba(10,92,54,0.08)' }}>
+                            <span style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.74rem', fontWeight: 800, color: '#0A5C36' }}>
+                              {w.settlementRp}
+                            </span>
+                            <button
+                              type="button"
+                              className="mob-detail-pill"
+                              onClick={() =>
+                                openDetailContainer(
+                                  `warung-${w.id}`,
+                                  w.name,
+                                  'Logistik Warung',
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                                    <img src={w.image} alt={w.name} style={{ width: '100%', height: '130px', objectFit: 'cover', borderRadius: '16px' }} />
+                                    <div style={{ fontSize: '0.8rem', color: '#334155' }}>
+                                      Pemilik: <strong>{w.owner}</strong> · Wilayah {w.kelurahan}, {w.kecamatan}. Total kupon terealisasi bulan ini: <strong>{w.couponsRedeemed} paket sembako</strong>.
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setWarungStocks((prev) => ({ ...prev, [w.id]: 100 }));
+                                        triggerToast(`Pengiriman 50 paket sembako dijadwalkan untuk ${w.name}.`);
+                                        handleBack();
+                                      }}
+                                      style={{
+                                        border: 'none',
+                                        background: '#0A5C36',
+                                        color: '#FFFFFF',
+                                        borderRadius: '14px',
+                                        padding: '0.78rem',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      Kirim Tambahan Stok 100%
+                                    </button>
+                                  </div>
+                                )
+                              }
+                            >
+                              <span>Detail Warung</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 6. PEMETAAN LAWAN (6-AXIS RADAR) */}
+              {activeTab === 'lawan' && (
+                <div>
+                  <div className="mob-frosted-dark">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                      <div>
+                        <div style={{ fontSize: '0.67rem', fontWeight: 700, color: '#FDE68A' }}>Komparasi 6 Sumbu</div>
+                        <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.96rem', fontWeight: 800 }}>
+                          PKB vs {activeRival.party} ({activeRival.name.split(' ')[0]})
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mob-gold-dark-pill"
+                        onClick={() =>
+                          openDetailContainer(
+                            `rival-${activeRival.id}`,
+                            `Strategi Counter ${activeRival.party}`,
+                            'Intelijen Kompetitor',
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                              <div style={{ background: '#FEF3C7', padding: '0.8rem', borderRadius: '14px', color: '#78350F', fontSize: '0.8rem' }}>
+                                <strong>Titik Lemah Rival:</strong> {activeRival.weakness}
+                              </div>
+                              <div style={{ background: '#ECFDF5', padding: '0.8rem', borderRadius: '14px', color: '#064E3B', fontSize: '0.8rem' }}>
+                                <strong>Manuver Serangan Balik:</strong> {activeRival.counterMove}
+                              </div>
+                            </div>
+                          )
+                        }
+                      >
+                        <span>Counter Move</span>
+                        <ArrowUpRight size={12} />
+                      </button>
+                    </div>
+
+                    {/* Rival Toggle Pills */}
+                    <div style={{ display: 'flex', gap: '5px', marginBottom: '0.45rem', flexWrap: 'wrap' }}>
+                      {MOBILE_RIVALS.map((rv) => (
+                        <button
+                          key={rv.id}
+                          type="button"
+                          onClick={() => setSelectedRivalId(rv.id)}
+                          style={{
+                            border: selectedRivalId === rv.id ? `1px solid ${rv.color}` : '1px solid rgba(255,255,255,0.2)',
+                            background: selectedRivalId === rv.id ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)',
+                            color: '#FFFFFF',
+                            borderRadius: '9999px',
+                            padding: '4px 10px',
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {rv.party}
+                        </button>
+                      ))}
+                    </div>
+
+                    <CompetitorRadarSvg rival={activeRival} />
+
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', fontSize: '0.68rem', fontWeight: 700, marginTop: '0.2rem' }}>
+                      <span style={{ color: '#6EE7B7' }}>● PKB (Dominasi 90+)</span>
+                      <span style={{ color: activeRival.color }}>● {activeRival.party} ({activeRival.threatScore}/100)</span>
+                    </div>
+                  </div>
+
+                  {/* Rival Threat List */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    {MOBILE_RIVALS.map((rv) => (
+                      <div
+                        key={rv.id}
+                        onClick={() => setSelectedRivalId(rv.id)}
+                        className="mob-frosted-card"
                         style={{
-                          background: '#E8F5EE',
-                          color: '#0A5C36',
-                          border: '1px solid #0A5C36',
-                          borderRadius: '14px',
-                          padding: '0.85rem 1.25rem',
-                          fontWeight: 800,
+                          marginBottom: 0,
+                          padding: '0.8rem 0.95rem',
+                          borderColor: rv.id === selectedRivalId ? '#0A5C36' : undefined,
                           cursor: 'pointer',
                         }}
                       >
-                        Simpan
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#032014' }}>{rv.party} · {rv.name}</div>
+                            <div style={{ fontSize: '0.67rem', color: '#64748B' }}>Basis: {rv.baseZone}</div>
+                          </div>
+                          <span style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.85rem', fontWeight: 800, color: rv.threatScore > 78 ? '#B45309' : '#0A5C36' }}>
+                            {rv.threatScore}% Ancaman
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 7. JEJARING TOKOH & KONSTELASI */}
+              {activeTab === 'tokoh' && (
+                <div>
+                  <div className="mob-frosted-dark">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                      <div>
+                        <div style={{ fontSize: '0.67rem', fontWeight: 700, color: '#FDE68A' }}>912 Simpul Kultural</div>
+                        <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.96rem', fontWeight: 800 }}>
+                          Konstelasi Tokoh Banten III
+                        </div>
+                      </div>
+                      <span style={{ fontSize: '0.66rem', color: '#A7F3D0', fontWeight: 700 }}>Ketuk simpul</span>
+                    </div>
+
+                    <TokohConstellationSvg selectedNodeId={selectedTokoh.id} onSelectNode={setSelectedTokoh} />
+
+                    {/* Selected Cluster Inspector */}
+                    <div style={{ background: 'rgba(255,255,255,0.11)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '16px', padding: '0.7rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '0.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
+                        <img src={selectedTokoh.image} alt={selectedTokoh.label} style={{ width: '42px', height: '42px', borderRadius: '12px', objectFit: 'cover', flexShrink: 0 }} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#FDE68A' }}>{selectedTokoh.label} ({selectedTokoh.count})</div>
+                          <div style={{ fontSize: '0.68rem', color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {selectedTokoh.leader} · {selectedTokoh.votesEstimate}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mob-gold-dark-pill"
+                        onClick={() =>
+                          openDetailContainer(
+                            `tokoh-${selectedTokoh.id}`,
+                            selectedTokoh.label,
+                            'Simpul Komunitas',
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                              <img src={selectedTokoh.image} alt={selectedTokoh.label} style={{ width: '100%', height: '140px', objectFit: 'cover', borderRadius: '16px' }} />
+                              <div style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.5 }}>
+                                Penanggung jawab simpul <strong>{selectedTokoh.leader}</strong> di wilayah {selectedTokoh.region}. Estimasi kontribusi suara: <strong>{selectedTokoh.votesEstimate}</strong> ({selectedTokoh.status}).
+                              </div>
+                            </div>
+                          )
+                        }
+                      >
+                        <span>Detail Simpul</span>
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Quick Tokoh Visual Cards */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.65rem' }}>
+                    {TOKOH_CONSTELLATION.slice(0, 4).map((tn) => (
+                      <div
+                        key={tn.id}
+                        onClick={() => setSelectedTokoh(tn)}
+                        className="mob-frosted-card"
+                        style={{ marginBottom: 0, padding: '0.7rem', cursor: 'pointer' }}
+                      >
+                        <img src={tn.image} alt={tn.label} style={{ width: '100%', height: '72px', borderRadius: '12px', objectFit: 'cover', marginBottom: '0.45rem' }} />
+                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#032014' }}>{tn.label}</div>
+                        <div style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.74rem', fontWeight: 800, color: '#0A5C36' }}>
+                          {tn.votesEstimate}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 8. ANALISIS & PROYEKSI 2029 */}
+              {activeTab === 'analitik' && (
+                <div>
+                  <div className="mob-frosted-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                      <div>
+                        <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.9rem', fontWeight: 800, color: '#032014' }}>
+                          Trajektori Elektoral 2026–2029
+                        </div>
+                        <div style={{ fontSize: '0.68rem', color: '#64748B' }}>Proyeksi pertumbuhan suara lintas 3 skenario</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mob-detail-pill"
+                        onClick={() =>
+                          openDetailContainer(
+                            'analitik-detail',
+                            'Model Proyeksi 2029',
+                            'Analisis Prediktif',
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', fontSize: '0.8rem', color: '#334155' }}>
+                              <div>Skenario <strong>Optimis (185.000 Suara)</strong> membutuhkan akselerasi 180 NIK/hari mulai Q2 2027 dan penambahan 120 Warung Mitra.</div>
+                              <div>Skenario <strong>Target Utama (142.800 Suara)</strong> terjaga pada kecepatan saat ini +142 NIK/hari.</div>
+                            </div>
+                          )
+                        }
+                      >
+                        <span>Detail Model</span>
+                      </button>
+                    </div>
+
+                    <ForecastTrajectorySvg activeYear={forecastYear} />
+
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginTop: '0.5rem' }}>
+                      {[2026, 2027, 2028, 2029].map((yr) => (
+                        <button
+                          key={yr}
+                          type="button"
+                          onClick={() => setForecastYear(yr)}
+                          style={{
+                            border: 'none',
+                            background: forecastYear === yr ? '#042A1B' : '#F1F5F3',
+                            color: forecastYear === yr ? '#FDE68A' : '#475569',
+                            borderRadius: '9999px',
+                            padding: '4px 12px',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            fontFamily: 'var(--mob-font-mono)',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {yr}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Voter Acquisition Funnel Card */}
+                  <div className="mob-frosted-card">
+                    <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.88rem', fontWeight: 800, color: '#032014', marginBottom: '0.55rem' }}>
+                      Corong Konversi DPT → Suara Sah
+                    </div>
+                    <VoterFunnelSvg />
+                  </div>
+                </div>
+              )}
+
+              {/* 9. KAWAL SUARA TPS & PLANO C1 */}
+              {activeTab === 'kawal' && (
+                <div>
+                  <div className="mob-frosted-dark">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <div style={{ fontSize: '0.67rem', fontWeight: 700, color: '#6EE7B7' }}>Verifikasi Saksi Terpusat</div>
+                        <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1.25rem', fontWeight: 800 }}>
+                          4.280 Saksi · 94.2% C1 Masuk
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mob-gold-dark-pill"
+                        onClick={() => openQuickActionSheet('foto', 'Foto C1 Plano')}
+                      >
+                        <Camera size={12} />
+                        <span>Upload C1</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {MOBILE_TPS_C1.map((c1) => {
+                      const isAnom = c1.status === 'Anomali';
+                      return (
+                        <div key={c1.id} className="mob-frosted-card" style={{ marginBottom: 0, padding: '0.85rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                            <div>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#032014' }}>
+                                {c1.tpsName} · {c1.kelurahan}
+                              </div>
+                              <div style={{ fontSize: '0.66rem', color: '#64748B' }}>
+                                Saksi: {c1.saksi} · {c1.hash}
+                              </div>
+                            </div>
+                            <span
+                              style={{
+                                fontSize: '0.63rem',
+                                fontWeight: 700,
+                                borderRadius: '9999px',
+                                padding: '3px 8px',
+                                whiteSpace: 'nowrap',
+                                background: isAnom ? '#FEE2E2' : c1.status === 'Perlu Review' ? '#FEF3C7' : '#D1FAE5',
+                                color: isAnom ? '#991B1B' : c1.status === 'Perlu Review' ? '#92400E' : '#065F46',
+                              }}
+                            >
+                              {c1.status}
+                            </span>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#F8FAF9', borderRadius: '12px', padding: '0.5rem 0.7rem' }}>
+                            <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0A5C36', fontFamily: 'var(--mob-font-mono)' }}>
+                              PKB: {c1.pkbVotes} Suara
+                            </div>
+                            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748B', fontFamily: 'var(--mob-font-mono)' }}>
+                              {c1.rivalParty}: {c1.rivalTopVotes}
+                            </div>
+                            <button
+                              type="button"
+                              className="mob-detail-pill"
+                              onClick={() =>
+                                openDetailContainer(
+                                  `c1-${c1.id}`,
+                                  `${c1.tpsName} ${c1.kelurahan}`,
+                                  'Audit Plano C1',
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                    <div style={{ fontSize: '0.8rem', color: '#334155' }}>
+                                      Data Plano C1 dikirim oleh <strong>{c1.saksi}</strong> pada {c1.time} dengan jejak integritas <code>{c1.hash}</code>.
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        triggerToast(`${c1.tpsName} ${c1.kelurahan} ditandai tervalidasi aman.`);
+                                        handleBack();
+                                      }}
+                                      style={{ border: 'none', background: '#0A5C36', color: '#FFFFFF', borderRadius: '12px', padding: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                                    >
+                                      Validasi Suara Sah C1
+                                    </button>
+                                  </div>
+                                )
+                              }
+                            >
+                              <span>Detail</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 10. GREEN AI STRATEGIST */}
+              {activeTab === 'ai' && (
+                <div>
+                  <div className="mob-frosted-dark">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.75rem' }}>
+                      <div
+                        style={{
+                          width: '42px',
+                          height: '42px',
+                          borderRadius: '14px',
+                          background: 'linear-gradient(135deg, #F2C96B 0%, #10B981 100%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#032014',
+                          boxShadow: '0 0 20px rgba(16, 185, 129, 0.5)',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Sparkles size={20} />
+                      </div>
+                      <div>
+                        <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1rem', fontWeight: 800 }}>
+                          Green AI Command Strategist
+                        </div>
+                        <div style={{ fontSize: '0.68rem', color: '#A7F3D0' }}>
+                          Pilih skenario intelijen instan di bawah
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: '2px' }}>
+                      {GREEN_AI_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => setSelectedAiPresetId(preset.id)}
+                          style={{
+                            flex: '0 0 auto',
+                            border: selectedAiPresetId === preset.id ? '1px solid #F2C96B' : '1px solid rgba(255,255,255,0.2)',
+                            background: selectedAiPresetId === preset.id ? 'rgba(242, 201, 107, 0.2)' : 'rgba(255,255,255,0.08)',
+                            color: selectedAiPresetId === preset.id ? '#FDE68A' : '#FFFFFF',
+                            borderRadius: '9999px',
+                            padding: '5px 11px',
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* AI Visual Recommendation Card */}
+                  <div className="mob-frosted-card">
+                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#059669' }}>Rekomendasi Eksekutif</div>
+                    <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1.05rem', fontWeight: 800, color: '#032014', marginTop: '2px' }}>
+                      {activeAiPreset.headline}
+                    </div>
+                    <div style={{ display: 'inline-block', background: '#ECFDF5', color: '#0A5C36', fontFamily: 'var(--mob-font-mono)', fontSize: '0.82rem', fontWeight: 800, borderRadius: '10px', padding: '4px 10px', margin: '0.5rem 0' }}>
+                      {activeAiPreset.metric}
+                    </div>
+                    <p style={{ margin: '0 0 0.75rem', fontSize: '0.78rem', color: '#475569', lineHeight: 1.5 }}>
+                      {activeAiPreset.summary}
+                    </p>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.85rem' }}>
+                      {activeAiPreset.actions.map((act) => (
+                        <div key={act} style={{ display: 'flex', alignItems: 'center', gap: '7px', background: '#F8FAF9', borderRadius: '12px', padding: '0.5rem 0.7rem', fontSize: '0.75rem', fontWeight: 700, color: '#032014' }}>
+                          <CheckCircle2 size={14} color="#10B981" style={{ flexShrink: 0 }} />
+                          <span>{act}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => triggerToast(`Instruksi "${activeAiPreset.label}" didistribusikan ke seluruh Korlap wilayah.`)}
+                      style={{
+                        width: '100%',
+                        border: 'none',
+                        background: 'linear-gradient(135deg, #042A1B 0%, #0A5C36 100%)',
+                        color: '#FDE68A',
+                        borderRadius: '14px',
+                        padding: '0.75rem',
+                        fontWeight: 800,
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Terapkan Instruksi Lapangan
+                    </button>
+                  </div>
+                </div>
+              )}
+            </main>
+
+            {/* =============================================================== */}
+            {/* SLIDE-UP FROSTED MIRROR CONTAINER ("Container Baru")            */}
+            {/* =============================================================== */}
+            {activeDetail && (
+              <>
+                <div className="mob-sheet-backdrop" onClick={handleBack} />
+                <div className="mob-sheet-container">
+                  <div className="mob-sheet-header">
+                    <div>
+                      <div style={{ fontSize: '0.67rem', fontWeight: 700, color: '#059669' }}>
+                        {activeDetail.category}
+                      </div>
+                      <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1rem', fontWeight: 800, color: '#032014' }}>
+                        {activeDetail.title}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="mob-sheet-close-btn"
+                      onClick={handleBack}
+                      aria-label="Tutup detail"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="mob-sheet-body">{activeDetail.content}</div>
+                </div>
+              </>
+            )}
+
+            {/* =============================================================== */}
+            {/* QUICK ACTION MODAL SHEETS (6 Aksi Cepat Korlap)                */}
+            {/* =============================================================== */}
+            {activeQuickAction && (
+              <>
+                <div className="mob-sheet-backdrop" onClick={handleBack} />
+                <div className="mob-sheet-container">
+                  <div className="mob-sheet-header">
+                    <div>
+                      <div style={{ fontSize: '0.67rem', fontWeight: 700, color: '#059669' }}>
+                        Aksi Cepat Lapangan
+                      </div>
+                      <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '1rem', fontWeight: 800, color: '#032014' }}>
+                        {activeQuickAction === 'nik' && 'Input Akuisisi NIK & KK'}
+                        {activeQuickAction === 'kanvas' && 'Checklist Kanvas Lapangan'}
+                        {activeQuickAction === 'foto' && 'Kamera Bukti Plano C1'}
+                        {activeQuickAction === 'scan' && 'Pemindai KTP Berbasis OCR'}
+                        {activeQuickAction === 'voice' && 'Perekam Memo Suara Intelijen'}
+                      </div>
+                    </div>
+                    <button type="button" className="mob-sheet-close-btn" onClick={handleBack}>
+                      <X size={16} />
+                    </button>
+                  </div>
+
+                  <div className="mob-sheet-body">
+                    {activeQuickAction === 'nik' && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const masked = nikFormNumber.length >= 10
+                            ? `${nikFormNumber.slice(0, 6)}******${nikFormNumber.slice(-4)}`
+                            : '367403******0099';
+                          const newVoter: MobileVoterRecord = {
+                            id: `V-${Date.now()}`,
+                            name: nikFormName.trim() || 'Warga Terdata Baru',
+                            nikMasked: masked,
+                            kelurahan: selectedKelurahan?.name || 'Bojong Nangka',
+                            kecamatan: selectedKecamatan?.name || 'Kelapa Dua',
+                            kkVoters: 3,
+                            channel: nikFormChannel,
+                            status: 'Terkunci',
+                            time: 'Baru saja',
+                            korlap: 'Korlap Lapangan',
+                          };
+                          setVoters((prev) => [newVoter, ...prev]);
+                          setNikFormName('');
+                          setNikFormNumber('');
+                          triggerToast(`NIK ${newVoter.name} tersimpan ke vault UU PDP.`);
+                          handleBack();
+                        }}
+                        style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
+                      >
+                        <div>
+                          <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                            Nama Kepala Keluarga
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={nikFormName}
+                            onChange={(e) => setNikFormName(e.target.value)}
+                            placeholder="Contoh: H. Ridwan Kamiluddin"
+                            style={{ width: '100%', padding: '0.62rem 0.85rem', borderRadius: '12px', border: '1px solid #CBD5E1', background: '#F8FAF9', boxSizing: 'border-box' }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                            Nomor NIK (16 Digit, Enkripsi UU PDP)
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={16}
+                            required
+                            value={nikFormNumber}
+                            onChange={(e) => setNikFormNumber(e.target.value)}
+                            placeholder="367403..."
+                            style={{ width: '100%', padding: '0.62rem 0.85rem', borderRadius: '12px', border: '1px solid #CBD5E1', background: '#F8FAF9', fontFamily: 'var(--mob-font-mono)', boxSizing: 'border-box' }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                            Kanal Lapangan
+                          </label>
+                          <select
+                            value={nikFormChannel}
+                            onChange={(e) => setNikFormChannel(e.target.value as MobileVoterRecord['channel'])}
+                            style={{ width: '100%', padding: '0.62rem 0.85rem', borderRadius: '12px', border: '1px solid #CBD5E1', background: '#F8FAF9', boxSizing: 'border-box' }}
+                          >
+                            <option value="Posyandu">Posyandu</option>
+                            <option value="Warung Mitra">Warung Mitra</option>
+                            <option value="Kultural NU">Kultural NU</option>
+                            <option value="Canvassing">Canvassing</option>
+                          </select>
+                        </div>
+                        <button
+                          type="submit"
+                          style={{
+                            border: 'none',
+                            background: 'linear-gradient(135deg, #042A1B 0%, #0A5C36 100%)',
+                            color: '#FFFFFF',
+                            borderRadius: '14px',
+                            padding: '0.82rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            marginTop: '0.25rem',
+                          }}
+                        >
+                          Simpan NIK Terenkripsi
+                        </button>
+                      </form>
+                    )}
+
+                    {activeQuickAction === 'kanvas' && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ECFDF5', padding: '0.65rem 0.85rem', borderRadius: '14px' }}>
+                          <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#047857' }}>Progres Kanvas Harian</span>
+                          <span style={{ fontFamily: 'var(--mob-font-mono)', fontWeight: 800, color: '#032014' }}>
+                            {Math.round((kanvasChecked.filter(Boolean).length / kanvasChecked.length) * 100)}%
+                          </span>
+                        </div>
+                        {[
+                          'Kunjungan 10 KK Balita Posyandu',
+                          'Audit stok sembako Warung Mitra',
+                          'Validasi pemilih pemula Gen-Z',
+                          'Koordinasi Ketua RT & Tokoh Majelis',
+                        ].map((task, idx) => (
+                          <label
+                            key={task}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px',
+                              background: '#F8FAF9',
+                              padding: '0.7rem',
+                              borderRadius: '12px',
+                              border: '1px solid #E2E8F0',
+                              fontSize: '0.8rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={kanvasChecked[idx]}
+                              onChange={() =>
+                                setKanvasChecked((prev) => prev.map((v, i) => (i === idx ? !v : v)))
+                              }
+                              style={{ width: '17px', height: '17px', accentColor: '#0A5C36' }}
+                            />
+                            <span>{task}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+
+                    {activeQuickAction === 'foto' && (
+                      <div style={{ textAlign: 'center' }}>
+                        <div style={{ height: '170px', background: '#032014', borderRadius: '18px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', position: 'relative', overflow: 'hidden' }}>
+                          <Camera size={34} style={{ color: '#34D399', marginBottom: '6px' }} />
+                          <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>Viewfinder Kamera Plano C1</div>
+                          <div style={{ fontSize: '0.68rem', color: '#A7F3D0' }}>Stempel GPS &amp; SHA-256 Otomatis</div>
+                          <div style={{ position: 'absolute', inset: '14px', border: '1.5px dashed rgba(52,211,153,0.55)', borderRadius: '12px', pointerEvents: 'none' }} />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerToast('Foto Plano C1 terverifikasi stempel SHA-256 berhasil diunggah.');
+                            handleBack();
+                          }}
+                          style={{
+                            marginTop: '0.85rem',
+                            width: '100%',
+                            background: '#0A5C36',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            borderRadius: '14px',
+                            padding: '0.82rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Ambil &amp; Unggah Foto C1
+                        </button>
+                      </div>
+                    )}
+
+                    {activeQuickAction === 'scan' && (
+                      <div style={{ textAlign: 'center' }}>
+                        <div style={{ height: '170px', background: '#032014', borderRadius: '18px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', position: 'relative', overflow: 'hidden' }}>
+                          <Scan size={38} style={{ color: '#F2C96B', marginBottom: '8px' }} />
+                          {isScanning ? (
+                            <>
+                              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#34D399' }}>
+                                Memindai Chip &amp; OCR KTP...
+                              </div>
+                              <div
+                                style={{
+                                  position: 'absolute',
+                                  top: 0,
+                                  left: '16px',
+                                  right: '16px',
+                                  height: '3px',
+                                  background: '#10B981',
+                                  boxShadow: '0 0 12px #10B981',
+                                  animation: 'mobLaserScan 1.1s infinite alternate',
+                                }}
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#FDE68A' }}>
+                                NIK Terdeteksi Valid
+                              </div>
+                              <div style={{ fontSize: '0.9rem', fontFamily: 'var(--mob-font-mono)', marginTop: '4px', color: '#FFFFFF' }}>
+                                {scannedNik}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isScanning}
+                          onClick={() => setActiveQuickAction('nik')}
+                          style={{
+                            marginTop: '0.85rem',
+                            width: '100%',
+                            background: '#0A5C36',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            borderRadius: '14px',
+                            padding: '0.82rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Lanjutkan ke Form NIK
+                        </button>
+                      </div>
+                    )}
+
+                    {activeQuickAction === 'voice' && (
+                      <div style={{ textAlign: 'center' }}>
+                        <div style={{ height: '165px', background: '#F8FAF9', borderRadius: '18px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #CBD5E1' }}>
+                          {isRecordingVoice ? (
+                            <div className="mob-wave-bars" style={{ marginBottom: '6px' }}>
+                              {[0.1, 0.25, 0.4, 0.15, 0.35, 0.2, 0.45].map((delay, i) => (
+                                <span key={i} className="mob-wave-bar" style={{ animationDelay: `${delay}s` }} />
+                              ))}
+                            </div>
+                          ) : (
+                            <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: '#E8F5EE', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '8px' }}>
+                              <Mic size={24} style={{ color: '#0A5C36' }} />
+                            </div>
+                          )}
+                          <div style={{ fontSize: '1.2rem', fontWeight: 800, fontFamily: 'var(--mob-font-mono)', color: '#032014' }}>
+                            00:{voiceSeconds < 10 ? `0${voiceSeconds}` : voiceSeconds}
+                          </div>
+                          <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
+                            {isRecordingVoice ? 'Merekam laporan suara Korlap...' : 'Tekan tombol untuk mulai rekam'}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.85rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => setIsRecordingVoice((v) => !v)}
+                            style={{
+                              flex: 1,
+                              background: isRecordingVoice ? '#032014' : '#0A5C36',
+                              color: '#FFFFFF',
+                              border: 'none',
+                              borderRadius: '14px',
+                              padding: '0.78rem',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {isRecordingVoice ? 'Jeda Rekaman' : 'Mulai Rekam'}
+                          </button>
+                          {voiceSeconds > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerToast('Memo suara intelijen berhasil diarsipkan.');
+                                handleBack();
+                              }}
+                              style={{
+                                background: '#E8F5EE',
+                                color: '#0A5C36',
+                                border: '1px solid #0A5C36',
+                                borderRadius: '14px',
+                                padding: '0.78rem 1.1rem',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Simpan
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     )}
                   </div>
                 </div>
-              )}
+              </>
+            )}
 
-              {/* 6. Sainte-Laguë Slider Simulator */}
-              {activeQuickAction === 'sainte' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <div style={{ fontSize: '0.825rem', color: '#475569' }}>
-                    Geser simulasi target suara untuk melihat posisi perolehan kursi DPR RI:
+            {/* =============================================================== */}
+            {/* POP-UP COMMAND CENTER (6 Quick Actions + 6 Direct Module Jumps) */}
+            {/* =============================================================== */}
+            {isFabOpen && (
+              <>
+                <div className="mob-popup-backdrop" onClick={toggleFab} />
+                <div className="mob-popup-menu">
+                  <div style={{ fontSize: '0.67rem', fontWeight: 800, color: '#059669', marginBottom: '7px' }}>
+                    Aksi Cepat Lapangan
                   </div>
-                  <div style={{ background: '#F8FAF9', borderRadius: '16px', padding: '1rem', border: '1px solid #E2E8F0' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>Target Perolehan PKB</span>
-                      <strong style={{ fontSize: '1.15rem', color: '#0A5C36', fontFamily: 'var(--mob-font-mono)' }}>142.800</strong>
-                    </div>
-                    <input
-                      type="range"
-                      min="50000"
-                      max="220000"
-                      step="2000"
-                      defaultValue="142800"
-                      style={{ width: '100%', accentColor: '#0A5C36', margin: '0.85rem 0' }}
-                    />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#94A3B8' }}>
-                      <span>Ambang 50k</span>
-                      <span style={{ color: '#0A5C36', fontWeight: 700 }}>Aman Kursi 1 (142k)</span>
-                      <span>Potensi Kursi 2 (200k)</span>
-                    </div>
+                  <div className="mob-popup-grid">
+                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('nik', 'Input NIK')}>
+                      <div className="mob-popup-tile-icon"><FileText size={17} /></div>
+                      <div className="mob-popup-tile-label">Input NIK</div>
+                    </button>
+                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('kanvas', 'Kanvas')}>
+                      <div className="mob-popup-tile-icon"><CheckSquare size={17} /></div>
+                      <div className="mob-popup-tile-label">Kanvas</div>
+                    </button>
+                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('foto', 'Foto C1')}>
+                      <div className="mob-popup-tile-icon"><Camera size={17} /></div>
+                      <div className="mob-popup-tile-label">Foto C1</div>
+                    </button>
+                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('scan', 'Scan KTP')}>
+                      <div className="mob-popup-tile-icon"><Scan size={17} /></div>
+                      <div className="mob-popup-tile-label">Scan KTP</div>
+                    </button>
+                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('voice', 'Suara')}>
+                      <div className="mob-popup-tile-icon"><Mic size={17} /></div>
+                      <div className="mob-popup-tile-label">Suara</div>
+                    </button>
+                    <button
+                      type="button"
+                      className="mob-popup-tile"
+                      onClick={() => switchModule('suara')}
+                    >
+                      <div className="mob-popup-tile-icon"><Activity size={17} /></div>
+                      <div className="mob-popup-tile-label">Simulasi</div>
+                    </button>
+                  </div>
+
+                  {/* Direct Module Jump Strip (More than 4 menus!) */}
+                  <div style={{ fontSize: '0.67rem', fontWeight: 800, color: '#475569', margin: '0.75rem 0 0.45rem' }}>
+                    Lompat ke Modul Strategis
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
+                    {[
+                      { id: 'lawan' as MobileModuleId, label: 'Lawan' },
+                      { id: 'tokoh' as MobileModuleId, label: 'Tokoh' },
+                      { id: 'kawal' as MobileModuleId, label: 'Kawal TPS' },
+                      { id: 'pemilih' as MobileModuleId, label: 'Data KK' },
+                      { id: 'analitik' as MobileModuleId, label: 'Analitik' },
+                      { id: 'ai' as MobileModuleId, label: 'Green AI' },
+                    ].map((jump) => (
+                      <button
+                        key={jump.id}
+                        type="button"
+                        onClick={() => switchModule(jump.id)}
+                        style={{
+                          border: '1px solid rgba(10, 92, 54, 0.16)',
+                          background: activeTab === jump.id ? '#042A1B' : '#F4F7F5',
+                          color: activeTab === jump.id ? '#FDE68A' : '#032014',
+                          borderRadius: '11px',
+                          padding: '6px 4px',
+                          fontSize: '0.69rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {jump.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              )}
-            </div>
+              </>
+            )}
+
+            {/* =============================================================== */}
+            {/* FLOATING FROSTED MIRROR NAVBAR (5 Icons + Detached '+' FAB)     */}
+            {/* =============================================================== */}
+            <nav className="mob-navbar-anchor" aria-label="Navigasi Utama Green OS Mobile">
+              <div className="mob-navbar-pill">
+                <button
+                  type="button"
+                  className={`mob-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
+                  onClick={() => switchModule('overview')}
+                  aria-label="Overview"
+                >
+                  <LayoutDashboard size={19} />
+                  {activeTab === 'overview' && <span className="mob-nav-dot" />}
+                </button>
+
+                <button
+                  type="button"
+                  className={`mob-nav-item ${activeTab === 'peta' ? 'active' : ''}`}
+                  onClick={() => switchModule('peta')}
+                  aria-label="Peta Wilayah"
+                >
+                  <Compass size={19} />
+                  {activeTab === 'peta' && <span className="mob-nav-dot" />}
+                </button>
+
+                <button
+                  type="button"
+                  className={`mob-nav-item ${activeTab === 'suara' ? 'active' : ''}`}
+                  onClick={() => switchModule('suara')}
+                  aria-label="Kekuatan Suara"
+                >
+                  <TrendingUp size={19} />
+                  {activeTab === 'suara' && <span className="mob-nav-dot" />}
+                </button>
+
+                <button
+                  type="button"
+                  className={`mob-nav-item ${activeTab === 'warung' || activeTab === 'pemilih' ? 'active' : ''}`}
+                  onClick={() => switchModule('warung')}
+                  aria-label="Warung & Basis"
+                >
+                  <Store size={19} />
+                  {(activeTab === 'warung' || activeTab === 'pemilih') && <span className="mob-nav-dot" />}
+                </button>
+
+                <button
+                  type="button"
+                  className={`mob-nav-item ${INTEL_MODULES.includes(activeTab) ? 'active' : ''}`}
+                  onClick={() => switchModule(INTEL_MODULES.includes(activeTab) ? activeTab : 'lawan')}
+                  aria-label="Intelijen & AI"
+                >
+                  <Sparkles size={19} />
+                  {INTEL_MODULES.includes(activeTab) && <span className="mob-nav-dot" />}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={`mob-fab-btn ${isFabOpen ? 'open' : ''}`}
+                onClick={toggleFab}
+                aria-label={isFabOpen ? 'Tutup Aksi Cepat' : 'Buka Aksi Cepat'}
+              >
+                <div className={`mob-fab-icon ${isFabOpen ? 'rotated' : ''}`}>
+                  <Plus size={22} />
+                </div>
+              </button>
+            </nav>
           </div>
-        </>
-      )}
-
-      {/* =================================================================== */}
-      {/* POP-UP QUICK ACTION CONTAINER (Screenshot 2: 6 Tiles Frosted Menu)  */}
-      {/* =================================================================== */}
-      {isFabOpen && (
-        <>
-          <div className="mob-popup-backdrop" onClick={() => setIsFabOpen(false)} />
-          <div className="mob-popup-menu">
-            <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#059669', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.04em' }}>
-              Aksi Cepat · Korlap Lapangan
-            </div>
-            <div className="mob-popup-grid">
-              {/* Tile 1: Note / Memo */}
-              <button
-                type="button"
-                className="mob-popup-tile"
-                onClick={() => handleQuickActionClick('nik', 'Input NIK & KK')}
-              >
-                <div className="mob-popup-tile-icon">
-                  <FileText size={18} />
-                </div>
-                <div className="mob-popup-tile-label">Input NIK</div>
-              </button>
-
-              {/* Tile 2: Checklist / Kanvas */}
-              <button
-                type="button"
-                className="mob-popup-tile"
-                onClick={() => handleQuickActionClick('kanvas', 'Kanvas Lapangan')}
-              >
-                <div className="mob-popup-tile-icon">
-                  <CheckSquare size={18} />
-                </div>
-                <div className="mob-popup-tile-label">Kanvas</div>
-              </button>
-
-              {/* Tile 3: Photo C1 */}
-              <button
-                type="button"
-                className="mob-popup-tile"
-                onClick={() => handleQuickActionClick('foto', 'Foto C1')}
-              >
-                <div className="mob-popup-tile-icon">
-                  <Camera size={18} />
-                </div>
-                <div className="mob-popup-tile-label">Foto C1</div>
-              </button>
-
-              {/* Tile 4: Scan KTP */}
-              <button
-                type="button"
-                className="mob-popup-tile"
-                onClick={() => handleQuickActionClick('scan', 'Scan OCR KTP')}
-              >
-                <div className="mob-popup-tile-icon">
-                  <Scan size={18} />
-                </div>
-                <div className="mob-popup-tile-label">Scan KTP</div>
-              </button>
-
-              {/* Tile 5: Voice Memo */}
-              <button
-                type="button"
-                className="mob-popup-tile"
-                onClick={() => handleQuickActionClick('voice', 'Memo Suara')}
-              >
-                <div className="mob-popup-tile-icon">
-                  <Mic size={18} />
-                </div>
-                <div className="mob-popup-tile-label">Suara</div>
-              </button>
-
-              {/* Tile 6: Sainte-Laguë Simulasi */}
-              <button
-                type="button"
-                className="mob-popup-tile"
-                onClick={() => handleQuickActionClick('sainte', 'Simulasi Kursi')}
-              >
-                <div className="mob-popup-tile-icon">
-                  <Activity size={18} />
-                </div>
-                <div className="mob-popup-tile-label">Simulasi</div>
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* =================================================================== */}
-      {/* FLOATING FROSTED MIRROR NAVBAR (Screenshot 1 & 2)                   */}
-      {/* =================================================================== */}
-      <nav className="mob-navbar-anchor" aria-label="Navigasi Bawah Luxury">
-        {/* Main Frosted Glass Pill Capsule */}
-        <div className="mob-navbar-pill">
-          {/* Tab 1: Timeline / Overview */}
-          <button
-            type="button"
-            className={`mob-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
-            onClick={() => switchTab('overview')}
-            aria-label="Overview & Timeline"
-          >
-            <Calendar size={20} />
-            {activeTab === 'overview' && <span className="mob-nav-dot" />}
-          </button>
-
-          {/* Tab 2: Peta Spasial */}
-          <button
-            type="button"
-            className={`mob-nav-item ${activeTab === 'wilayah' ? 'active' : ''}`}
-            onClick={() => switchTab('wilayah')}
-            aria-label="Peta Spasial"
-          >
-            <Compass size={20} />
-            {activeTab === 'wilayah' && <span className="mob-nav-dot" />}
-          </button>
-
-          {/* Tab 3: Kekuatan Suara & Kursi */}
-          <button
-            type="button"
-            className={`mob-nav-item ${activeTab === 'suara' ? 'active' : ''}`}
-            onClick={() => switchTab('suara')}
-            aria-label="Kekuatan Suara"
-          >
-            <Users size={20} />
-            {activeTab === 'suara' && <span className="mob-nav-dot" />}
-          </button>
-
-          {/* Tab 4: Basis Grassroots & Warung */}
-          <button
-            type="button"
-            className={`mob-nav-item ${activeTab === 'warung' ? 'active' : ''}`}
-            onClick={() => switchTab('warung')}
-            aria-label="Basis Warung"
-          >
-            <Store size={20} />
-            {activeTab === 'warung' && <span className="mob-nav-dot" />}
-          </button>
         </div>
-
-        {/* Detached Circular Floating Action Button (+) */}
-        <button
-          type="button"
-          className={`mob-fab-btn ${isFabOpen ? 'open' : ''}`}
-          onClick={() => {
-            setIsFabOpen((prev) => {
-              const next = !prev;
-              if (next) {
-                pushActivity({
-                  id: 'fab-quick-menu',
-                  type: 'quick-action',
-                  title: 'Aksi Cepat',
-                });
-              } else {
-                handleBack();
-              }
-              return next;
-            });
-          }}
-          aria-label={isFabOpen ? 'Tutup Aksi Cepat' : 'Buka Aksi Cepat'}
-        >
-          <div className={`mob-fab-icon ${isFabOpen ? 'rotated' : ''}`}>
-            <Plus size={24} />
-          </div>
-        </button>
-      </nav>
+      </div>
     </div>
   );
 };
