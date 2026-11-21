@@ -72,7 +72,7 @@ export type MobileModuleId =
 
 export interface ActivityItem {
   id: string;
-  type: 'tab' | 'detail' | 'fab-menu' | 'quick-action' | 'map-drilldown' | 'kelurahan';
+  type: 'tab' | 'detail' | 'fab-menu' | 'quick-action' | 'map-drilldown' | 'kelurahan' | 'island' | 'xray';
   title: string;
   data?: unknown;
 }
@@ -86,18 +86,19 @@ const MODULE_ITEMS: Array<{
   id: MobileModuleId;
   label: string;
   headerTitle: string;
+  peekStat: string;
   icon: React.ReactNode;
 }> = [
-  { id: 'overview', label: 'Home', headerTitle: 'Executive Command', icon: <LayoutDashboard size={17} /> },
-  { id: 'peta', label: 'Peta', headerTitle: 'Peta Spasial Dapil', icon: <Compass size={17} /> },
-  { id: 'suara', label: 'Suara', headerTitle: 'Sainte-Laguë Kursi', icon: <TrendingUp size={17} /> },
-  { id: 'pemilih', label: 'Data KK', headerTitle: 'Basis NIK & KK', icon: <Users size={17} /> },
-  { id: 'warung', label: 'Warung', headerTitle: 'Jaringan Warung', icon: <Store size={17} /> },
-  { id: 'lawan', label: 'Lawan', headerTitle: 'Radar Kompetitor', icon: <ShieldAlert size={17} /> },
-  { id: 'tokoh', label: 'Tokoh', headerTitle: 'Jejaring Tokoh', icon: <Network size={17} /> },
-  { id: 'analitik', label: 'Analitik', headerTitle: 'Proyeksi 2029', icon: <BarChart3 size={17} /> },
-  { id: 'kawal', label: 'TPS', headerTitle: 'Real-Count C1 TPS', icon: <ClipboardCheck size={17} /> },
-  { id: 'ai', label: 'Green AI', headerTitle: 'Strategi Green AI', icon: <Sparkles size={17} /> },
+  { id: 'overview', label: 'Home', headerTitle: 'Executive Command', peekStat: '68.4% Kuota · +142 NIK/hr', icon: <LayoutDashboard size={17} /> },
+  { id: 'peta', label: 'Peta', headerTitle: 'Peta Spasial Dapil', peekStat: '15 Klaster · 4 Zona Serang', icon: <Compass size={17} /> },
+  { id: 'suara', label: 'Suara', headerTitle: 'Sainte-Laguë Kursi', peekStat: 'Kursi #1 PKB · 142.8k', icon: <TrendingUp size={17} /> },
+  { id: 'pemilih', label: 'Data KK', headerTitle: 'Basis NIK & KK', peekStat: '18.420 KK · AES-256', icon: <Users size={17} /> },
+  { id: 'warung', label: 'Warung', headerTitle: 'Jaringan Warung', peekStat: '342 Outpost · 1 Perlu Isi', icon: <Store size={17} /> },
+  { id: 'lawan', label: 'Lawan', headerTitle: 'Radar Kompetitor', peekStat: 'Golkar 84% · PDIP 76%', icon: <ShieldAlert size={17} /> },
+  { id: 'tokoh', label: 'Tokoh', headerTitle: 'Jejaring Tokoh', peekStat: '912 Simpul · 94% Solid', icon: <Network size={17} /> },
+  { id: 'analitik', label: 'Analitik', headerTitle: 'Proyeksi 2029', peekStat: 'Target 2029 · 142.8k', icon: <BarChart3 size={17} /> },
+  { id: 'kawal', label: 'TPS', headerTitle: 'Real-Count C1 TPS', peekStat: '94.2% C1 · 1 Anomali', icon: <ClipboardCheck size={17} /> },
+  { id: 'ai', label: 'Green AI', headerTitle: 'Strategi Green AI', peekStat: '4 Strategi Siap Eksekusi', icon: <Sparkles size={17} /> },
 ];
 
 export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
@@ -136,6 +137,28 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
   const [mapMetric, setMapMetric] = useState<'quota' | 'opportunity' | 'warung'>('quota');
   const [selectedKecamatan, setSelectedKecamatan] = useState<MobileKecamatan | null>(null);
   const [selectedKelurahan, setSelectedKelurahan] = useState<MobileKelurahan | null>(null);
+  const [peekedKecamatan, setPeekedKecamatan] = useState<MobileKecamatan | null>(null);
+
+  // Apple-Style Multi-Modal States: Dynamic Island, Trackpad Peek, Action Button Scrub, Swipe Cards
+  const [isIslandOpen, setIsIslandOpen] = useState<boolean>(false);
+  const [islandTab, setIslandTab] = useState<'pulse' | 'spotlight'>('pulse');
+  const [activeRole, setActiveRole] = useState<'Komandan' | 'Korlap' | 'Saksi'>('Komandan');
+  const islandHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const islandDidHoldRef = useRef<boolean>(false);
+
+  const [peekModuleId, setPeekModuleId] = useState<MobileModuleId | null>(null);
+  const navLastTapRef = useRef<{ id: string; time: number }>({ id: '', time: 0 });
+  const screenScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const fabLastTapRef = useRef<number>(0);
+  const fabHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isFabScrubbing, setIsFabScrubbing] = useState<boolean>(false);
+  const [scrubActionId, setScrubActionId] = useState<string | null>(null);
+
+  const [tpsStatuses, setTpsStatuses] = useState<Record<string, 'Tervalidasi' | 'Perlu Review' | 'Anomali'>>(() =>
+    Object.fromEntries(MOBILE_TPS_C1.map((c) => [c.id, c.status]))
+  );
+  const cardSwipeStartXRef = useRef<number | null>(null);
 
   const [simPkbVotes, setSimPkbVotes] = useState<number>(142800);
   const [selectedSeatNo, setSelectedSeatNo] = useState<number>(1);
@@ -182,6 +205,14 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
 
   const handleBack = useCallback(() => {
     if (activityStack.length === 0) {
+      if (isIslandOpen) {
+        setIsIslandOpen(false);
+        return;
+      }
+      if (peekedKecamatan) {
+        setPeekedKecamatan(null);
+        return;
+      }
       if (selectedKelurahan) {
         setSelectedKelurahan(null);
         return;
@@ -200,15 +231,20 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
     const remaining = activityStack.slice(0, -1);
     setActivityStack(remaining);
 
-    if (popped.type === 'detail') {
+    if (popped.type === 'island') {
+      setIsIslandOpen(false);
+    } else if (popped.type === 'xray') {
+      setPeekedKecamatan(null);
+    } else if (popped.type === 'detail') {
       setActiveDetail(null);
     } else if (popped.type === 'quick-action') {
       setActiveQuickAction(null);
       setIsScanning(false);
-      setIsRecordingVoice(false);
-      setVoiceSeconds(0);
+      // Keep voice recording alive as a Dynamic Island Live Activity if active!
     } else if (popped.type === 'fab-menu') {
       setIsFabOpen(false);
+      setIsFabScrubbing(false);
+      setScrubActionId(null);
     } else if (popped.type === 'kelurahan') {
       setSelectedKelurahan(null);
       setActiveDetail(null);
@@ -219,24 +255,27 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
       const prevTab = [...remaining].reverse().find((a) => a.type === 'tab');
       setSelectedKelurahan(null);
       setSelectedKecamatan(null);
+      setPeekedKecamatan(null);
       setActiveTab(prevTab ? (prevTab.data as MobileModuleId) : 'overview');
     }
-  }, [activityStack, activeTab, selectedKecamatan, selectedKelurahan]);
+  }, [activityStack, activeTab, selectedKecamatan, selectedKelurahan, isIslandOpen, peekedKecamatan]);
 
   useEffect(() => {
     const onPopState = () => {
-      if (activityStack.length > 0 || activeTab !== 'overview' || selectedKecamatan) {
+      if (activityStack.length > 0 || activeTab !== 'overview' || selectedKecamatan || isIslandOpen) {
         handleBack();
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [activityStack.length, activeTab, selectedKecamatan, handleBack]);
+  }, [activityStack.length, activeTab, selectedKecamatan, isIslandOpen, handleBack]);
 
   const switchModule = (modId: MobileModuleId) => {
     setIsFabOpen(false);
+    setIsIslandOpen(false);
     setActiveDetail(null);
     setActiveQuickAction(null);
+    setPeekedKecamatan(null);
     if (modId === activeTab) {
       if (selectedKecamatan || selectedKelurahan) {
         setSelectedKelurahan(null);
@@ -255,6 +294,14 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
     setActiveTab(modId);
   };
 
+  const openDynamicIsland = (mode: 'pulse' | 'spotlight') => {
+    setIslandTab(mode);
+    if (!isIslandOpen) {
+      setIsIslandOpen(true);
+      pushActivity({ id: `island-${mode}`, type: 'island', title: 'Dynamic Island' });
+    }
+  };
+
   const openDetailContainer = (
     id: string,
     title: string,
@@ -266,6 +313,7 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
   };
 
   const handleSelectKecamatan = (kec: MobileKecamatan) => {
+    setPeekedKecamatan(null);
     setSelectedKecamatan(kec);
     setSelectedKelurahan(null);
     pushActivity({
@@ -274,6 +322,17 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
       title: `Kec. ${kec.name}`,
       data: kec.id,
     });
+  };
+
+  const handlePeekKecamatan = (kec: MobileKecamatan) => {
+    setPeekedKecamatan(kec);
+    pushActivity({
+      id: `xray-${kec.id}`,
+      type: 'xray',
+      title: `X-Ray ${kec.name}`,
+      data: kec.id,
+    });
+    triggerToast(`X-Ray Intip: ${kec.name} (${kec.kelurahans.length} Kelurahan · ${kec.quotaLabel})`);
   };
 
   const handleSelectKelurahan = (kel: MobileKelurahan) => {
@@ -288,6 +347,8 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
 
   const openQuickActionSheet = (actionId: string, label: string) => {
     setIsFabOpen(false);
+    setIsFabScrubbing(false);
+    setScrubActionId(null);
     setActiveQuickAction(actionId);
     pushActivity({
       id: `action-${actionId}`,
@@ -306,9 +367,43 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
     }
   };
 
+  // Context-Aware Smart Action Button (Double-Tap executes page-specific primary action!)
+  const executeContextPrimaryAction = () => {
+    setIsFabOpen(false);
+    if (activeTab === 'kawal') {
+      triggerToast('Action Button: Membuka Kamera Bukti C1 untuk Kawal TPS');
+      openQuickActionSheet('foto', 'Foto C1');
+    } else if (activeTab === 'pemilih') {
+      triggerToast('Action Button: Membuka Pemindai OCR KTP');
+      openQuickActionSheet('scan', 'Scan KTP');
+    } else if (activeTab === 'peta') {
+      triggerToast('Action Button: Membuka Checklist Kanvas Wilayah');
+      openQuickActionSheet('kanvas', 'Kanvas');
+    } else if (activeTab === 'warung') {
+      setWarungStocks(Object.fromEntries(MOBILE_WARUNGS.map((w) => [w.id, 100])));
+      triggerToast('Action Button: Seluruh stok Warung Mitra diisi ulang 100%!');
+    } else if (activeTab === 'suara') {
+      setSimPkbVotes(204000);
+      triggerToast('Action Button: Simulasi Sainte-Laguë disetel ke 204.000 (2 Kursi PKB)');
+    } else {
+      triggerToast('Action Button: Membuka Form Input NIK Cepat');
+      openQuickActionSheet('nik', 'Input NIK');
+    }
+  };
+
   const toggleFab = () => {
+    const now = Date.now();
+    if (now - fabLastTapRef.current < 300) {
+      fabLastTapRef.current = 0;
+      executeContextPrimaryAction();
+      return;
+    }
+    fabLastTapRef.current = now;
+
     if (isFabOpen) {
       setIsFabOpen(false);
+      setIsFabScrubbing(false);
+      setScrubActionId(null);
       if (activityStack[activityStack.length - 1]?.type === 'fab-menu') {
         setActivityStack((prev) => prev.slice(0, -1));
       }
@@ -413,6 +508,8 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
     activeTab !== 'overview' ||
     Boolean(selectedKecamatan) ||
     Boolean(selectedKelurahan) ||
+    Boolean(peekedKecamatan) ||
+    isIslandOpen ||
     isFabOpen;
 
   const activeRival = MOBILE_RIVALS.find((r) => r.id === selectedRivalId) || MOBILE_RIVALS[0];
@@ -454,7 +551,7 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
 
       {/* Contained Mobile App Viewport Frame */}
       <div className="mob-device-frame">
-        <div className="mob-screen-scroll">
+        <div ref={screenScrollRef} className="mob-screen-scroll">
           <div className="mob-app-root">
             {/* Ambient Luxury Emerald Mesh Orbs */}
             <div className="mob-ambient-mesh" aria-hidden="true">
@@ -509,10 +606,67 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
               <div className="mob-header-title">{headerTitle}</div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <div className="mob-header-chip">
-                  <span className="mob-pulse-dot" />
-                  <span>H-782</span>
-                </div>
+                {/* Apple-Style Green Dynamic Island (Tap = Pulse & Territory, Hold = Role & Spotlight, Morphs on Live Activity) */}
+                <button
+                  type="button"
+                  className={`mob-dynamic-island ${isRecordingVoice || isScanning || isIslandOpen ? 'live-active' : ''}`}
+                  title="Dynamic Island: Ketuk untuk Pulse & Filter Wilayah · Tahan untuk Peran & Spotlight"
+                  onPointerDown={() => {
+                    islandDidHoldRef.current = false;
+                    if (islandHoldTimerRef.current) clearTimeout(islandHoldTimerRef.current);
+                    islandHoldTimerRef.current = setTimeout(() => {
+                      islandDidHoldRef.current = true;
+                      openDynamicIsland('spotlight');
+                    }, 380);
+                  }}
+                  onPointerUp={() => {
+                    if (islandHoldTimerRef.current) clearTimeout(islandHoldTimerRef.current);
+                  }}
+                  onPointerLeave={() => {
+                    if (islandHoldTimerRef.current) clearTimeout(islandHoldTimerRef.current);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    openDynamicIsland('spotlight');
+                  }}
+                  onClick={() => {
+                    if (islandDidHoldRef.current) {
+                      islandDidHoldRef.current = false;
+                      return;
+                    }
+                    if (isIslandOpen) {
+                      handleBack();
+                    } else {
+                      openDynamicIsland('pulse');
+                    }
+                  }}
+                >
+                  {isRecordingVoice ? (
+                    <>
+                      <Mic size={11} style={{ color: '#34D399' }} />
+                      <span style={{ color: '#6EE7B7' }}>
+                        00:{voiceSeconds < 10 ? `0${voiceSeconds}` : voiceSeconds} · Live
+                      </span>
+                    </>
+                  ) : isScanning ? (
+                    <>
+                      <Scan size={11} style={{ color: '#FDE68A' }} />
+                      <span style={{ color: '#FDE68A' }}>OCR Live</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="mob-pulse-dot" />
+                      <span>
+                        H-782
+                        {cityFilter !== 'ALL'
+                          ? ` · ${cityFilter.includes('Selatan') ? 'Tangsel' : cityFilter.includes('Kab') ? 'Kab' : 'Kota'}`
+                          : activeRole !== 'Komandan'
+                          ? ` · ${activeRole}`
+                          : ''}
+                      </span>
+                    </>
+                  )}
+                </button>
                 {onSwitchToDesktop && (
                   <button
                     type="button"
@@ -526,6 +680,221 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                 )}
               </div>
             </header>
+
+            {/* Expanded Green Dynamic Island Capsule */}
+            {isIslandOpen && (
+              <>
+                <div className="mob-popup-backdrop" style={{ zIndex: 1350 }} onClick={handleBack} />
+                <div className="mob-island-drawer" role="dialog" aria-label="Green Dynamic Island">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                    <div style={{ display: 'flex', gap: '5px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setIslandTab('pulse')}
+                        style={{
+                          border: islandTab === 'pulse' ? '1px solid #F2C96B' : '1px solid rgba(255,255,255,0.2)',
+                          background: islandTab === 'pulse' ? 'rgba(242,201,107,0.22)' : 'rgba(255,255,255,0.08)',
+                          color: islandTab === 'pulse' ? '#FDE68A' : '#FFFFFF',
+                          borderRadius: '9999px',
+                          padding: '4px 10px',
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Pulse &amp; Wilayah
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIslandTab('spotlight')}
+                        style={{
+                          border: islandTab === 'spotlight' ? '1px solid #F2C96B' : '1px solid rgba(255,255,255,0.2)',
+                          background: islandTab === 'spotlight' ? 'rgba(242,201,107,0.22)' : 'rgba(255,255,255,0.08)',
+                          color: islandTab === 'spotlight' ? '#FDE68A' : '#FFFFFF',
+                          borderRadius: '9999px',
+                          padding: '4px 10px',
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Peran &amp; Spotlight
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      style={{
+                        border: 'none',
+                        background: 'rgba(255,255,255,0.14)',
+                        color: '#FFFFFF',
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+
+                  {islandTab === 'pulse' ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                      {/* Live Telemetry 3-Chip Bar */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem', textAlign: 'center' }}>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '14px', padding: '0.45rem 0.3rem' }}>
+                          <div style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.88rem', fontWeight: 800, color: '#6EE7B7' }}>+142/120</div>
+                          <div style={{ fontSize: '0.58rem', color: '#D1FAE5' }}>NIK Hari Ini</div>
+                        </div>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '14px', padding: '0.45rem 0.3rem' }}>
+                          <div style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.88rem', fontWeight: 800, color: '#FDE68A' }}>45.1k</div>
+                          <div style={{ fontSize: '0.58rem', color: '#D1FAE5' }}>Sisa Kuota</div>
+                        </div>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '14px', padding: '0.45rem 0.3rem' }}>
+                          <div style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.88rem', fontWeight: 800, color: '#FFFFFF' }}>94.2%</div>
+                          <div style={{ fontSize: '0.58rem', color: '#D1FAE5' }}>Saksi C1</div>
+                        </div>
+                      </div>
+
+                      {/* Unified Global Territory Filter inside Dynamic Island */}
+                      <div>
+                        <div style={{ fontSize: '0.63rem', fontWeight: 700, color: '#A7F3D0', marginBottom: '5px' }}>
+                          Filter Wilayah Global (Peta &amp; Data)
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
+                          {[
+                            { id: 'ALL', label: 'Semua' },
+                            { id: 'Kabupaten Tangerang', label: 'Kab.' },
+                            { id: 'Kota Tangerang', label: 'Kota' },
+                            { id: 'Kota Tangerang Selatan', label: 'Tangsel' },
+                          ].map((reg) => (
+                            <button
+                              key={reg.id}
+                              type="button"
+                              onClick={() => {
+                                setCityFilter(reg.id);
+                                triggerToast(`Filter Wilayah Global: ${reg.id === 'ALL' ? 'Seluruh Banten III' : reg.id}`);
+                              }}
+                              style={{
+                                border: cityFilter === reg.id ? '1px solid #F2C96B' : '1px solid rgba(255,255,255,0.16)',
+                                background: cityFilter === reg.id ? '#F2C96B' : 'rgba(255,255,255,0.08)',
+                                color: cityFilter === reg.id ? '#032014' : '#FFFFFF',
+                                borderRadius: '10px',
+                                padding: '5px 4px',
+                                fontSize: '0.66rem',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {reg.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Live Activity Background Voice Memo Toggle */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.1)', borderRadius: '14px', padding: '0.5rem 0.75rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                          <Mic size={14} color={isRecordingVoice ? '#34D399' : '#FDE68A'} />
+                          <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>
+                            {isRecordingVoice ? `Live Activity Rekam (00:${voiceSeconds < 10 ? `0${voiceSeconds}` : voiceSeconds})` : 'Background Voice Memo'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsRecordingVoice((v) => {
+                              const next = !v;
+                              triggerToast(next ? 'Live Activity: Perekam latar aktif di Dynamic Island' : 'Memo suara latar disimpan.');
+                              return next;
+                            });
+                          }}
+                          style={{
+                            border: 'none',
+                            background: isRecordingVoice ? '#34D399' : 'rgba(242,201,107,0.25)',
+                            color: isRecordingVoice ? '#032014' : '#FDE68A',
+                            borderRadius: '9999px',
+                            padding: '4px 10px',
+                            fontSize: '0.66rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {isRecordingVoice ? 'Simpan' : 'Aktifkan'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                      <div>
+                        <div style={{ fontSize: '0.63rem', fontWeight: 700, color: '#A7F3D0', marginBottom: '5px' }}>
+                          Mode Peran Operasional (RBAC)
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '5px' }}>
+                          {(['Komandan', 'Korlap', 'Saksi'] as const).map((r) => (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => {
+                                setActiveRole(r);
+                                triggerToast(`Peran dialihkan ke Mode ${r}.`);
+                              }}
+                              style={{
+                                border: activeRole === r ? '1px solid #F2C96B' : '1px solid rgba(255,255,255,0.18)',
+                                background: activeRole === r ? '#F2C96B' : 'rgba(255,255,255,0.08)',
+                                color: activeRole === r ? '#032014' : '#FFFFFF',
+                                borderRadius: '10px',
+                                padding: '6px 4px',
+                                fontSize: '0.68rem',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {r}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div style={{ fontSize: '0.63rem', fontWeight: 700, color: '#A7F3D0', marginBottom: '5px' }}>
+                          Command Spotlight · Lompat Cepat
+                        </div>
+                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                          {[
+                            { label: 'Pasar Kemis 15.1k', fn: () => { switchModule('peta'); handleSelectKecamatan(MOBILE_KECAMATANS[6]); } },
+                            { label: 'Kelapa Dua 14.2k', fn: () => { switchModule('peta'); handleSelectKecamatan(MOBILE_KECAMATANS[11]); } },
+                            { label: 'TPS 021 Anomali', fn: () => switchModule('kawal') },
+                            { label: 'Simulasi 2 Kursi', fn: () => { setSimPkbVotes(204000); switchModule('suara'); } },
+                          ].map((sp) => (
+                            <button
+                              key={sp.label}
+                              type="button"
+                              onClick={sp.fn}
+                              style={{
+                                border: '1px solid rgba(167,243,208,0.35)',
+                                background: 'rgba(255,255,255,0.1)',
+                                color: '#FDE68A',
+                                borderRadius: '9999px',
+                                padding: '4px 10px',
+                                fontSize: '0.66rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {sp.label} →
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
 
             {/* =============================================================== */}
             {/* MAIN VISUAL SCREEN CONTENT (10 COMPLETE LUXURY MODULES)        */}
@@ -757,7 +1126,7 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                       </div>
                     )}
 
-                    {/* Seamless Contiguous Map SVG */}
+                    {/* Seamless Contiguous Map SVG (Short Tap = Drilldown, Hold/Right-Click = X-Ray Peek) */}
                     <TangerangMobileGisMap
                       cityFilter={cityFilter}
                       metricMode={mapMetric}
@@ -765,7 +1134,67 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                       selectedKelurahan={selectedKelurahan}
                       onSelectKecamatan={handleSelectKecamatan}
                       onSelectKelurahan={handleSelectKelurahan}
+                      onPeekKecamatan={handlePeekKecamatan}
                     />
+
+                    {/* Apple Haptic Peek & Pop X-Ray Overlay Card */}
+                    {peekedKecamatan && !selectedKecamatan && (
+                      <div className="mob-xray-peek-card" role="region" aria-label={`X-Ray ${peekedKecamatan.name}`}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <div>
+                            <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#FDE68A' }}>
+                              X-Ray Intip Kecamatan · {peekedKecamatan.city}
+                            </div>
+                            <div style={{ fontFamily: 'var(--mob-font-display)', fontSize: '0.96rem', fontWeight: 800 }}>
+                              Kec. {peekedKecamatan.name} ({peekedKecamatan.quotaLabel})
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPeekedKecamatan(null)}
+                            style={{ border: 'none', background: 'rgba(255,255,255,0.14)', color: '#FFF', borderRadius: '50%', width: '24px', height: '24px', cursor: 'pointer' }}
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '5px', marginBottom: '8px' }}>
+                          {peekedKecamatan.kelurahans.map((kl) => (
+                            <div
+                              key={kl.id}
+                              onClick={() => {
+                                handleSelectKecamatan(peekedKecamatan);
+                                handleSelectKelurahan(kl);
+                              }}
+                              style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '5px 8px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                            >
+                              <span style={{ fontSize: '0.7rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{kl.name}</span>
+                              <span style={{ fontFamily: 'var(--mob-font-mono)', fontSize: '0.7rem', fontWeight: 800, color: '#6EE7B7' }}>{(kl.quota / 1000).toFixed(1)}k</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectKecamatan(peekedKecamatan)}
+                            style={{ flex: 1, border: 'none', background: '#F2C96B', color: '#032014', borderRadius: '10px', padding: '6px', fontSize: '0.7rem', fontWeight: 800, cursor: 'pointer' }}
+                          >
+                            Buka Peta Kelurahan
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerToast(`Korlap Kec. ${peekedKecamatan.name} diinstruksikan siaga penuh.`);
+                              setPeekedKecamatan(null);
+                            }}
+                            style={{ border: '1px solid rgba(255,255,255,0.28)', background: 'rgba(255,255,255,0.1)', color: '#FFFFFF', borderRadius: '10px', padding: '6px 10px', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Tugaskan Korlap
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Layer Metric Switcher */}
                     {!selectedKecamatan && (
@@ -1252,13 +1681,36 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                     </div>
                   </div>
 
-                  {/* Photo-Backed Warung Outpost Cards */}
+                  {/* Photo-Backed Warung Outpost Cards (Apple Swipe-Right = Isi Stok 100%, Swipe-Left = Audit) */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', padding: '0 2px' }}>
+                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#059669' }}>
+                      Geser kartu ke kanan untuk Isi Stok 100% · Geser kiri untuk Audit
+                    </span>
+                  </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     {MOBILE_WARUNGS.map((w) => {
                       const stock = warungStocks[w.id] ?? w.stockPct;
                       const low = stock < 40;
                       return (
-                        <div key={w.id} className="mob-frosted-card" style={{ marginBottom: 0, padding: '0.85rem' }}>
+                        <div
+                          key={w.id}
+                          className="mob-frosted-card"
+                          style={{ marginBottom: 0, padding: '0.85rem', touchAction: 'pan-y' }}
+                          onPointerDown={(e) => {
+                            cardSwipeStartXRef.current = e.clientX;
+                          }}
+                          onPointerUp={(e) => {
+                            if (cardSwipeStartXRef.current === null) return;
+                            const dx = e.clientX - cardSwipeStartXRef.current;
+                            cardSwipeStartXRef.current = null;
+                            if (dx > 48) {
+                              setWarungStocks((prev) => ({ ...prev, [w.id]: 100 }));
+                              triggerToast(`Swipe Action: Stok ${w.name} diisi penuh 100%!`);
+                            } else if (dx < -48) {
+                              triggerToast(`Swipe Action: ${w.name} ditandai untuk audit logistik Korlap.`);
+                            }
+                          }}
+                        >
                           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                             <img
                               src={w.image}
@@ -1601,11 +2053,36 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                     </div>
                   </div>
 
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', padding: '0 2px' }}>
+                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#059669' }}>
+                      Geser kartu ke kanan untuk Validasi Sah C1 · Geser kiri untuk Audit
+                    </span>
+                  </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                     {MOBILE_TPS_C1.map((c1) => {
-                      const isAnom = c1.status === 'Anomali';
+                      const currentStatus = tpsStatuses[c1.id] || c1.status;
+                      const isAnom = currentStatus === 'Anomali';
                       return (
-                        <div key={c1.id} className="mob-frosted-card" style={{ marginBottom: 0, padding: '0.85rem' }}>
+                        <div
+                          key={c1.id}
+                          className="mob-frosted-card"
+                          style={{ marginBottom: 0, padding: '0.85rem', touchAction: 'pan-y' }}
+                          onPointerDown={(e) => {
+                            cardSwipeStartXRef.current = e.clientX;
+                          }}
+                          onPointerUp={(e) => {
+                            if (cardSwipeStartXRef.current === null) return;
+                            const dx = e.clientX - cardSwipeStartXRef.current;
+                            cardSwipeStartXRef.current = null;
+                            if (dx > 48) {
+                              setTpsStatuses((prev) => ({ ...prev, [c1.id]: 'Tervalidasi' }));
+                              triggerToast(`Swipe Action: ${c1.tpsName} ${c1.kelurahan} Tervalidasi Sah!`);
+                            } else if (dx < -48) {
+                              setTpsStatuses((prev) => ({ ...prev, [c1.id]: 'Perlu Review' }));
+                              triggerToast(`Swipe Action: ${c1.tpsName} dijadwalkan audit ulang saksi.`);
+                            }
+                          }}
+                        >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                             <div>
                               <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#032014' }}>
@@ -1622,11 +2099,11 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                                 borderRadius: '9999px',
                                 padding: '3px 8px',
                                 whiteSpace: 'nowrap',
-                                background: isAnom ? '#FEE2E2' : c1.status === 'Perlu Review' ? '#FEF3C7' : '#D1FAE5',
-                                color: isAnom ? '#991B1B' : c1.status === 'Perlu Review' ? '#92400E' : '#065F46',
+                                background: isAnom ? '#FEE2E2' : currentStatus === 'Perlu Review' ? '#FEF3C7' : '#D1FAE5',
+                                color: isAnom ? '#991B1B' : currentStatus === 'Perlu Review' ? '#92400E' : '#065F46',
                               }}
                             >
-                              {c1.status}
+                              {currentStatus}
                             </span>
                           </div>
 
@@ -2111,47 +2588,99 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
             )}
 
             {/* =============================================================== */}
-            {/* POP-UP COMMAND CENTER (6 Aksi Cepat Korlap, Tanpa Redundansi)   */}
+            {/* POP-UP COMMAND CENTER (Apple Action Button + Hold-and-Scrub)    */}
             {/* =============================================================== */}
             {isFabOpen && (
               <>
                 <div className="mob-popup-backdrop" onClick={toggleFab} />
-                <div className="mob-popup-menu">
-                  <div style={{ fontSize: '0.69rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
-                    Aksi Cepat Lapangan
-                  </div>
-                  <div className="mob-popup-grid">
-                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('nik', 'Input NIK')}>
-                      <div className="mob-popup-tile-icon"><FileText size={18} /></div>
-                      <div className="mob-popup-tile-label">Input NIK</div>
-                    </button>
-                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('kanvas', 'Kanvas')}>
-                      <div className="mob-popup-tile-icon"><CheckSquare size={18} /></div>
-                      <div className="mob-popup-tile-label">Kanvas</div>
-                    </button>
-                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('foto', 'Foto C1')}>
-                      <div className="mob-popup-tile-icon"><Camera size={18} /></div>
-                      <div className="mob-popup-tile-label">Foto C1</div>
-                    </button>
-                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('scan', 'Scan KTP')}>
-                      <div className="mob-popup-tile-icon"><Scan size={18} /></div>
-                      <div className="mob-popup-tile-label">Scan KTP</div>
-                    </button>
-                    <button type="button" className="mob-popup-tile" onClick={() => openQuickActionSheet('voice', 'Suara')}>
-                      <div className="mob-popup-tile-icon"><Mic size={18} /></div>
-                      <div className="mob-popup-tile-label">Suara</div>
-                    </button>
+                <div
+                  className="mob-popup-menu"
+                  onPointerMove={(e) => {
+                    if (!isFabScrubbing) return;
+                    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-quick-action]') as HTMLElement | null;
+                    setScrubActionId(target ? target.getAttribute('data-quick-action') : null);
+                  }}
+                  onPointerUp={() => {
+                    if (isFabScrubbing && scrubActionId) {
+                      if (scrubActionId === 'simulasi') {
+                        setIsFabOpen(false);
+                        setIsFabScrubbing(false);
+                        setScrubActionId(null);
+                        switchModule('suara');
+                      } else {
+                        openQuickActionSheet(scrubActionId, scrubActionId.toUpperCase());
+                      }
+                    }
+                    setIsFabScrubbing(false);
+                    setScrubActionId(null);
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '0.69rem', fontWeight: 800, color: '#059669' }}>
+                      Aksi Cepat · Action Button
+                    </span>
                     <button
                       type="button"
-                      className="mob-popup-tile"
-                      onClick={() => switchModule('suara')}
+                      onClick={executeContextPrimaryAction}
+                      style={{
+                        border: '1px solid rgba(10, 92, 54, 0.22)',
+                        background: '#ECFDF5',
+                        color: '#0A5C36',
+                        borderRadius: '9999px',
+                        padding: '3px 9px',
+                        fontSize: '0.62rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
                     >
-                      <div className="mob-popup-tile-icon"><Activity size={18} /></div>
-                      <div className="mob-popup-tile-label">Simulasi</div>
+                      Aksi Instan Halaman Ini →
                     </button>
+                  </div>
+                  <div className="mob-popup-grid">
+                    {[
+                      { id: 'nik', label: 'Input NIK', icon: <FileText size={18} /> },
+                      { id: 'kanvas', label: 'Kanvas', icon: <CheckSquare size={18} /> },
+                      { id: 'foto', label: 'Foto C1', icon: <Camera size={18} /> },
+                      { id: 'scan', label: 'Scan KTP', icon: <Scan size={18} /> },
+                      { id: 'voice', label: 'Suara', icon: <Mic size={18} /> },
+                      { id: 'simulasi', label: 'Simulasi', icon: <Activity size={18} /> },
+                    ].map((tile) => (
+                      <button
+                        key={tile.id}
+                        type="button"
+                        data-quick-action={tile.id}
+                        className={`mob-popup-tile ${scrubActionId === tile.id ? 'scrub-active' : ''}`}
+                        onPointerEnter={() => {
+                          if (isFabScrubbing) setScrubActionId(tile.id);
+                        }}
+                        onClick={() => {
+                          if (tile.id === 'simulasi') {
+                            switchModule('suara');
+                          } else {
+                            openQuickActionSheet(tile.id, tile.label);
+                          }
+                        }}
+                      >
+                        <div className="mob-popup-tile-icon">{tile.icon}</div>
+                        <div className="mob-popup-tile-label">{tile.label}</div>
+                      </button>
+                    ))}
                   </div>
                 </div>
               </>
+            )}
+
+            {/* Apple Trackpad Scrub Live Peek Bubble above Bottom Navbar */}
+            {peekModuleId && (
+              <div className="mob-nav-peek-bubble" role="status">
+                <span style={{ color: '#FDE68A', fontWeight: 800, fontSize: '0.72rem' }}>
+                  {MODULE_ITEMS.find((m) => m.id === peekModuleId)?.headerTitle}
+                </span>
+                <span style={{ color: 'rgba(255,255,255,0.35)' }}>|</span>
+                <span style={{ color: '#6EE7B7', fontFamily: 'var(--mob-font-mono)', fontSize: '0.68rem', fontWeight: 700 }}>
+                  {MODULE_ITEMS.find((m) => m.id === peekModuleId)?.peekStat}
+                </span>
+              </div>
             )}
 
             {/* =============================================================== */}
@@ -2171,13 +2700,30 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                   aria-label="Geser kanan kiri untuk memilih 10 modul Green OS"
                   onScroll={syncNavScrollEdges}
                   onPointerDown={handleNavPointerDown}
-                  onPointerMove={handleNavPointerMove}
-                  onPointerUp={handleNavPointerEnd}
-                  onPointerLeave={handleNavPointerEnd}
-                  onPointerCancel={handleNavPointerEnd}
+                  onPointerMove={(e) => {
+                    handleNavPointerMove(e);
+                    if (isNavDragging) {
+                      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-nav-mod]') as HTMLElement | null;
+                      const mod = el?.getAttribute('data-nav-mod') as MobileModuleId | null;
+                      if (mod) setPeekModuleId(mod);
+                    }
+                  }}
+                  onPointerUp={() => {
+                    handleNavPointerEnd();
+                    setPeekModuleId(null);
+                  }}
+                  onPointerLeave={() => {
+                    handleNavPointerEnd();
+                    setPeekModuleId(null);
+                  }}
+                  onPointerCancel={() => {
+                    handleNavPointerEnd();
+                    setPeekModuleId(null);
+                  }}
                 >
                   {MODULE_ITEMS.map((item) => {
                     const isActive = activeTab === item.id;
+                    const isMagnified = peekModuleId === item.id;
                     return (
                       <button
                         key={item.id}
@@ -2186,14 +2732,37 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                         }}
                         type="button"
                         role="tab"
+                        data-nav-mod={item.id}
                         aria-selected={isActive}
                         aria-label={item.headerTitle}
-                        className={`mob-nav-item ${isActive ? 'active' : ''}`}
+                        className={`mob-nav-item ${isActive ? 'active' : ''} ${isMagnified ? 'dock-magnified' : ''}`}
+                        onPointerDown={() => setPeekModuleId(item.id)}
+                        onPointerEnter={() => setPeekModuleId(item.id)}
+                        onMouseEnter={() => setPeekModuleId(item.id)}
+                        onFocus={() => setPeekModuleId(item.id)}
+                        onBlur={() => setPeekModuleId((prev) => (prev === item.id ? null : prev))}
+                        onPointerLeave={() => setPeekModuleId((prev) => (prev === item.id ? null : prev))}
                         onClick={() => {
                           if (navDragMovedRef.current) {
                             navDragMovedRef.current = false;
                             return;
                           }
+                          const now = Date.now();
+                          if (isActive && navLastTapRef.current.id === item.id && now - navLastTapRef.current.time < 320) {
+                            navLastTapRef.current = { id: '', time: 0 };
+                            setSelectedKelurahan(null);
+                            setSelectedKecamatan(null);
+                            setPeekedKecamatan(null);
+                            setCityFilter('ALL');
+                            setVoterSearch('');
+                            if (screenScrollRef.current) {
+                              screenScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            triggerToast(`Reset ${item.headerTitle} ke tampilan awal.`);
+                            return;
+                          }
+                          navLastTapRef.current = { id: item.id, time: now };
                           switchModule(item.id);
                         }}
                       >
@@ -2213,6 +2782,20 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
               <button
                 type="button"
                 className={`mob-fab-btn ${isFabOpen ? 'open' : ''}`}
+                title="Ketuk: Menu Aksi · Double-Tap: Aksi Instan Halaman · Tahan & Geser: Lepas Cepat"
+                onPointerDown={() => {
+                  if (fabHoldTimerRef.current) clearTimeout(fabHoldTimerRef.current);
+                  fabHoldTimerRef.current = setTimeout(() => {
+                    setIsFabScrubbing(true);
+                    if (!isFabOpen) {
+                      setIsFabOpen(true);
+                      pushActivity({ id: 'fab-menu', type: 'fab-menu', title: 'Menu Cepat' });
+                    }
+                  }, 260);
+                }}
+                onPointerUp={() => {
+                  if (fabHoldTimerRef.current) clearTimeout(fabHoldTimerRef.current);
+                }}
                 onClick={toggleFab}
                 aria-label={isFabOpen ? 'Tutup Aksi Cepat' : 'Buka Aksi Cepat'}
               >

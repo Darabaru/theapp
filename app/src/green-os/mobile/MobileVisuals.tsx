@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   MOBILE_KECAMATANS,
   MobileKecamatan,
@@ -13,18 +13,72 @@ import {
 
 // ============================================================================
 // 1. LUXURY DUAL-RING EMERALD & GOLD TELEMETRY GAUGE
+//    Apple-Style Multi-Modal:
+//    - Tap Center: Flips between 3 Readout Modes (% Kuota / Suara Sah / Defisit)
+//    - Drag/Dial Ring (Digital Crown) or Tap Horizon: Scrubs Timeline 2026 -> 2029
 // ============================================================================
+const RING_HORIZONS = [
+  { id: 'live', label: 'Live 2026', votePct: 68.4, fieldPct: 82.1, votes: 97640, target: 142800 },
+  { id: '2027', label: 'Q2 2027', votePct: 78.5, fieldPct: 88.4, votes: 112100, target: 142800 },
+  { id: '2028', label: 'Q4 2028', votePct: 90.2, fieldPct: 94.6, votes: 128800, target: 142800 },
+  { id: '2029', label: 'Pemilu 2029', votePct: 100.0, fieldPct: 99.2, votes: 148200, target: 142800 },
+];
+
 export const LuxuryDualDialGauge: React.FC<{
   votePct: number;
   fieldPct: number;
   lockedVotesLabel: string;
-}> = ({ votePct, fieldPct, lockedVotesLabel }) => {
+}> = () => {
+  const [centerMode, setCenterMode] = useState<0 | 1 | 2>(0);
+  const [horizonIdx, setHorizonIdx] = useState<number>(0);
+  const [dialPctOverride, setDialPctOverride] = useState<number | null>(null);
+  const [isDialingRing, setIsDialingRing] = useState<boolean>(false);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  const activeHorizon = RING_HORIZONS[horizonIdx] || RING_HORIZONS[0];
+  const currentVotePct = dialPctOverride !== null ? dialPctOverride : activeHorizon.votePct;
+  const currentFieldPct =
+    dialPctOverride !== null
+      ? Math.min(99.8, Math.max(55, Number((dialPctOverride * 1.08).toFixed(1))))
+      : activeHorizon.fieldPct;
+  const currentVotes =
+    dialPctOverride !== null
+      ? Math.round((dialPctOverride / 100) * activeHorizon.target)
+      : activeHorizon.votes;
+  const deltaVotes = currentVotes - activeHorizon.target;
+
   const outerR = 76;
   const innerR = 59;
   const outerC = 2 * Math.PI * outerR;
   const innerC = 2 * Math.PI * innerR;
-  const outerOffset = outerC - (Math.min(100, votePct) / 100) * outerC;
-  const innerOffset = innerC - (Math.min(100, fieldPct) / 100) * innerC;
+  const outerOffset = outerC - (Math.min(100, currentVotePct) / 100) * outerC;
+  const innerOffset = innerC - (Math.min(100, currentFieldPct) / 100) * innerC;
+
+  // Digital Crown Knob position at the tip of the outer arc (-90 deg start)
+  const knobAngleRad = ((-90 + (Math.min(100, currentVotePct) / 100) * 360) * Math.PI) / 180;
+  const knobX = 105 + outerR * Math.cos(knobAngleRad);
+  const knobY = 105 + outerR * Math.sin(knobAngleRad);
+
+  const updateAngleFromPointer = (clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    // Only dial if pointer is on the outer ring band (not tapping center)
+    if (dist < rect.width * 0.23) return;
+    let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+    if (deg < 0) deg += 360;
+    const pct = Math.min(100, Math.max(48, Number(((deg / 360) * 100).toFixed(1))));
+    setDialPctOverride(pct);
+    if (pct >= 96) setHorizonIdx(3);
+    else if (pct >= 85) setHorizonIdx(2);
+    else if (pct >= 74) setHorizonIdx(1);
+    else setHorizonIdx(0);
+  };
 
   // 36 micro calibration ticks around the bezel
   const ticks = Array.from({ length: 36 }, (_, i) => {
@@ -41,10 +95,51 @@ export const LuxuryDualDialGauge: React.FC<{
     };
   });
 
+  const centerHeadline =
+    centerMode === 0
+      ? `${currentVotePct.toFixed(1)}%`
+      : centerMode === 1
+      ? `${(currentVotes / 1000).toFixed(1)}k`
+      : deltaVotes >= 0
+      ? `+${(deltaVotes / 1000).toFixed(1)}k`
+      : `${(deltaVotes / 1000).toFixed(1)}k`;
+
+  const centerKicker =
+    centerMode === 0
+      ? 'Kuota Kursi 1'
+      : centerMode === 1
+      ? 'Suara Terkunci'
+      : deltaVotes >= 0
+      ? 'Surplus Mandat'
+      : 'Defisit Target';
+
+  const centerSub =
+    centerMode === 0
+      ? `${currentVotes.toLocaleString('id-ID')} / 142.800`
+      : centerMode === 1
+      ? 'Sainte-Laguë ÷1 Aman'
+      : deltaVotes >= 0
+      ? 'Kursi #1 Terkunci Penuh'
+      : 'Laju +142 NIK/hari';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-      <div style={{ position: 'relative', width: '210px', height: '210px' }}>
-        <svg viewBox="0 0 210 210" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+      <div style={{ position: 'relative', width: '214px', height: '214px', touchAction: 'none' }}>
+        <svg
+          ref={svgRef}
+          viewBox="0 0 210 210"
+          style={{ width: '100%', height: '100%', overflow: 'visible', cursor: isDialingRing ? 'grabbing' : 'grab' }}
+          onPointerDown={(e) => {
+            setIsDialingRing(true);
+            updateAngleFromPointer(e.clientX, e.clientY);
+          }}
+          onPointerMove={(e) => {
+            if (!isDialingRing) return;
+            updateAngleFromPointer(e.clientX, e.clientY);
+          }}
+          onPointerUp={() => setIsDialingRing(false)}
+          onPointerLeave={() => setIsDialingRing(false)}
+        >
           <defs>
             <linearGradient id="mobDialOuterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#F2C96B" />
@@ -88,7 +183,7 @@ export const LuxuryDualDialGauge: React.FC<{
             strokeLinecap="round"
             transform="rotate(-90 105 105)"
             filter="url(#mobGaugeGlow)"
-            style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.16, 1, 0.3, 1)' }}
+            style={{ transition: isDialingRing ? 'none' : 'stroke-dashoffset 0.55s cubic-bezier(0.16, 1, 0.3, 1)' }}
           />
 
           {/* Inner Track */}
@@ -104,79 +199,99 @@ export const LuxuryDualDialGauge: React.FC<{
             strokeDashoffset={innerOffset}
             strokeLinecap="round"
             transform="rotate(-90 105 105)"
-            style={{ transition: 'stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)' }}
+            style={{ transition: isDialingRing ? 'none' : 'stroke-dashoffset 0.65s cubic-bezier(0.16, 1, 0.3, 1)' }}
+          />
+
+          {/* Digital Crown Interactive Knob on Outer Ring */}
+          <circle
+            cx={knobX}
+            cy={knobY}
+            r={isDialingRing ? '8' : '6.5'}
+            fill="#F2C96B"
+            stroke="#032014"
+            strokeWidth="2.2"
           />
         </svg>
 
-        {/* Central Tabular Telemetry */}
-        <div
+        {/* Interactive Center Tap Button (Flips 3 Modes!) */}
+        <button
+          type="button"
+          className="mob-gauge-center-btn"
+          onClick={() => setCenterMode((prev) => ((prev + 1) % 3) as 0 | 1 | 2)}
+          title="Ketuk untuk mengganti mode metrik (Persentase / Suara / Defisit)"
           style={{
             position: 'absolute',
-            inset: 0,
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: '102px',
+            height: '102px',
+            borderRadius: '50%',
+            border: '1px solid rgba(255,255,255,0.12)',
+            background: 'rgba(3, 32, 20, 0.48)',
+            backdropFilter: 'blur(8px)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
-            pointerEvents: 'none',
+            cursor: 'pointer',
+            padding: '4px',
+            color: '#FFFFFF',
+            transition: 'transform 0.16s ease, background 0.2s ease',
           }}
         >
-          <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#FDE68A', letterSpacing: '0.04em' }}>
-            Kunci Kursi 1
+          <span style={{ fontSize: '0.58rem', fontWeight: 700, color: '#FDE68A', letterSpacing: '0.03em' }}>
+            {centerKicker}
           </span>
           <span
             style={{
-              fontSize: '1.7rem',
+              fontSize: '1.48rem',
               fontWeight: 800,
               color: '#FFFFFF',
               fontFamily: 'var(--mob-font-mono)',
-              lineHeight: 1.1,
+              lineHeight: 1.12,
+              margin: '1px 0',
             }}
           >
-            {votePct.toFixed(1)}%
+            {centerHeadline}
           </span>
-          <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#A7F3D0', marginTop: '2px', fontFamily: 'var(--mob-font-mono)' }}>
-            {lockedVotesLabel}
+          <span style={{ fontSize: '0.56rem', fontWeight: 700, color: '#A7F3D0', fontFamily: 'var(--mob-font-mono)' }}>
+            {centerSub}
           </span>
-        </div>
+          <span style={{ fontSize: '0.5rem', color: 'rgba(253, 230, 138, 0.85)', marginTop: '3px', fontWeight: 700 }}>
+            Ketuk · Mode {centerMode + 1}/3
+          </span>
+        </button>
       </div>
 
-      {/* Dual Ring Legend Pills */}
-      <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', marginTop: '0.25rem', flexWrap: 'wrap' }}>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '5px',
-            background: 'rgba(255,255,255,0.09)',
-            border: '1px solid rgba(242,201,107,0.3)',
-            borderRadius: '9999px',
-            padding: '4px 10px',
-            fontSize: '0.68rem',
-            color: '#FDE68A',
-            fontWeight: 700,
-          }}
-        >
-          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#F2C96B' }} />
-          <span>Suara Sah {votePct.toFixed(1)}%</span>
-        </div>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '5px',
-            background: 'rgba(255,255,255,0.09)',
-            border: '1px solid rgba(167,243,208,0.28)',
-            borderRadius: '9999px',
-            padding: '4px 10px',
-            fontSize: '0.68rem',
-            color: '#A7F3D0',
-            fontWeight: 700,
-          }}
-        >
-          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#34D399' }} />
-          <span>Mesin TPS {fieldPct.toFixed(1)}%</span>
-        </div>
+      {/* Digital Crown Horizon Pills (Tap or Rotate Ring) */}
+      <div style={{ display: 'flex', gap: '5px', justifyContent: 'center', marginTop: '0.25rem', flexWrap: 'wrap' }}>
+        {RING_HORIZONS.map((h, i) => {
+          const isAct = horizonIdx === i && dialPctOverride === null;
+          return (
+            <button
+              key={h.id}
+              type="button"
+              onClick={() => {
+                setDialPctOverride(null);
+                setHorizonIdx(i);
+              }}
+              style={{
+                border: isAct ? '1px solid #F2C96B' : '1px solid rgba(255,255,255,0.16)',
+                background: isAct ? 'rgba(242, 201, 107, 0.22)' : 'rgba(255,255,255,0.07)',
+                color: isAct ? '#FDE68A' : '#D1FAE5',
+                borderRadius: '9999px',
+                padding: '3px 9px',
+                fontSize: '0.64rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {h.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -338,6 +453,7 @@ export const TangerangMobileGisMap: React.FC<{
   selectedKelurahan: MobileKelurahan | null;
   onSelectKecamatan: (kec: MobileKecamatan) => void;
   onSelectKelurahan: (kel: MobileKelurahan) => void;
+  onPeekKecamatan?: (kec: MobileKecamatan) => void;
 }> = ({
   cityFilter,
   metricMode,
@@ -345,7 +461,10 @@ export const TangerangMobileGisMap: React.FC<{
   selectedKelurahan,
   onSelectKecamatan,
   onSelectKelurahan,
+  onPeekKecamatan,
 }) => {
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didHoldRef = useRef<boolean>(false);
   const zonePalette = (zone: 'HIJAU' | 'KUNING' | 'MERAH', isSelected: boolean) => {
     if (isSelected) {
       return { fill: '#0A5C36', text: '#FFFFFF', subText: '#D1FAE5', stroke: '#032014' };
@@ -562,7 +681,31 @@ export const TangerangMobileGisMap: React.FC<{
             return (
               <g
                 key={node.id}
-                onClick={() => onSelectKecamatan(node)}
+                onPointerDown={() => {
+                  didHoldRef.current = false;
+                  if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+                  holdTimerRef.current = setTimeout(() => {
+                    didHoldRef.current = true;
+                    if (onPeekKecamatan) onPeekKecamatan(node);
+                  }, 380);
+                }}
+                onPointerUp={() => {
+                  if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+                }}
+                onPointerLeave={() => {
+                  if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  if (onPeekKecamatan) onPeekKecamatan(node);
+                }}
+                onClick={() => {
+                  if (didHoldRef.current) {
+                    didHoldRef.current = false;
+                    return;
+                  }
+                  onSelectKecamatan(node);
+                }}
                 style={{
                   cursor: 'pointer',
                   opacity: matchesCity ? 1 : 0.25,

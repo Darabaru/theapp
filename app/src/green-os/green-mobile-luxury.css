@@ -864,3 +864,121 @@
   from { opacity: 0; transform: translateY(-12px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* ==========================================================================
+   APPLE-GRADE MULTI-MODAL INTERACTIONS:
+   1. Green Dynamic Island (Compact, Live Activity & Expanded Capsule)
+   2. Trackpad Scrubbing & Frosted Peek Bubble above Bottom Navbar
+   3. Action Button Radial Scrub Highlight
+   4. Haptic Peek X-Ray Overlay & Swipe-to-Act Cards
+   ========================================================================== */
+.mob-dynamic-island {
+  border: 1px solid rgba(242, 201, 107, 0.42);
+  background: linear-gradient(135deg, #032014 0%, #0A5C36 100%);
+  color: #FFFFFF;
+  border-radius: 9999px;
+  padding: 4px 11px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-family: var(--mob-font-mono);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(3, 32, 20, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.mob-dynamic-island:active {
+  transform: scale(0.93);
+}
+
+.mob-dynamic-island.live-active {
+  background: linear-gradient(135deg, #032014 0%, #065F46 100%);
+  border-color: #34D399;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22), 0 6px 18px rgba(3, 32, 20, 0.35);
+  padding: 4px 13px;
+}
+
+.mob-island-drawer {
+  position: fixed;
+  top: 56px;
+  left: 12px;
+  right: 12px;
+  z-index: 1380;
+  background: linear-gradient(155deg, rgba(3, 32, 20, 0.96) 0%, rgba(6, 78, 59, 0.94) 100%);
+  backdrop-filter: blur(32px) saturate(210%);
+  -webkit-backdrop-filter: blur(32px) saturate(210%);
+  border: 1.5px solid rgba(242, 201, 107, 0.48);
+  border-radius: 26px;
+  padding: 1rem;
+  color: #FFFFFF;
+  box-shadow: 0 24px 60px rgba(2, 20, 12, 0.52), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  animation: mobIslandExpand 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes mobIslandExpand {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mob-nav-peek-bubble {
+  position: fixed;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1050;
+  background: rgba(3, 32, 20, 0.92);
+  backdrop-filter: blur(22px) saturate(200%);
+  -webkit-backdrop-filter: blur(22px) saturate(200%);
+  border: 1px solid rgba(242, 201, 107, 0.45);
+  border-radius: 9999px;
+  padding: 6px 14px;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 14px 32px rgba(3, 32, 20, 0.36);
+  pointer-events: none;
+  white-space: nowrap;
+  animation: mobPeekPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes mobPeekPop {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.92); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+.mob-nav-item.dock-magnified {
+  transform: translateY(-4px) scale(1.1);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--mob-emerald-deep);
+  box-shadow: 0 6px 16px rgba(4, 42, 27, 0.18);
+}
+
+.mob-popup-tile.scrub-active {
+  transform: scale(1.07) translateY(-2px);
+  background: #ECFDF5;
+  border-color: #10B981;
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.25), 0 0 0 2px #10B981;
+}
+
+.mob-xray-peek-card {
+  margin-top: 0.55rem;
+  background: linear-gradient(148deg, rgba(3, 32, 20, 0.96) 0%, rgba(10, 92, 54, 0.93) 100%);
+  border: 1px solid rgba(242, 201, 107, 0.45);
+  border-radius: 18px;
+  padding: 0.8rem;
+  color: #FFFFFF;
+  box-shadow: 0 16px 36px rgba(3, 32, 20, 0.32);
+  animation: mobStaggerIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
