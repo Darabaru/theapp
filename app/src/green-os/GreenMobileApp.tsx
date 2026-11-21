@@ -150,7 +150,6 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
   const navLastTapRef = useRef<{ id: string; time: number }>({ id: '', time: 0 });
   const screenScrollRef = useRef<HTMLDivElement | null>(null);
 
-  const fabLastTapRef = useRef<number>(0);
   const fabHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isFabScrubbing, setIsFabScrubbing] = useState<boolean>(false);
   const [scrubActionId, setScrubActionId] = useState<string | null>(null);
@@ -167,10 +166,6 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
   const [voters, setVoters] = useState<MobileVoterRecord[]>(MOBILE_VOTERS);
   const [voterSearch, setVoterSearch] = useState<string>('');
   const [voterChannelFilter, setVoterChannelFilter] = useState<string>('ALL');
-
-  const [warungStocks, setWarungStocks] = useState<Record<string, number>>(() =>
-    Object.fromEntries(MOBILE_WARUNGS.map((w) => [w.id, w.stockPct]))
-  );
 
   const [selectedRivalId, setSelectedRivalId] = useState<string>(MOBILE_RIVALS[0].id);
   const [selectedTokoh, setSelectedTokoh] = useState<TokohNode>(TOKOH_CONSTELLATION[0]);
@@ -367,39 +362,7 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
     }
   };
 
-  // Context-Aware Smart Action Button (Double-Tap executes page-specific primary action!)
-  const executeContextPrimaryAction = () => {
-    setIsFabOpen(false);
-    if (activeTab === 'kawal') {
-      triggerToast('Action Button: Membuka Kamera Bukti C1 untuk Kawal TPS');
-      openQuickActionSheet('foto', 'Foto C1');
-    } else if (activeTab === 'pemilih') {
-      triggerToast('Action Button: Membuka Pemindai OCR KTP');
-      openQuickActionSheet('scan', 'Scan KTP');
-    } else if (activeTab === 'peta') {
-      triggerToast('Action Button: Membuka Checklist Kanvas Wilayah');
-      openQuickActionSheet('kanvas', 'Kanvas');
-    } else if (activeTab === 'warung') {
-      setWarungStocks(Object.fromEntries(MOBILE_WARUNGS.map((w) => [w.id, 100])));
-      triggerToast('Action Button: Seluruh stok Warung Mitra diisi ulang 100%!');
-    } else if (activeTab === 'suara') {
-      setSimPkbVotes(204000);
-      triggerToast('Action Button: Simulasi Sainte-Laguë disetel ke 204.000 (2 Kursi PKB)');
-    } else {
-      triggerToast('Action Button: Membuka Form Input NIK Cepat');
-      openQuickActionSheet('nik', 'Input NIK');
-    }
-  };
-
   const toggleFab = () => {
-    const now = Date.now();
-    if (now - fabLastTapRef.current < 300) {
-      fabLastTapRef.current = 0;
-      executeContextPrimaryAction();
-      return;
-    }
-    fabLastTapRef.current = now;
-
     if (isFabOpen) {
       setIsFabOpen(false);
       setIsFabScrubbing(false);
@@ -1681,36 +1644,13 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                     </div>
                   </div>
 
-                  {/* Photo-Backed Warung Outpost Cards (Apple Swipe-Right = Isi Stok 100%, Swipe-Left = Audit) */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', padding: '0 2px' }}>
-                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#059669' }}>
-                      Geser kartu ke kanan untuk Isi Stok 100% · Geser kiri untuk Audit
-                    </span>
-                  </div>
+                  {/* Photo-Backed Warung Outpost Cards */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     {MOBILE_WARUNGS.map((w) => {
-                      const stock = warungStocks[w.id] ?? w.stockPct;
+                      const stock = w.stockPct;
                       const low = stock < 40;
                       return (
-                        <div
-                          key={w.id}
-                          className="mob-frosted-card"
-                          style={{ marginBottom: 0, padding: '0.85rem', touchAction: 'pan-y' }}
-                          onPointerDown={(e) => {
-                            cardSwipeStartXRef.current = e.clientX;
-                          }}
-                          onPointerUp={(e) => {
-                            if (cardSwipeStartXRef.current === null) return;
-                            const dx = e.clientX - cardSwipeStartXRef.current;
-                            cardSwipeStartXRef.current = null;
-                            if (dx > 48) {
-                              setWarungStocks((prev) => ({ ...prev, [w.id]: 100 }));
-                              triggerToast(`Swipe Action: Stok ${w.name} diisi penuh 100%!`);
-                            } else if (dx < -48) {
-                              triggerToast(`Swipe Action: ${w.name} ditandai untuk audit logistik Korlap.`);
-                            }
-                          }}
-                        >
+                        <div key={w.id} className="mob-frosted-card" style={{ marginBottom: 0, padding: '0.85rem' }}>
                           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                             <img
                               src={w.image}
@@ -1771,8 +1711,7 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        setWarungStocks((prev) => ({ ...prev, [w.id]: 100 }));
-                                        triggerToast(`Pengiriman 50 paket sembako dijadwalkan untuk ${w.name}.`);
+                                        triggerToast(`Jadwal kunjungan logistik Korlap ke ${w.name} tercatat.`);
                                         handleBack();
                                       }}
                                       style={{
@@ -1785,7 +1724,7 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      Kirim Tambahan Stok 100%
+                                      Jadwalkan Kunjungan Logistik
                                     </button>
                                   </div>
                                 )
@@ -2615,26 +2554,8 @@ export const GreenMobileApp: React.FC<GreenMobileAppProps> = ({
                     setScrubActionId(null);
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.69rem', fontWeight: 800, color: '#059669' }}>
-                      Aksi Cepat · Action Button
-                    </span>
-                    <button
-                      type="button"
-                      onClick={executeContextPrimaryAction}
-                      style={{
-                        border: '1px solid rgba(10, 92, 54, 0.22)',
-                        background: '#ECFDF5',
-                        color: '#0A5C36',
-                        borderRadius: '9999px',
-                        padding: '3px 9px',
-                        fontSize: '0.62rem',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Aksi Instan Halaman Ini →
-                    </button>
+                  <div style={{ fontSize: '0.69rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
+                    Aksi Cepat Lapangan
                   </div>
                   <div className="mob-popup-grid">
                     {[
